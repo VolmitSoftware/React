@@ -71,7 +71,7 @@ public final class StripSkin implements Skin {
       return;
     }
     boolean pressed = state == UiState.PRESSED;
-    if (primary) {
+    if (primary || state == UiState.SELECTED) {
       int fill = pressed ? Motion.mix(theme.line(), Tokens.INK, 0.25F) : Motion.mix(theme.line(), theme.text(), 0.3F * hover);
       draw.fill(x, y, x + w, y + h, fill);
       SkinText.centered(draw, x, y, w, h, label, glyph, Tokens.INK, UiFont.BODY, true);

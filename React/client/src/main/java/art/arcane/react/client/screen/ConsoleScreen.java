@@ -35,6 +35,8 @@ import java.util.function.Supplier;
  */
 public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
   static final int MARGIN = 16;
+  // The vanilla hotbar, hearts and hunger stay drawn under screens; keep the frame above them.
+  static final int HOTBAR_RESERVE = 42;
   static final int TAB_ROW = 16;
   static final int RAIL_W = 86;
   static final int RAIL_ROW = 20;
@@ -263,9 +265,10 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
     laidOutStyle = style;
     layoutDirty = false;
     int frameW = Math.max(120, Math.min(Tokens.CONSOLE_MAX_W, width - 2 * MARGIN));
-    int frameH = Math.max(80, Math.min(Tokens.CONSOLE_MAX_H, height - 2 * MARGIN));
+    int usable = height - MARGIN - Math.max(MARGIN, HOTBAR_RESERVE);
+    int frameH = Math.max(80, Math.min(Tokens.CONSOLE_MAX_H, usable));
     int frameX = (width - frameW) / 2;
-    int frameY = (height - frameH) / 2;
+    int frameY = MARGIN + Math.max(0, (usable - frameH) / 2);
     frame.bounds(frameX, frameY, frameW, frameH);
     int titleW = draw.textWidth(titleText, UiFont.TITLE, true);
     int headerX = frameX + Tokens.PAD + titleW + Tokens.GUTTER;

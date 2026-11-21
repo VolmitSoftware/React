@@ -81,14 +81,16 @@ public final class WireSkin implements Skin {
       SkinText.centered(draw, x, y, w, h, label, glyph, Chrome.fade(theme.sub(), 0.5F), UiFont.BODY, true);
       return;
     }
-    if (state == UiState.PRESSED) {
+    boolean selected = state == UiState.SELECTED;
+    if (state == UiState.PRESSED || selected) {
       draw.fill(x, y, x + w, y + h, theme.dim());
     } else if (hover > 0.0F) {
       draw.fill(x, y, x + w, y + h, Chrome.fade(theme.faint(), hover));
     }
-    int border = primary ? theme.line() : Motion.mix(theme.dim(), theme.line(), hover);
+    boolean accent = primary || selected;
+    int border = accent ? theme.line() : Motion.mix(theme.dim(), theme.line(), hover);
     Chrome.outline(draw, x, y, w, h, border);
-    SkinText.centered(draw, x, y, w, h, label, glyph, primary ? theme.line() : theme.text(), UiFont.BODY, true);
+    SkinText.centered(draw, x, y, w, h, label, glyph, accent ? theme.line() : theme.text(), UiFont.BODY, true);
   }
 
   @Override
