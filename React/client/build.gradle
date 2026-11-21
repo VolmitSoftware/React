@@ -3,8 +3,16 @@ plugins {
     id 'java-test-fixtures'
 }
 
+String volmLibCoordinate = providers.gradleProperty('volmLibCoordinate')
+        .orElse('com.github.VolmitSoftware:VolmLib:master-SNAPSHOT')
+        .get()
+
 repositories {
     mavenCentral()
+    maven {
+        url = uri('https://www.jitpack.io')
+        content { includeGroupByRegex 'com\\.github\\..*' }
+    }
 }
 
 dependencies {
@@ -12,6 +20,18 @@ dependencies {
     compileOnly('com.fasterxml.jackson.core:jackson-databind:2.17.2')
     compileOnly('com.fasterxml.jackson.core:jackson-annotations:2.17.2')
     testImplementation('com.fasterxml.jackson.core:jackson-databind:2.17.2')
+    // Map tests draw through core's server renderers, which need the libraries the server provides.
+    testImplementation(volmLibCoordinate) {
+        changing = true
+        transitive = false
+    }
+    for (String library : ['net.kyori:adventure-api:4.26.1', 'net.kyori:adventure-text-minimessage:4.26.1',
+            'net.kyori:adventure-text-serializer-legacy:4.26.1', 'net.kyori:adventure-text-serializer-plain:4.26.1',
+            'net.kyori:adventure-text-serializer-gson:4.26.1', 'com.google.code.gson:gson:2.10',
+            'com.google.guava:guava:33.3.1-jre', 'it.unimi.dsi:fastutil:8.5.8', 'org.apache.commons:commons-lang3:3.12.0',
+            'com.github.ben-manes.caffeine:caffeine:3.0.6', 'org.apache.logging.log4j:log4j-api:2.24.1']) {
+        testImplementation(library)
+    }
     testImplementation('org.junit.jupiter:junit-jupiter:5.11.4')
     testRuntimeOnly('org.junit.platform:junit-platform-launcher:1.11.4')
 }

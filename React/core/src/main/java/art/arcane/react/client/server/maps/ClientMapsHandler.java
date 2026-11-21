@@ -32,7 +32,7 @@ public interface ClientMapsHandler {
 
   /** As {@link #create()}, with each player's map frames held to {@code bytesPerSecond}, read on every tick. */
   static ClientMapsHandler create(IntSupplier bytesPerSecond) {
-    return NONE;
+    return ClientMapService.platform(bytesPerSecond);
   }
 
   /** One map frame of the player's session; other frame types are ignored. Any thread. */

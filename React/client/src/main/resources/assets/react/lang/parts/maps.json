@@ -1,0 +1,9 @@
+{
+  "react.client.maps.back": "Back",
+  "react.client.maps.none": "No maps",
+  "react.client.maps.closed.unavailable": "Maps unavailable",
+  "react.client.maps.closed.unknown": "Map not found",
+  "react.client.maps.closed.limit": "Too many open maps",
+  "react.client.maps.closed.grid": "Grid too large",
+  "react.client.maps.closed.stopped": "Maps stopped"
+}

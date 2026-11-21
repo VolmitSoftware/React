@@ -33,6 +33,7 @@ import java.util.function.Supplier;
 public final class MapRuntime<I> implements MapHostListener<I> {
   private static final int MEGAMAP_SPLITS_PER_PASS = 8;
   private static final int MEGAMAP_ROTATION_RESETS_PER_PASS = 8;
+  private static volatile MapRuntime<?> current;
 
   private final MapHost<I> host;
   private final MapRuntimeConfig config;
@@ -74,6 +75,15 @@ public final class MapRuntime<I> implements MapHostListener<I> {
     return registry;
   }
 
+  public MapRuntimeConfig config() {
+    return config;
+  }
+
+  /** The started runtime, for renderers drawn into virtual targets that no map item backs; null while none runs. */
+  public static MapRuntime<?> current() {
+    return current;
+  }
+
   public boolean isActive() {
     return active;
   }
@@ -85,10 +95,14 @@ public final class MapRuntime<I> implements MapHostListener<I> {
     megamapSolvedEnabled = !config.isMegamapEnabled();
     boostStartup();
     host.bind(this);
+    current = this;
   }
 
   public void stop() {
     active = false;
+    if (current == this) {
+      current = null;
+    }
     host.unbind();
     for (MapComposer composer : composers.values()) {
       composer.close();
