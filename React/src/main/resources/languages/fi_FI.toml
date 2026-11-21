@@ -25,6 +25,7 @@
 # Säilytä muuttujien nimet ja käytä vain kunkin viestin omia muuttujia.
 #   {access}  React Web -parituksen rooli tai oikeudet
 #   {action}  Toiminnon nimi tai värisäädön suunta
+#   {actionbar}  Näkeekö React-asiakasta käyttävä pelaaja yhä toimintopalkin seurannan: päällä tai pois
 #   {actions}  Jonossa olevien toimintojen määrä tai ohitettujen toimintojen nimilista
 #   {active}  Aktiivisten ominaisuuksien tai säätöjen määrä
 #   {actor}  Muutoksen tehnyt verkkokäyttäjä
@@ -117,6 +118,7 @@
 #   {pass}  Onnistuneiden tarkistusten määrä
 #   {path}  Asetusavaimen polku tai raporttitiedoston polku
 #   {percent}  Värisäädön prosentti
+#   {period}  Millisekunnit HUD-päivitysten välillä React-asiakasta käyttävälle pelaajalle
 #   {permission}  Vaadittu oikeusavain
 #   {personal}  Pelaajan valitsema kielikoodi
 #   {phase}  Testattava ominaisuuden elinkaarivaihe
@@ -142,6 +144,7 @@
 #   {removed_second}  Poistiko toistettu käytöstäpoisto ominaisuuden aktiivisesta rekisteristä
 #   {renderer}  Karttarenderöijän nimi tai tunniste
 #   {renderers}  Luettelo karttarenderöijistä, joiden tunniste on tyhjä
+#   {requests}  React-asiakkaiden lähettämien paneelipyyntöjen määrä
 #   {role}  Verkkokäyttörooli: viewer, operator tai admin
 #   {sampler}  Mittaajan nimi tai tunniste
 #   {samplers}  Luettelo integraatiomittaajista tai virheellisistä mittaajista
@@ -215,6 +218,8 @@ bridge = "Näytä NMS-siltojen ratkaisun tila"
 chunk = "Tutki mitattuja chunk-tietoja"
 "chunk.sample" = "Näytä nykyisen chunkin mitatut tiedot"
 "chunk.worst" = "Teleporttaa pahimmaksi mitattuun chunkiin ja tutki se"
+client = "Pelaajat, jotka ovat yhdistäneet React-asiakasmodilla"
+"client.status" = "Näytä React-asiakkaan istunnot ja niiden liikenne"
 config = "Määritä Reactin asetukset"
 "config.gui" = "Avaa Reactin TOML-asetusmuokkain"
 "config.monitor" = "Määritä toimintopalkin seuranta"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bSiltoja ei ole rekisteröity.&r"
 summary = "&bNMS-siltojen tila&r - &a{available} saatavilla&r, &c{unavailable} ei saatavilla&r"
+
+[command.runtime.client]
+not_running = "&7Asiakasyhteys ei ole käynnissä tällä palvelimella.&r"
+off = "pois"
+on = "päällä"
+session = "&7  {name} | {role} | HUD {samplers} {period} ms välein | {rate}/s | {requests} pyyntöä | toimintopalkki {actionbar}&r"
+status = "&bAsiakasyhteys&r {state} | {count} istuntoa | {rate}/s | {requests} pyyntöä"
 
 [command.runtime.debug]
 crowding = "&bTungos:&r {value}"
@@ -728,6 +740,41 @@ summary = "Sekunnit, joiden jälkeen käynnissä oleva profiloija pysähtyy itse
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "1–1000. Pienemmät arvot tavoittavat lyhyempiä kutsuja, mutta kuormittavat palvelinsäiettä enemmän."
 summary = "Millisekunnit profiloijan näytteiden välillä, kun käynnistys ei anna arvoa."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "Pelaajat ilman modia näkevät tavallisen toimintopalkin seurannan tästä arvosta riippumatta."
+summary = "React-asiakasmodi: sen HUD ja pelinsisäiset paneelit pelaajille, joilla se on."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "Pelaajat, joilla on React-asiakasmodi asennettuna."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "Arvolla false asiakkaita ei hyväksytä, ja jokainen pelaaja pitää toimintopalkin seurannan."
+summary = "Sallii React-asiakasmodia käyttävien pelaajien yhdistää tälle palvelimelle."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "Arvolla false asiakkailla ei ole HUDia; niiden toimintopalkin seuranta pysyy päällä."
+summary = "Lähettää seurannan arvot asiakkaan HUDiin."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "4096–4194304. Rajan ylittyessä avoimet karttanäkymät päivittyvät harvemmin."
+summary = "Karttanäkymien tavut sekunnissa, jotka yksi pelaaja saa vastaanottaa."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "256–1048576. Rajan ylittyessä pelaajan päivitykset hidastuvat, kunnes ne taas mahtuvat."
+summary = "HUD-tavut sekunnissa, jotka yksi pelaaja saa vastaanottaa, 10 sekunnin keskiarvona."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "50–10000. Nopeampia päivityksiä pyytävä asiakas saa tämän arvon."
+summary = "Lyhin aika kahden HUD-päivityksen välillä yhdelle pelaajalle millisekunteina."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "Arvolla false paneelit ovat vain luku -tilassa kaikille, myös operaattoreille ja ylläpitäjille."
+summary = "Sallii asiakkaan paneelien muuttaa asioita: kytkimet, toiminnot, profiloija ja tilannevedokset."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "Arvolla false paneelit suljetaan. Pelaajat tarvitsevat react.use-oikeuden; react.client.operator ja react.client.admin avaavat lisää."
+summary = "Sallii asiakkaan avata Reactin paneelit, jotka lukevat samaa rajapintaa kuin React Web."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "Roskienkeruutoiminnon asetukset. Pyytää JVM:n roskienkeruuta ja raportoi heti vapautuneen kekomuistin."

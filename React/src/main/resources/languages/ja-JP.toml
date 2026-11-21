@@ -25,6 +25,7 @@
 # 変数名を変更せず、各メッセージに元からある変数だけを使用してください。
 #   {access}  React Web ペアリングのロールまたは権限
 #   {action}  アクション名または色調整の方向
+#   {actionbar}  React クライアントのプレイヤーにアクションバーモニターがまだ表示されているか: オンまたはオフ
 #   {actions}  待機中のアクション数または除外されたアクション名の一覧
 #   {active}  有効な機能または調整項目の数
 #   {actor}  変更を行った Web ユーザー
@@ -117,6 +118,7 @@
 #   {pass}  合格したチェック数
 #   {path}  設定キーのパスまたはレポートファイルのパス
 #   {percent}  色調整の割合
+#   {period}  React クライアントのプレイヤーへの HUD 更新間隔（ミリ秒）
 #   {permission}  必要な権限ノード
 #   {personal}  プレイヤーが選択した言語コード
 #   {phase}  テスト中の機能ライフサイクル段階
@@ -142,6 +144,7 @@
 #   {removed_second}  繰り返しの無効化で機能がアクティブレジストリから削除されたか
 #   {renderer}  マップレンダラー名または識別子
 #   {renderers}  識別子が空のマップレンダラー一覧
+#   {requests}  React クライアントが送信したパネルのリクエスト数
 #   {role}  Web アクセスロール: viewer、operator、または admin
 #   {sampler}  サンプラー名または識別子
 #   {samplers}  連携サンプラーまたは失敗したサンプラーの一覧
@@ -215,6 +218,8 @@ bridge = "NMS ブリッジの解決状況を表示"
 chunk = "測定されたチャンクデータを検査する"
 "chunk.sample" = "現在のチャンクの測定データを表示する"
 "chunk.worst" = "測定済みで最も状態の悪いチャンクへテレポートして検査する"
+client = "React クライアント MOD で接続しているプレイヤー"
+"client.status" = "React クライアントのセッションと通信量を表示する"
 config = "React の設定を変更する"
 "config.gui" = "React の TOML 設定エディタを開く"
 "config.monitor" = "アクションバーモニターの設定"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bブリッジは登録されていません。&r"
 summary = "&bNMS ブリッジの状態&r - &a{available} 利用可能&r, &c{unavailable} 利用不可&r"
+
+[command.runtime.client]
+not_running = "&7このサーバーではクライアントリンクが動作していません。&r"
+off = "オフ"
+on = "オン"
+session = "&7  {name} | {role} | HUD {samplers} {period} ms ごと | {rate}/s | リクエスト {requests} 件 | アクションバー {actionbar}&r"
+status = "&bクライアントリンク&r {state} | セッション {count} 件 | {rate}/s | リクエスト {requests} 件"
 
 [command.runtime.debug]
 crowding = "&b密集度:&r {value}"
@@ -728,6 +740,41 @@ summary = "開始時に上限の指定がない場合、実行中のプロファ
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "1から1000。小さい値ほど短い呼び出しを捉えますが、サーバースレッドの負荷が増えます。"
 summary = "開始時に指定がない場合のプロファイラーのサンプル間隔（ミリ秒）。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "MOD を持たないプレイヤーには、この値に関係なく通常のアクションバーモニターが表示されます。"
+summary = "React クライアント MOD: MOD を導入したプレイヤー向けの HUD とゲーム内パネル。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "React クライアント MOD を導入しているプレイヤー。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "false にするとクライアントを受け付けず、全プレイヤーがアクションバーモニターのままになります。"
+summary = "React クライアント MOD を導入したプレイヤーがこのサーバーに接続できるようにします。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "false にするとクライアントに HUD は表示されず、アクションバーモニターが表示されたままになります。"
+summary = "モニターの値をクライアントの HUD に送信します。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "4096〜4194304。超えると開いているマップビューの更新頻度が下がります。"
+summary = "1 人のプレイヤーが受信できるマップビューの毎秒バイト数。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "256〜1048576。超えるとそのプレイヤーへの更新は収まるまで遅くなります。"
+summary = "1 人のプレイヤーが受信できる HUD の毎秒バイト数（10 秒間の平均）。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "50〜10000。これより速い更新を求めるクライアントにはこの値が使われます。"
+summary = "1 人のプレイヤーへの HUD 更新の最短間隔（ミリ秒）。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "false にすると、オペレーターや管理者も含めて全員のパネルが読み取り専用になります。"
+summary = "クライアントのパネルから変更できるようにします: トグル、アクション、プロファイラー、スナップショット。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "false にするとパネルは閉じます。プレイヤーには react.use が必要で、react.client.operator と react.client.admin でさらに解放されます。"
+summary = "クライアントが React のパネルを開けるようにします。パネルは React Web と同じ API を読み取ります。"
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "ガベージコレクション実行アクションの設定。JVM のガベージコレクションを要求し、即時に回収されたヒープ量を報告します。"

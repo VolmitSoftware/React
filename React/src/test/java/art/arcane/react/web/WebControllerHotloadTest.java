@@ -33,6 +33,7 @@ import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -158,6 +159,7 @@ class WebControllerHotloadTest {
         WebTokens tokens = controller.getTokens();
         WebConfiguration disabled = configuration();
         disabled.setListenerEnabled(false);
+        disabled.getClient().setEnabled(false);
 
         Assertions.assertTrue(controller.applyHotloadSnapshot(disabled));
         Assertions.assertNull(controller.getApp());
@@ -168,6 +170,24 @@ class WebControllerHotloadTest {
         Assertions.assertTrue(controller.applyHotloadSnapshot(configuration()));
         Assertions.assertSame(tokens, controller.getTokens());
         Assertions.assertEquals(200, get("/api/v1/ping", null, null).statusCode());
+    }
+
+    @Test
+    void aDisabledListenerStillServesTheClientApiWithoutASocket() throws Exception {
+        startController();
+        int previousPort = controller.getBoundPort();
+        WebConfiguration localOnly = configuration();
+        localOnly.setListenerEnabled(false);
+
+        Assertions.assertTrue(controller.applyHotloadSnapshot(localOnly));
+        Assertions.assertNotNull(controller.getApp());
+        Assertions.assertEquals(0, controller.getBoundPort());
+        Assertions.assertEquals(200, controller.clientTunnel()
+            .request(Set.of("read"), "client:Tester", "GET", "/api/v1/ping", new byte[0]).status());
+        Assertions.assertThrows(IOException.class, () -> HttpClient.newHttpClient().send(
+            HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + previousPort + "/api/v1/ping")).timeout(Duration.ofSeconds(2)).build(),
+            HttpResponse.BodyHandlers.ofString()));
+        Assertions.assertTrue(controller.pairingUnavailableReason().contains("disabled"));
     }
 
     @Test

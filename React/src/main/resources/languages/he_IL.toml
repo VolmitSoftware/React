@@ -25,6 +25,7 @@
 # יש לשמור על שמות המשתנים ולהשתמש רק במשתנים הקיימים בכל הודעה.
 #   {access}  התפקיד או ההרשאות של צימוד React Web
 #   {action}  שם הפעולה או כיוון התאמת הצבע
+#   {actionbar}  האם שחקן עם לקוח React עדיין רואה את מוניטור סרגל הפעולות: פועל או כבוי
 #   {actions}  מספר הפעולות בתור או רשימת שמות הפעולות שהוחרגו
 #   {active}  מספר התכונות או הכוונונים הפעילים
 #   {actor}  משתמש האינטרנט שביצע שינוי
@@ -117,6 +118,7 @@
 #   {pass}  מספר הבדיקות שעברו
 #   {path}  נתיב מפתח תצורה או נתיב קובץ דוח
 #   {percent}  אחוז התאמת צבע
+#   {period}  אלפיות שנייה בין עדכוני HUD לשחקן עם לקוח React
 #   {permission}  צומת ההרשאה הנדרש
 #   {personal}  קוד השפה שבחר השחקן
 #   {phase}  שלב מחזור החיים של התכונה הנבדקת
@@ -142,6 +144,7 @@
 #   {removed_second}  האם כיבוי חוזר הסיר תכונה מהמרשם הפעיל
 #   {renderer}  שם או מזהה מרנדר המפה
 #   {renderers}  רשימת מרנדרי מפות עם מזהים ריקים
+#   {requests}  מספר בקשות הפאנל שלקוחות React שלחו
 #   {role}  תפקיד גישה לאינטרנט: viewer, operator או admin
 #   {sampler}  שם או מזהה הדוגם
 #   {samplers}  רשימת דוגמי האינטגרציה או הדוגמים שנכשלו
@@ -215,6 +218,8 @@ bridge = "הצגת סטטוס פתרון גשרי NMS"
 chunk = "בדיקת נתוני צ'אנקים שנדגמו"
 "chunk.sample" = "הצגת הנתונים שנדגמו עבור הצ'אנק הנוכחי"
 "chunk.worst" = "טלפורט לצ'אנק הגרוע ביותר שנדגם ובדיקתו"
+client = "שחקנים שמחוברים עם מוד הלקוח של React"
+"client.status" = "הצגת סשנים של לקוח React והתעבורה שלהם"
 config = "הגדרת ההגדרות של React"
 "config.gui" = "פתיחת עורך תצורת TOML של React"
 "config.monitor" = "הגדרת מוניטור סרגל הפעולות"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bאין גשרים רשומים.&r"
 summary = "&bסטטוס גשרי NMS&r - &a{available} זמינים&r, &c{unavailable} לא זמינים&r"
+
+[command.runtime.client]
+not_running = "&7קישור הלקוח לא פועל בשרת זה.&r"
+off = "כבוי"
+on = "פועל"
+session = "&7  {name} | {role} | HUD {samplers} כל {period} ms | {rate}/s | {requests} בקשות | סרגל פעולות {actionbar}&r"
+status = "&bקישור לקוח&r {state} | {count} סשנים | {rate}/s | {requests} בקשות"
 
 [command.runtime.debug]
 crowding = "&bצפיפות:&r {value}"
@@ -728,6 +740,41 @@ summary = "שניות שאחריהן פרופיילר פעיל נעצר מעצמ
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "1 עד 1000. ערכים נמוכים תופסים קריאות קצרות יותר אך מעמיסים יותר על תהליכון השרת."
 summary = "אלפיות שנייה בין דגימות הפרופיילר כשהפעלה לא קובעת ערך."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "שחקנים ללא המוד רואים את מוניטור סרגל הפעולות הרגיל, בלי קשר לערך זה."
+summary = "מוד הלקוח של React: ה-HUD והפאנלים שלו במשחק עבור שחקנים שמותקן אצלם."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "שחקנים שמותקן אצלם מוד הלקוח של React."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "הערך false לא מקבל אף לקוח, וכל השחקנים שומרים על מוניטור סרגל הפעולות."
+summary = "מאפשר לשחקנים עם מוד הלקוח של React להתחבר לשרת זה."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "הערך false משאיר לקוחות בלי HUD; מוניטור סרגל הפעולות שלהם נשאר פעיל."
+summary = "שולח ערכי מוניטור ל-HUD של הלקוח."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "4096 עד 4194304. מעבר לכך תצוגות מפה פתוחות מתעדכנות בתדירות נמוכה יותר."
+summary = "בייטים של תצוגת מפה לשנייה ששחקן אחד יכול לקבל."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "256 עד 1048576. מעבר לכך העדכונים לשחקן מואטים עד שהם נכנסים שוב במגבלה."
+summary = "בייטים של HUD לשנייה ששחקן אחד יכול לקבל, בממוצע על פני 10 שניות."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "50 עד 10000. לקוח שמבקש עדכונים מהירים יותר מקבל ערך זה."
+summary = "הזמן הקצר ביותר בין שני עדכוני HUD לשחקן אחד, באלפיות שנייה."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "הערך false משאיר את הפאנלים לקריאה בלבד לכולם, כולל מפעילים ומנהלים."
+summary = "מאפשר לפאנלים של הלקוח לשנות דברים: מתגים, פעולות, הפרופיילר ותמונות מצב."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "הערך false סוגר את הפאנלים. שחקנים צריכים react.use; react.client.operator ו-react.client.admin פותחים יותר."
+summary = "מאפשר ללקוח לפתוח את הפאנלים של React, שקוראים מאותו API כמו React Web."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "תצורה של פעולת איסוף האשפה. מבקשת איסוף אשפה ב-JVM ומדווחת על הערימה שפונתה מיד."

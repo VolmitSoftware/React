@@ -53,6 +53,7 @@ public class CommandReact implements DirectorExecutor {
   private CommandNetwork network;
   private CommandProfiler profiler;
   private CommandSnapshot snapshot;
+  private CommandClient client;
 
   @Director(
       name = "language",

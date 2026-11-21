@@ -229,6 +229,13 @@ public final class CommandMessages {
   public static final TextKey SNAPSHOT_EMPTY = TextKey.of("command.runtime.snapshot.empty", "&7No snapshots saved.&r");
   public static final TextKey SNAPSHOT_HEADER = TextKey.of("command.runtime.snapshot.header", "&bSnapshots ({count}):&r");
   public static final TextKey SNAPSHOT_ENTRY = TextKey.of("command.runtime.snapshot.entry", "&7  {id} | {type} | {label} | {age} ago | {summary}&r");
+  public static final TextKey CLIENT_DESCRIPTION = TextKey.of("command.description.client", "Players connected with the React client mod");
+  public static final TextKey CLIENT_STATUS_DESCRIPTION = TextKey.of("command.description.client.status", "Show the React client sessions and their traffic");
+  public static final TextKey CLIENT_STATUS = TextKey.of("command.runtime.client.status", "&bClient link&r {state} | {count} sessions | {rate}/s | {requests} requests");
+  public static final TextKey CLIENT_SESSION = TextKey.of("command.runtime.client.session", "&7  {name} | {role} | HUD {samplers} every {period} ms | {rate}/s | {requests} requests | action bar {actionbar}&r");
+  public static final TextKey CLIENT_ON = TextKey.of("command.runtime.client.on", "on");
+  public static final TextKey CLIENT_OFF = TextKey.of("command.runtime.client.off", "off");
+  public static final TextKey CLIENT_NOT_RUNNING = TextKey.of("command.runtime.client.not_running", "&7The client link is not running on this server.&r");
 
   private CommandMessages() {
   }
@@ -405,6 +412,13 @@ public final class CommandMessages {
     builder.add(SNAPSHOT_EMPTY);
     builder.add(SNAPSHOT_HEADER);
     builder.add(SNAPSHOT_ENTRY);
+    builder.add(CLIENT_DESCRIPTION);
+    builder.add(CLIENT_STATUS_DESCRIPTION);
+    builder.add(CLIENT_STATUS);
+    builder.add(CLIENT_SESSION);
+    builder.add(CLIENT_ON);
+    builder.add(CLIENT_OFF);
+    builder.add(CLIENT_NOT_RUNNING);
     builder.add(NETWORK_DESCRIPTION);
     builder.add(NETWORK_STATUS_DESCRIPTION);
     builder.add(NETWORK_LIST_DESCRIPTION);

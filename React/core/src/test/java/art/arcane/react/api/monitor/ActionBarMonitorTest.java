@@ -88,10 +88,76 @@ class ActionBarMonitorTest {
     Assertions.assertFalse(input.isMonitorSneaking());
   }
 
-  private static ActionBarMonitor monitor() {
+  @Test
+  void aSuppressedMonitorClearsOnceAndResumesWhenReleased() {
+    List<Boolean> clears = new ArrayList<>();
+    ActionBarMonitor monitor = new ActionBarMonitor(viewer(), new MonitorDisplay() {
+      @Override
+      public Subscription schedule(String id, Runnable tick) {
+        return Subscription.NONE;
+      }
+
+      @Override
+      public void render(UUID viewerId, Runnable render) {
+        render.run();
+      }
+
+      @Override
+      public FocusClaim claimFocus(UUID viewerId) {
+        return null;
+      }
+
+      @Override
+      public void actionBar(UUID viewerId, String legacyHeader) {
+      }
+
+      @Override
+      public void titleTimes(UUID viewerId, Duration fadeIn, Duration stay, Duration fadeOut) {
+      }
+
+      @Override
+      public void title(UUID viewerId, Component title) {
+      }
+
+      @Override
+      public void subtitle(UUID viewerId, Component subtitle) {
+      }
+
+      @Override
+      public void clearTitle(UUID viewerId) {
+      }
+
+      @Override
+      public void clear(UUID viewerId, boolean blankTitle) {
+        clears.add(blankTitle);
+      }
+    });
+    monitor.start();
+    try {
+      MonitorSuppression.suppress(VIEWER, true);
+      monitor.onClock();
+      monitor.onClock();
+      Assertions.assertTrue(monitor.isHidden());
+      Assertions.assertEquals(List.of(false), clears);
+
+      for (int tick = 0; tick < 400; tick++) {
+        monitor.tick();
+      }
+      MonitorSuppression.suppress(VIEWER, false);
+      monitor.onClock();
+      Assertions.assertFalse(monitor.isHidden());
+      Assertions.assertEquals(50L, monitor.interval());
+      Assertions.assertEquals(1, clears.size());
+    } finally {
+      MonitorSuppression.clear();
+      monitor.stop();
+    }
+  }
+
+  private static MonitorViewer viewer() {
     PlayerSettings settings = new PlayerSettings();
     settings.setMonitorConfiguration(MonitorConfiguration.builder().build());
-    MonitorViewer viewer = new MonitorViewer() {
+    return new MonitorViewer() {
       @Override
       public UUID viewerId() {
         return VIEWER;
@@ -117,6 +183,10 @@ class ActionBarMonitorTest {
         return 0;
       }
     };
+  }
+
+  private static ActionBarMonitor monitor() {
+    MonitorViewer viewer = viewer();
     return new ActionBarMonitor(viewer, new MonitorDisplay() {
       @Override
       public Subscription schedule(String id, Runnable tick) {

@@ -1,6 +1,7 @@
 package art.arcane.react.api.web;
 
 import art.arcane.react.api.web.pairing.WebToken;
+import art.arcane.react.client.server.ClientTokens;
 import io.javalin.http.Context;
 
 /** Writes every web change to the audit log, then lets the platform tell its operators. */
@@ -16,7 +17,7 @@ public class AuditWebMutationReporter implements WebMutationReporter {
   @Override
   public void report(Context context, WebMutation mutation) {
     WebToken token = context.attribute("token");
-    String actorId = token == null ? "web" : "web:" + token.id();
+    String actorId = token == null ? "web" : ClientTokens.ISSUER.equals(token.issuer()) ? token.id() : "web:" + token.id();
     String actorDisplay = displayActor(token);
     String operation = sanitize(mutation.operation());
     String target = sanitize(mutation.target());
@@ -33,6 +34,9 @@ public class AuditWebMutationReporter implements WebMutationReporter {
   static String displayActor(WebToken token) {
     if (token == null) {
       return "web";
+    }
+    if (ClientTokens.ISSUER.equals(token.issuer())) {
+      return token.label();
     }
     String label = token.label() == null || token.label().isBlank() ? token.id() : token.label();
     return label + " (" + token.role() + ", " + token.id() + ")";

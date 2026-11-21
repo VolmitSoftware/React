@@ -25,6 +25,7 @@
 # Giữ nguyên tên biến và chỉ dùng những biến có sẵn trong từng thông báo.
 #   {access}  Vai trò hoặc quyền của một ghép nối React Web
 #   {action}  Tên hành động hoặc hướng điều chỉnh màu
+#   {actionbar}  Người chơi dùng client React có còn thấy bộ giám sát trên thanh hành động không: bật hoặc tắt
 #   {actions}  Số hành động trong hàng đợi hoặc danh sách tên hành động bị loại trừ
 #   {active}  Số tính năng hoặc tinh chỉnh đang hoạt động
 #   {actor}  Người dùng web thực hiện thay đổi
@@ -117,6 +118,7 @@
 #   {pass}  Số phép kiểm tra thành công
 #   {path}  Đường dẫn khóa cấu hình hoặc tệp báo cáo
 #   {percent}  Phần trăm điều chỉnh màu
+#   {period}  Số mili giây giữa các lần cập nhật HUD cho người chơi dùng client React
 #   {permission}  Nút quyền bắt buộc
 #   {personal}  Mã ngôn ngữ người chơi đã chọn
 #   {phase}  Giai đoạn vòng đời tính năng đang được kiểm thử
@@ -142,6 +144,7 @@
 #   {removed_second}  Lần vô hiệu hóa lặp lại có xóa tính năng khỏi danh sách đăng ký đang hoạt động hay không
 #   {renderer}  Tên hoặc định danh bộ kết xuất bản đồ
 #   {renderers}  Danh sách bộ kết xuất bản đồ có định danh trống
+#   {requests}  Số yêu cầu bảng mà các client React đã gửi
 #   {role}  Vai trò truy cập web: viewer, operator hoặc admin
 #   {sampler}  Tên hoặc định danh bộ lấy mẫu
 #   {samplers}  Danh sách bộ lấy mẫu tích hợp hoặc bộ lấy mẫu bị lỗi
@@ -215,6 +218,8 @@ bridge = "Hiển thị trạng thái phân giải cầu nối NMS"
 chunk = "Kiểm tra dữ liệu chunk được đo lường"
 "chunk.sample" = "Hiển thị dữ liệu đo cho chunk hiện tại"
 "chunk.worst" = "Dịch chuyển đến và kiểm tra chunk có kết quả đo kém nhất"
+client = "Người chơi kết nối bằng mod client React"
+"client.status" = "Hiển thị các phiên client React và lưu lượng của chúng"
 config = "Cấu hình thiết lập React"
 "config.gui" = "Mở trình chỉnh sửa cấu hình TOML của React"
 "config.monitor" = "Cấu hình bộ giám sát trên thanh hành động"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bChưa có cầu nối nào được đăng ký.&r"
 summary = "&bNMS Trạng thái cầu nối&r - &a{available} có sẵn&r, &c{unavailable} không sẵn sàng&r"
+
+[command.runtime.client]
+not_running = "&7Liên kết client không chạy trên máy chủ này.&r"
+off = "tắt"
+on = "bật"
+session = "&7  {name} | {role} | HUD {samplers} mỗi {period} ms | {rate}/s | {requests} yêu cầu | thanh hành động {actionbar}&r"
+status = "&bLiên kết client&r {state} | {count} phiên | {rate}/s | {requests} yêu cầu"
 
 [command.runtime.debug]
 crowding = "&bĐám đông:&r {value}"
@@ -728,6 +740,41 @@ summary = "Số giây sau đó trình phân tích đang chạy tự dừng khi l
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "Từ 1 đến 1000. Giá trị nhỏ bắt được lệnh gọi ngắn hơn nhưng tốn luồng máy chủ hơn."
 summary = "Số mili giây giữa các mẫu của trình phân tích khi lệnh bắt đầu không chọn giá trị."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "Người chơi không có mod vẫn thấy bộ giám sát trên thanh hành động như thường, bất kể giá trị này."
+summary = "Mod client React: HUD và các bảng trong trò chơi cho người chơi có mod."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "Người chơi đã cài mod client React."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "Đặt false thì không nhận client nào, và mọi người chơi giữ bộ giám sát trên thanh hành động."
+summary = "Cho phép người chơi có mod client React kết nối với máy chủ này."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "Đặt false thì client không có HUD; bộ giám sát trên thanh hành động của họ vẫn bật."
+summary = "Gửi giá trị giám sát đến HUD của client."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "Từ 4096 đến 4194304. Vượt quá thì các chế độ xem bản đồ đang mở cập nhật thưa hơn."
+summary = "Số byte xem bản đồ mỗi giây một người chơi được nhận."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "Từ 256 đến 1048576. Vượt quá thì cập nhật của người chơi chậm lại cho đến khi vừa trở lại."
+summary = "Số byte HUD mỗi giây một người chơi được nhận, tính trung bình trong 10 giây."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "Từ 50 đến 10000. Client yêu cầu cập nhật nhanh hơn sẽ nhận giá trị này."
+summary = "Thời gian ngắn nhất giữa hai lần cập nhật HUD cho một người chơi, tính bằng mili giây."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "Đặt false thì các bảng chỉ đọc với mọi người, kể cả người điều hành và quản trị viên."
+summary = "Cho phép các bảng của client thay đổi: công tắc, hành động, trình phân tích và ảnh chụp nhanh."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "Đặt false thì đóng các bảng. Người chơi cần react.use; react.client.operator và react.client.admin mở thêm quyền."
+summary = "Cho phép client mở các bảng của React, vốn đọc cùng API với React Web."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "Cấu hình cho hành động Thu gom rác. Yêu cầu JVM thu gom rác và báo cáo ngay lượng heap được thu hồi."

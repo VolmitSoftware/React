@@ -8,6 +8,8 @@ import art.arcane.react.api.web.HistoryWebMetricsSource;
 import art.arcane.react.api.web.MetricsSerializer;
 import art.arcane.react.api.web.ReactWebServer;
 import art.arcane.react.api.web.WebConfigWatcher;
+import art.arcane.react.client.server.ClientUiService;
+import art.arcane.react.client.server.PlatformClientHost;
 import art.arcane.react.core.controller.ActionController;
 import art.arcane.react.core.controller.FeatureController;
 import art.arcane.react.core.controller.SampleController;
@@ -16,6 +18,7 @@ import art.arcane.react.core.telemetry.RuntimeTelemetry;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.util.plugin.IController;
 import art.arcane.react.mod.cost.ModCostProbe;
+import art.arcane.react.mod.network.ModClientLink;
 import art.arcane.react.platform.ReactPlatforms;
 import art.arcane.react.platform.SamplerEventCounters;
 import art.arcane.react.util.director.ReactDirector;
@@ -66,7 +69,8 @@ public final class ReactModRuntime {
 
     private record Running(ModReactPlatform platform, ModTicks ticks, ExecutorService async, SampleController samples,
                            ReactWebServer web, ModMaps maps, RuntimeTelemetry telemetry, Components components,
-                           WebConfigWatcher webConfig, ModSettings settings, ModConfigHotload hotload) {
+                           WebConfigWatcher webConfig, ModSettings settings, ModConfigHotload hotload,
+                           ClientUiService client) {
     }
 
     /** React's optimisation layer: features, tweaks and actions, started after the samplers they read. */
@@ -168,7 +172,10 @@ public final class ReactModRuntime {
                     telemetry.jobs(), telemetry.history(), telemetry.jfr());
             ModSettings settings = new ModSettings(server, dataFolder, languageHost, maps, () -> samples, ticks, coreControllers);
             ModConfigHotload hotload = new ModConfigHotload(server, dataFolder, languageHost, maps, () -> samples, modPlatform, ticks);
-            running = new Running(modPlatform, ticks, async, samples, web[0], maps, telemetry, components, webConfig, settings, hotload);
+            ClientUiService client = new ClientUiService(new PlatformClientHost(web[0], ModPlayerMonitors::monitor,
+                    ModCommandHost.reactVersion()));
+            running = new Running(modPlatform, ticks, async, samples, web[0], maps, telemetry, components, webConfig, settings, hotload,
+                    client);
         } catch (IOException | RuntimeException failure) {
             EntityPriority.bind(null);
             ReactPlatforms.unbind();
@@ -217,6 +224,8 @@ public final class ReactModRuntime {
             web[0].start();
             web[0].postStart();
             webConfig.start();
+            running.client().start();
+            ModClientLink.LINK.start();
             pluginApis.start(modPlatform, dataFolder, ticks);
             int[] untilCapture = {CAPTURE_INTERVAL_TICKS};
             ticks.every(() -> {
@@ -278,6 +287,8 @@ public final class ReactModRuntime {
             quietly("React world timings", active.platform().worldTimings()::stop);
             quietly("React cost probe", costProbe::stop);
             quietly("React maps", active.maps()::stop);
+            quietly("React client", active.client()::stop);
+            quietly("React client link", ModClientLink.LINK::stop);
             quietly("React Web", active.web()::stop);
             quietly("React API packs", pluginApis::stop);
             ModPathfinding.bind(null);

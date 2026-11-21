@@ -25,6 +25,7 @@
 # 請勿變更變數名稱，僅使用各訊息中原有的變數。
 #   {access}  React Web 配對的角色或權限
 #   {action}  操作名稱或色彩調整方向
+#   {actionbar}  React 用戶端玩家是否仍顯示動作列監控：開或關
 #   {actions}  佇列中的操作數或已排除的操作名稱清單
 #   {active}  啟用中的功能或調校項目數量
 #   {actor}  執行修改的網頁使用者
@@ -117,6 +118,7 @@
 #   {pass}  通過的檢查數量
 #   {path}  設定鍵路徑或報告檔案路徑
 #   {percent}  色彩調整百分比
+#   {period}  傳送給 React 用戶端玩家的 HUD 更新間隔毫秒數
 #   {permission}  所需權限節點
 #   {personal}  玩家選擇的語言代碼
 #   {phase}  正在測試的功能生命週期階段
@@ -142,6 +144,7 @@
 #   {removed_second}  再次停用是否將功能從作用中登錄表移除
 #   {renderer}  地圖繪製器名稱或識別碼
 #   {renderers}  識別碼空白的地圖繪製器清單
+#   {requests}  React 用戶端送出的面板請求數
 #   {role}  網頁存取角色：viewer、operator 或 admin
 #   {sampler}  取樣器名稱或識別碼
 #   {samplers}  整合取樣器或發生故障的取樣器清單
@@ -215,6 +218,8 @@ bridge = "顯示 NMS 橋接解析狀態"
 chunk = "檢查取樣區塊資料"
 "chunk.sample" = "顯示目前區塊的取樣資料"
 "chunk.worst" = "傳送至最差的取樣區塊並檢查"
+client = "使用 React 用戶端模組連線的玩家"
+"client.status" = "顯示 React 用戶端工作階段及其流量"
 config = "設定 React"
 "config.gui" = "開啟 React TOML 設定編輯器"
 "config.monitor" = "設定動作列監控"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&b尚未註冊任何橋接。&r"
 summary = "&bNMS 橋接狀態&r - &a{available} 可用&r，&c{unavailable} 無法使用&r"
+
+[command.runtime.client]
+not_running = "&7此伺服器上的用戶端連結未執行。&r"
+off = "關"
+on = "開"
+session = "&7  {name} | {role} | HUD {samplers} 每 {period} ms | {rate}/s | {requests} 個請求 | 動作列 {actionbar}&r"
+status = "&b用戶端連結&r {state} | {count} 個工作階段 | {rate}/s | {requests} 個請求"
 
 [command.runtime.debug]
 crowding = "&b擁擠度：&r {value}"
@@ -728,6 +740,41 @@ summary = "啟動時未指定上限時，執行中的分析器自動停止前的
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "1 到 1000。值越小越能捕捉短呼叫，但伺服器執行緒的開銷越大。"
 summary = "啟動時未指定時使用的分析器取樣間隔毫秒數。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "無論此項如何設定，沒有該模組的玩家都會看到一般的動作列監控。"
+summary = "React 用戶端模組：為安裝它的玩家提供 HUD 與遊戲內面板。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "已安裝 React 用戶端模組的玩家。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "設為 false 則不接受任何用戶端，所有玩家保留動作列監控。"
+summary = "允許安裝 React 用戶端模組的玩家連線至此伺服器。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "設為 false 則用戶端沒有 HUD；其動作列監控保持開啟。"
+summary = "將監控數值傳送至用戶端 HUD。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "4096 到 4194304。超過後，開啟的地圖檢視更新頻率會降低。"
+summary = "單一玩家每秒可接收的地圖檢視位元組數。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "256 到 1048576。超過後該玩家的更新會變慢，直到重新符合限制。"
+summary = "單一玩家每秒可接收的 HUD 位元組數，以 10 秒平均。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "50 到 10000。要求更快更新的用戶端會得到此值。"
+summary = "傳送給單一玩家的兩次 HUD 更新之間的最短時間，單位為毫秒。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "設為 false 則面板對所有人唯讀，包括管理員與操作員。"
+summary = "允許用戶端面板進行變更：開關、動作、分析器與快照。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "設為 false 則關閉面板。玩家需要 react.use；react.client.operator 與 react.client.admin 可解鎖更多功能。"
+summary = "允許用戶端開啟 React 面板，面板讀取與 React Web 相同的 API。"
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "垃圾回收動作的設定。要求 JVM 執行垃圾回收，並回報立即回收的堆積量。"

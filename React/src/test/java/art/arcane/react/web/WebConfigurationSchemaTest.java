@@ -53,8 +53,9 @@ class WebConfigurationSchemaTest {
 
     Assertions.assertTrue(generated.contains("listenerEnabled = true"));
     Assertions.assertTrue(generated.contains("listenAddress = \"::\""));
-    Assertions.assertFalse(generated.contains("\nenabled ="));
-    Assertions.assertFalse(generated.contains("\nbindAddress ="));
+    String topLevel = generated.contains("\n[") ? generated.substring(0, generated.indexOf("\n[")) : generated;
+    Assertions.assertFalse(topLevel.contains("\nenabled ="));
+    Assertions.assertFalse(topLevel.contains("\nbindAddress ="));
     Assertions.assertDoesNotThrow(() -> WebConfigurationSchema.requireCurrent(
         webToml,
         new File(dataFolder, "web.json")

@@ -87,4 +87,32 @@ public class WebConfiguration {
 
   @ConfigDoc(value = "Profile and heatmap snapshots kept in the snapshots folder.", impact = "1 to 1000. Taking a snapshot past the limit deletes the oldest ones.")
   private int snapshotRetention = 50;
+
+  @ConfigDoc(value = "The React client mod: its HUD and in-game panels for players who have it.", impact = "Players without the mod see the usual action bar monitor whatever this says.")
+  private Client client = new Client();
+
+  @Data
+  @ConfigDescription("Players with the React client mod installed.")
+  public static class Client {
+    @ConfigDoc(value = "Lets players with the React client mod connect to this server.", impact = "False answers no client, and every player keeps the action bar monitor.")
+    private boolean enabled = true;
+
+    @ConfigDoc(value = "Streams monitor values to the client's HUD.", impact = "False leaves clients without a HUD; their action bar monitor stays on.")
+    private boolean hud = true;
+
+    @ConfigDoc(value = "Lets the client open React's panels, which read the same API as React Web.", impact = "False closes the panels. Players need react.use; react.client.operator and react.client.admin unlock more.")
+    private boolean panels = true;
+
+    @ConfigDoc(value = "Lets the client's panels change things: toggles, actions, the profiler and snapshots.", impact = "False keeps the panels read-only for everyone, operators and admins included.")
+    private boolean mutations = true;
+
+    @ConfigDoc(value = "Shortest time between two HUD updates to one player, in milliseconds.", impact = "50 to 10000. A client asking for faster updates gets this.")
+    private int minHudPeriodMs = 250;
+
+    @ConfigDoc(value = "HUD bytes per second one player may receive, averaged over 10 seconds.", impact = "256 to 1048576. Past it the player's updates slow down until they fit again.")
+    private int maxBytesPerSecond = 2048;
+
+    @ConfigDoc(value = "Map view bytes per second one player may receive.", impact = "4096 to 4194304. Open map views update less often past it.")
+    private int mapsMaxBytesPerSecond = 65536;
+  }
 }

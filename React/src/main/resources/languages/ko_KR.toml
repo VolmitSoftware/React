@@ -25,6 +25,7 @@
 # 변수 이름을 변경하지 말고 각 메시지에 원래 있는 변수만 사용하세요.
 #   {access}  React Web 페어링의 역할 또는 권한
 #   {action}  작업 이름 또는 색상 조정 방향
+#   {actionbar}  React 클라이언트 플레이어에게 액션바 모니터가 계속 보이는지 여부: 켜짐 또는 꺼짐
 #   {actions}  대기 중인 작업 수 또는 제외된 작업 이름 목록
 #   {active}  활성 기능 또는 조정 항목 수
 #   {actor}  변경한 웹 사용자
@@ -117,6 +118,7 @@
 #   {pass}  통과한 검사 수
 #   {path}  설정 키 경로 또는 보고서 파일 경로
 #   {percent}  색상 조정 비율
+#   {period}  React 클라이언트 플레이어에게 보내는 HUD 업데이트 간격(밀리초)
 #   {permission}  필요한 권한 노드
 #   {personal}  플레이어가 선택한 언어 코드
 #   {phase}  테스트 중인 기능 수명 주기 단계
@@ -142,6 +144,7 @@
 #   {removed_second}  반복 비활성화로 기능이 활성 레지스트리에서 제거되었는지 여부
 #   {renderer}  지도 렌더러 이름 또는 식별자
 #   {renderers}  식별자가 비어 있는 지도 렌더러 목록
+#   {requests}  React 클라이언트가 보낸 패널 요청 수
 #   {role}  웹 접근 역할: viewer, operator 또는 admin
 #   {sampler}  샘플러 이름 또는 식별자
 #   {samplers}  연동 샘플러 또는 실패한 샘플러 목록
@@ -215,6 +218,8 @@ bridge = "NMS 브리지 확인 상태 표시"
 chunk = "측정된 청크 데이터 검사"
 "chunk.sample" = "현재 청크에 대한 측정 데이터를 표시합니다."
 "chunk.worst" = "최악의 측정된 청크에 텔레포트하여 검사합니다."
+client = "React 클라이언트 모드로 접속한 플레이어"
+"client.status" = "React 클라이언트 세션과 트래픽 표시"
 config = "React 설정 구성"
 "config.gui" = "React TOML 설정 편집기 열기"
 "config.monitor" = "액션바 모니터 설정"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&b등록된 브리지가 없습니다.&r"
 summary = "&bNMS 브리지 상태&r - &a사용 가능 {available}개&r, &c사용 불가 {unavailable}개&r"
+
+[command.runtime.client]
+not_running = "&7이 서버에서 클라이언트 링크가 실행 중이 아닙니다.&r"
+off = "꺼짐"
+on = "켜짐"
+session = "&7  {name} | {role} | HUD {samplers} {period} ms마다 | {rate}/s | 요청 {requests}개 | 액션바 {actionbar}&r"
+status = "&b클라이언트 링크&r {state} | 세션 {count}개 | {rate}/s | 요청 {requests}개"
 
 [command.runtime.debug]
 crowding = "&b혼잡도:&r {value}"
@@ -728,6 +740,41 @@ summary = "시작할 때 제한을 지정하지 않으면 실행 중인 프로�
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "1~1000. 값이 작을수록 짧은 호출을 잡지만 서버 스레드 부담이 커집니다."
 summary = "시작할 때 지정하지 않으면 사용하는 프로파일러 샘플 간격(밀리초)."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "모드가 없는 플레이어는 이 값과 관계없이 일반 액션바 모니터를 봅니다."
+summary = "React 클라이언트 모드: 모드를 설치한 플레이어를 위한 HUD와 게임 내 패널."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "React 클라이언트 모드를 설치한 플레이어."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "false이면 클라이언트를 받지 않고 모든 플레이어가 액션바 모니터를 유지합니다."
+summary = "React 클라이언트 모드를 설치한 플레이어가 이 서버에 접속할 수 있게 합니다."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "false이면 클라이언트에 HUD가 없고 액션바 모니터가 계속 켜져 있습니다."
+summary = "모니터 값을 클라이언트 HUD로 전송합니다."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "4096~4194304. 넘으면 열려 있는 지도 보기의 업데이트 빈도가 줄어듭니다."
+summary = "플레이어 한 명이 받을 수 있는 초당 지도 보기 바이트."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "256~1048576. 넘으면 해당 플레이어의 업데이트가 다시 맞을 때까지 느려집니다."
+summary = "플레이어 한 명이 받을 수 있는 초당 HUD 바이트(10초 평균)."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "50~10000. 더 빠른 업데이트를 요청하는 클라이언트는 이 값을 받습니다."
+summary = "플레이어 한 명에게 보내는 두 HUD 업데이트 사이의 최소 시간(밀리초)."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "false이면 운영자와 관리자를 포함해 모두에게 패널이 읽기 전용입니다."
+summary = "클라이언트 패널에서 변경할 수 있게 합니다: 토글, 액션, 프로파일러, 스냅샷."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "false이면 패널이 닫힙니다. 플레이어는 react.use가 필요하며, react.client.operator와 react.client.admin이 더 많은 기능을 엽니다."
+summary = "클라이언트가 React 패널을 열 수 있게 합니다. 패널은 React Web과 같은 API를 읽습니다."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "가비지 컬렉션 수집 작업 설정. JVM 가비지 컬렉션을 요청하고 즉시 회수된 힙을 보고합니다."

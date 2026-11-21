@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  */
 public class SummaryResource {
     private static final Set<String> OPEN_PHASES = Set.of("STARTED", "ACTION");
-    private static final int INCIDENT_WINDOW = 200;
+    public static final int INCIDENT_WINDOW = 200;
 
     private final Supplier<MetricsResource.LiveFrame> frames;
     private final Supplier<String> incidentState;
@@ -63,7 +63,7 @@ public class SummaryResource {
     }
 
     /** Incidents whose latest record, newest first in {@code recent}, says they started and have not resolved. */
-    static int openIncidents(List<IncidentRecord> recent) {
+    public static int openIncidents(List<IncidentRecord> recent) {
         Set<String> seen = new HashSet<>();
         int open = 0;
         for (IncidentRecord record : recent) {

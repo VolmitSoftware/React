@@ -62,6 +62,7 @@ public class ActionBarMonitor {
   private volatile long interval = AWAKE_INTERVAL_MS;
   private volatile long nextTick;
   private volatile boolean running;
+  private volatile boolean hidden;
   private MonitorDisplay.FocusClaim focusClaim;
   private Subscription ticking = Subscription.NONE;
   private long lastResolveMillis;
@@ -118,6 +119,11 @@ public class ActionBarMonitor {
     ticking = display.schedule("monitor:" + viewer.viewerId() + ":actionbar", this::onClock);
   }
 
+  /** True while the viewer's React client draws the monitor instead. */
+  boolean isHidden() {
+    return hidden;
+  }
+
   public void stop() {
     running = false;
     ticking.cancel();
@@ -129,9 +135,25 @@ public class ActionBarMonitor {
     }
   }
 
-  private void onClock() {
+  void onClock() {
+    if (!running) {
+      return;
+    }
+    if (MonitorSuppression.suppressed(viewer.viewerId())) {
+      if (!hidden) {
+        hidden = true;
+        UUID viewerId = viewer.viewerId();
+        boolean blankTitle = focusClaim != null && focusClaim.granted();
+        display.render(viewerId, () -> display.clear(viewerId, blankTitle));
+      }
+      return;
+    }
+    if (hidden) {
+      hidden = false;
+      wakeUp();
+    }
     long now = System.currentTimeMillis();
-    if (!running || now < nextTick) {
+    if (now < nextTick) {
       return;
     }
     nextTick = now + interval;
@@ -198,11 +220,11 @@ public class ActionBarMonitor {
   }
 
   public void flush() {
-    if (!running || focusClaim == null) {
+    if (!running || hidden || focusClaim == null) {
       return;
     }
     display.render(viewer.viewerId(), () -> {
-      if (!running || focusClaim == null) {
+      if (!running || hidden || focusClaim == null) {
         return;
       }
       synchronized (renderLock) {

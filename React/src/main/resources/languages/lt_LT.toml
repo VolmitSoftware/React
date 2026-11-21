@@ -25,6 +25,7 @@
 # Nekeiskite kintamųjų pavadinimų ir naudokite tik konkrečiame pranešime esančius kintamuosius.
 #   {access}  React Web susiejimo vaidmuo arba teisės
 #   {action}  Veiksmo pavadinimas arba spalvos keitimo kryptis
+#   {actionbar}  Ar žaidėjas su React klientu vis dar mato veiksmų juostos monitorių: įjungtas arba išjungtas
 #   {actions}  Eilėje esančių veiksmų skaičius arba praleistų veiksmų pavadinimai
 #   {active}  Aktyvių funkcijų arba patobulinimų skaičius
 #   {actor}  Pakeitimą atlikęs žiniatinklio naudotojas
@@ -117,6 +118,7 @@
 #   {pass}  Sėkmingų patikrų skaičius
 #   {path}  Nustatymo rakto kelias arba ataskaitos failo kelias
 #   {percent}  Spalvos keitimo procentas
+#   {period}  Milisekundės tarp HUD atnaujinimų žaidėjui su React klientu
 #   {permission}  Privalomas leidimo raktas
 #   {personal}  Žaidėjo pasirinktas kalbos kodas
 #   {phase}  Tikrinamas funkcijos gyvavimo ciklo etapas
@@ -142,6 +144,7 @@
 #   {removed_second}  Ar pakartotinis išjungimas pašalino funkciją iš aktyvaus registro
 #   {renderer}  Žemėlapio piešiklio pavadinimas arba ID
 #   {renderers}  Žemėlapių piešikliai su tuščiais ID
+#   {requests}  React klientų išsiųstų skydelių užklausų skaičius
 #   {role}  Žiniatinklio prieigos vaidmuo: viewer, operator arba admin
 #   {sampler}  Matuoklio pavadinimas arba ID
 #   {samplers}  Integracijos arba netinkamai veikiančių matuoklių sąrašas
@@ -215,6 +218,8 @@ bridge = "Rodyti NMS tilto susiejimo būseną"
 chunk = "Tikrinti išmatuotus pasaulio segmento duomenis"
 "chunk.sample" = "Rodyti dabartinio pasaulio segmento išmatuotus duomenis"
 "chunk.worst" = "Teleportuotis prie blogiausio išmatuoto pasaulio segmento ir jį patikrinti"
+client = "Žaidėjai, prisijungę su React kliento modifikacija"
+"client.status" = "Rodyti React kliento sesijas ir jų srautą"
 config = "Konfigūruoti React nustatymus"
 "config.gui" = "Atidaryti React TOML nustatymų redaktorių"
 "config.monitor" = "Konfigūruoti veiksmų juostos monitorių"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bNeregistruota jokių tiltų.&r"
 summary = "&bNMS Tilto būklė&r - &a{available} prieinama&r, &c{unavailable} neprieinama&r"
+
+[command.runtime.client]
+not_running = "&7Kliento ryšys šiame serveryje neveikia.&r"
+off = "išjungtas"
+on = "įjungtas"
+session = "&7  {name} | {role} | HUD {samplers} kas {period} ms | {rate}/s | {requests} užklausos | veiksmų juosta {actionbar}&r"
+status = "&bKliento ryšys&r {state} | {count} sesijos | {rate}/s | {requests} užklausos"
 
 [command.runtime.debug]
 crowding = "&bTankumas:&r {value}"
@@ -728,6 +740,41 @@ summary = "Sekundės, po kurių veikiantis profiliuoklis pats sustoja, kai palei
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "Nuo 1 iki 1000. Mažesnės reikšmės pagauna trumpesnius iškvietimus, bet labiau apkrauna serverio giją."
 summary = "Milisekundės tarp profiliuoklio mėginių, kai paleidimas jų nenurodo."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "Žaidėjai be modifikacijos mato įprastą veiksmų juostos monitorių, kad ir kas čia nurodyta."
+summary = "React kliento modifikacija: jos HUD ir žaidimo skydeliai žaidėjams, kurie ją turi."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "Žaidėjai, įsidiegę React kliento modifikaciją."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "false nepriima jokio kliento, ir visi žaidėjai lieka su veiksmų juostos monitoriumi."
+summary = "Leidžia žaidėjams su React kliento modifikacija prisijungti prie šio serverio."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "false palieka klientus be HUD; jų veiksmų juostos monitorius lieka įjungtas."
+summary = "Siunčia monitoriaus reikšmes į kliento HUD."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "Nuo 4096 iki 4194304. Viršijus ribą atverti žemėlapio vaizdai atnaujinami rečiau."
+summary = "Žemėlapio vaizdo baitai per sekundę, kuriuos gali gauti vienas žaidėjas."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "Nuo 256 iki 1048576. Viršijus ribą žaidėjo atnaujinimai lėtėja, kol vėl telpa."
+summary = "HUD baitai per sekundę, kuriuos gali gauti vienas žaidėjas, 10 sekundžių vidurkis."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "Nuo 50 iki 10000. Klientas, prašantis dažnesnių atnaujinimų, gauna šią reikšmę."
+summary = "Trumpiausias laikas tarp dviejų HUD atnaujinimų vienam žaidėjui, milisekundėmis."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "false palieka skydelius tik skaitymui visiems, įskaitant operatorius ir administratorius."
+summary = "Leidžia kliento skydeliams keisti dalykus: jungiklius, veiksmus, profiliuoklį ir momentines kopijas."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "false uždaro skydelius. Žaidėjams reikia react.use; react.client.operator ir react.client.admin atrakina daugiau."
+summary = "Leidžia klientui atidaryti React skydelius, kurie skaito tą pačią API kaip React Web."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "Šiukšlių surinkimo veiksmo konfigūracija. Paprašo JVM surinkti šiukšles ir praneša, kiek kaupo atminties iškart atlaisvinta."

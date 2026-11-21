@@ -15,6 +15,7 @@ import art.arcane.react.api.web.dto.EnvironmentDto;
 import art.arcane.react.api.web.dto.Envelope;
 import art.arcane.react.api.web.dto.ErrorEnvelope;
 import art.arcane.react.api.web.dto.IdentityDto;
+import art.arcane.react.api.web.dto.IncidentSummaryDto;
 import art.arcane.react.api.web.heatmap.HeatmapSerializer;
 import art.arcane.react.api.web.heatmap.HeatmapViewportPlanner;
 import art.arcane.react.api.web.heatmap.ReactHeatmapCellProvider;
@@ -44,6 +45,10 @@ import art.arcane.react.api.web.resource.SnapshotResource;
 import art.arcane.react.api.web.profiler.SamplingProfiler;
 import art.arcane.react.api.web.profiler.SnapshotStore;
 import art.arcane.react.api.web.resource.SummaryResource;
+import art.arcane.react.client.link.ApiTunnel;
+import art.arcane.react.client.server.ClientTokenGate;
+import art.arcane.react.client.server.ClientTokens;
+import art.arcane.react.client.server.LocalApiTunnel;
 import art.arcane.react.api.web.resource.WhoamiResource;
 import art.arcane.react.api.web.resource.WorldResource;
 import art.arcane.react.api.web.ws.CoalescingWsChannel;
@@ -59,6 +64,7 @@ import art.arcane.react.platform.ReactPlatform;
 import art.arcane.react.platform.ReactPlatforms;
 import art.arcane.react.platform.RuntimeStatsHost;
 import art.arcane.react.platform.WebHost;
+import art.arcane.react.platform.WebMetricsSource;
 import art.arcane.react.util.common.scheduling.J;
 import com.google.gson.Gson;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -72,6 +78,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.eclipse.jetty.server.HttpConfiguration;
 import org.eclipse.jetty.server.HttpConnectionFactory;
+import org.eclipse.jetty.server.LocalConnector;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 
@@ -138,6 +145,15 @@ public class ReactWebServer {
     private transient volatile ControlBackend tweakControlBackend;
     private transient volatile WorldBackend worldBackend;
     private transient volatile Javalin app;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private transient volatile LocalConnector localConnector;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final transient ClientTokens clientTokens = new ClientTokens();
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final transient ApiTunnel clientTunnel = new LocalApiTunnel(() -> this.localConnector, clientTokens);
     private transient volatile int boundPort;
     private transient volatile RelayClient relayClient;
     private transient volatile NetworkLink networkLink;
@@ -201,6 +217,39 @@ public class ReactWebServer {
     /** React's sampling profiler; it runs whether or not the listener is bound. */
     public SamplingProfiler profiler() {
         return profiler;
+    }
+
+    /** The sampler values React Web serves. */
+    public WebMetricsSource metricsSource() {
+        WebHost localHost = host();
+        return localHost == null ? WebMetricsSource.empty() : localHost.metrics();
+    }
+
+    /**
+     * Web API requests for React client sessions, in process through the local connector. Answers 503 while React Web
+     * is not running or {@code client.panels} is off.
+     */
+    public ApiTunnel clientTunnel() {
+        return clientTunnel;
+    }
+
+    /** Incident mode's state and how many incidents are open, as {@code /api/v1/summary} reports them. */
+    public IncidentSummaryDto incidentSummary() {
+        WebHost localHost = host();
+        IncidentSummaryDto summary = new IncidentSummaryDto();
+        summary.state = localHost == null ? "" : localHost.incidentState();
+        summary.open = localHost == null ? 0 : SummaryResource.openIncidents(localHost.incidents(SummaryResource.INCIDENT_WINDOW));
+        return summary;
+    }
+
+    /** True when React Web runs for the listener, the client API, or both. */
+    static boolean needsRuntime(WebConfiguration configuration) {
+        return configuration.isListenerEnabled() || clientApi(configuration);
+    }
+
+    private static boolean clientApi(WebConfiguration configuration) {
+        WebConfiguration.Client client = configuration.getClient();
+        return client != null && client.isEnabled() && client.isPanels();
     }
 
     /** Saved profile and heatmap snapshots under the data folder's {@code snapshots/}. */
@@ -309,6 +358,7 @@ public class ReactWebServer {
         } catch (IOException | IllegalArgumentException e) {
             WebConfiguration failedConfiguration = new WebConfiguration();
             failedConfiguration.setListenerEnabled(false);
+            failedConfiguration.getClient().setPanels(false);
             config = failedConfiguration;
             startFailure = e;
             WebLog.reportError("Failed to load web.toml: " + e.getMessage(), e);
@@ -328,11 +378,11 @@ public class ReactWebServer {
                 if (stopped) {
                     return false;
                 }
-                if (!starting && candidate.equals(config) && (app != null || !candidate.isListenerEnabled())) {
+                if (!starting && candidate.equals(config) && (app != null || !needsRuntime(candidate))) {
                     return true;
                 }
                 previousConfiguration = config;
-                restoreListener = app != null || (starting && config.isListenerEnabled());
+                restoreListener = app != null || (starting && needsRuntime(config));
                 cancelledLatch = starting ? startLatch : null;
                 previousRuntime = detachRuntime();
                 generation = ++lifecycleGeneration;
@@ -344,7 +394,7 @@ public class ReactWebServer {
                 cancelledLatch.countDown();
             }
             closeRuntime(previousRuntime);
-            if (!candidate.isListenerEnabled()) {
+            if (!needsRuntime(candidate)) {
                 synchronized (this) {
                     if (!isCurrentGeneration(generation)) {
                         latch.countDown();
@@ -404,6 +454,7 @@ public class ReactWebServer {
         snapshot.setProfilerIntervalMs(SamplingProfiler.clampInterval(source.getProfilerIntervalMs()));
         snapshot.setProfilerMaxSeconds(SamplingProfiler.clampSeconds(source.getProfilerMaxSeconds()));
         snapshot.setSnapshotRetention(SnapshotStore.clampRetention(source.getSnapshotRetention()));
+        snapshot.setClient(clientSnapshot(source.getClient()));
         if (snapshot.getListenAddress().isBlank()) {
             throw new IllegalArgumentException("listenAddress must not be blank");
         }
@@ -433,6 +484,21 @@ public class ReactWebServer {
                 throw new IllegalArgumentException("networkProxyUrl must be an absolute HTTP or HTTPS URL");
             }
         }
+        return snapshot;
+    }
+
+    private static WebConfiguration.Client clientSnapshot(WebConfiguration.Client source) {
+        WebConfiguration.Client snapshot = new WebConfiguration.Client();
+        if (source == null) {
+            return snapshot;
+        }
+        snapshot.setEnabled(source.isEnabled());
+        snapshot.setHud(source.isHud());
+        snapshot.setPanels(source.isPanels());
+        snapshot.setMutations(source.isMutations());
+        snapshot.setMinHudPeriodMs(Math.max(50, Math.min(10_000, source.getMinHudPeriodMs())));
+        snapshot.setMaxBytesPerSecond(Math.max(256, Math.min(1_048_576, source.getMaxBytesPerSecond())));
+        snapshot.setMapsMaxBytesPerSecond(Math.max(4096, Math.min(4_194_304, source.getMapsMaxBytesPerSecond())));
         return snapshot;
     }
 
@@ -601,7 +667,7 @@ public class ReactWebServer {
 
     public void postStart() {
         WebConfiguration startupConfiguration = config;
-        if (!startupConfiguration.isListenerEnabled()) {
+        if (!needsRuntime(startupConfiguration)) {
             return;
         }
         CountDownLatch latch = new CountDownLatch(1);
@@ -647,14 +713,25 @@ public class ReactWebServer {
                 String listenAddress = startupConfiguration.getListenAddress();
                 int requestedPort = startupConfiguration.getPort();
                 int searchAttempts = Math.max(1, portSearchAttempts());
+                boolean listener = startupConfiguration.isListenerEnabled();
+                boolean clientApi = clientApi(startupConfiguration);
                 Javalin javalin = Javalin.create(cfg -> {
-                    cfg.jetty.addConnector((server, httpConfiguration) -> new IncrementingPortConnector(
-                        server,
-                        httpConfiguration,
-                        listenAddress,
-                        requestedPort,
-                        searchAttempts
-                    ));
+                    if (listener) {
+                        cfg.jetty.addConnector((server, httpConfiguration) -> new IncrementingPortConnector(
+                            server,
+                            httpConfiguration,
+                            listenAddress,
+                            requestedPort,
+                            searchAttempts
+                        ));
+                    }
+                    if (clientApi) {
+                        cfg.jetty.addConnector((server, httpConfiguration) -> {
+                            LocalConnector local = new LocalConnector(server, new HttpConnectionFactory(httpConfiguration));
+                            runtime.localConnector = local;
+                            return local;
+                        });
+                    }
                 });
                 runtime.app = javalin;
                 javalin.exception(HttpResponseException.class, (e, ctx) -> {
@@ -669,6 +746,7 @@ public class ReactWebServer {
                     ctx.status(500).json(new ErrorEnvelope(new ErrorEnvelope.Message("internal", "Internal server error")));
                 });
                 javalin.before(originGate);
+                javalin.before(new ClientTokenGate(clientTokens));
                 CapabilityResource capabilityResource = new CapabilityResource(
                     () -> ReactWebServer.this.identity.fingerprint(),
                     this::serverName,
@@ -1163,6 +1241,7 @@ public class ReactWebServer {
         config = startupConfiguration;
         app = runtime.app;
         boundPort = runtime.boundPort;
+        localConnector = runtime.localConnector;
         relayClient = runtime.relayClient;
         networkLink = runtime.networkLink;
         networkRoutes = runtime.networkRoutes;
@@ -1189,6 +1268,9 @@ public class ReactWebServer {
                 return false;
             }
             javalin.start();
+            if (!startupConfiguration.isListenerEnabled()) {
+                return publishRuntime(generation, runtime, startupConfiguration);
+            }
             runtime.boundPort = javalin.port();
             int requestedPort = startupConfiguration.getPort();
             if (requestedPort > 0 && runtime.boundPort != requestedPort) {
@@ -1538,7 +1620,7 @@ public class ReactWebServer {
 
     /** Connects the relay once someone paired or is pairing; a server nobody paired never dials out. */
     public synchronized void ensureRelay() {
-        if (app != null && relayClient == null && relayConfigured(config) && tokens != null && tokens.wanted()) {
+        if (app != null && boundPort > 0 && relayClient == null && relayConfigured(config) && tokens != null && tokens.wanted()) {
             relayClient = startRelay(config, boundPort);
         }
     }
@@ -1553,7 +1635,7 @@ public class ReactWebServer {
     public synchronized WebStatus status() {
         loadAuth();
         String host = config.getListenAddress();
-        String listener = app == null ? "" : (host.indexOf(':') >= 0 && !host.startsWith("[") ? "[" + host + "]" : host) + ":" + boundPort;
+        String listener = app == null || boundPort < 1 ? "" : (host.indexOf(':') >= 0 && !host.startsWith("[") ? "[" + host + "]" : host) + ":" + boundPort;
         RelayState relay;
         if (!relayConfigured(config)) {
             relay = RelayState.OFF;
@@ -1617,6 +1699,7 @@ public class ReactWebServer {
         WebRuntime runtime = new WebRuntime();
         runtime.app = app;
         runtime.boundPort = boundPort;
+        runtime.localConnector = localConnector;
         runtime.relayClient = relayClient;
         runtime.networkLink = networkLink;
         runtime.networkRoutes = networkRoutes;
@@ -1632,6 +1715,7 @@ public class ReactWebServer {
 
         app = null;
         boundPort = 0;
+        localConnector = null;
         relayClient = null;
         networkLink = null;
         networkRoutes = null;
@@ -1650,6 +1734,7 @@ public class ReactWebServer {
     private static final class WebRuntime {
         private Javalin app;
         private int boundPort;
+        private volatile LocalConnector localConnector;
         private RelayClient relayClient;
         private NetworkLink networkLink;
         private NetworkRoutes networkRoutes;

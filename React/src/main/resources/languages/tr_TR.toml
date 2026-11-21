@@ -25,6 +25,7 @@
 # Değişken adlarını değiştirmeyin ve yalnızca ilgili iletinin değişkenlerini kullanın.
 #   {access}  Bir React Web eşleştirmesinin rolü veya izinleri
 #   {action}  Eylem adı veya renk ayarlama yönü
+#   {actionbar}  React istemcili bir oyuncunun eylem çubuğu monitörünü hâlâ görüp görmediği: açık veya kapalı
 #   {actions}  Kuyruktaki eylem sayısı veya hariç tutulan eylem adları listesi
 #   {active}  Etkin özellik veya ince ayar sayısı
 #   {actor}  Değişikliği yapan web kullanıcısı
@@ -117,6 +118,7 @@
 #   {pass}  Başarılı kontrol sayısı
 #   {path}  Yapılandırma anahtarı yolu veya rapor dosyası yolu
 #   {percent}  Renk ayarlama yüzdesi
+#   {period}  React istemcili bir oyuncuya giden HUD güncellemeleri arasındaki milisaniye
 #   {permission}  Gerekli izin düğümü
 #   {personal}  Oyuncunun seçtiği dil kodu
 #   {phase}  Test edilen özellik yaşam döngüsü aşaması
@@ -142,6 +144,7 @@
 #   {removed_second}  Tekrarlanan devre dışı bırakmanın özelliği etkin kayıt listesinden çıkarıp çıkarmadığı
 #   {renderer}  Harita çizicisinin adı veya kimliği
 #   {renderers}  Kimlikleri boş olan harita çizicilerinin listesi
+#   {requests}  React istemcilerinin gönderdiği panel isteği sayısı
 #   {role}  Web erişim rolü: viewer, operator veya admin
 #   {sampler}  Örnekleyici adı veya kimliği
 #   {samplers}  Entegrasyon örnekleyicilerinin veya başarısız örnekleyicilerin listesi
@@ -215,6 +218,8 @@ bridge = "NMS köprü çözümleme durumunu göster"
 chunk = "Ölçülen chunk verilerini incele"
 "chunk.sample" = "Geçerli chunk için ölçülen verileri göster"
 "chunk.worst" = "En kötü ölçülen chunk'a ışınlan ve incele"
+client = "React istemci moduyla bağlanan oyuncular"
+"client.status" = "React istemci oturumlarını ve trafiklerini göster"
 config = "React ayarlarını yapılandır"
 "config.gui" = "React TOML yapılandırma düzenleyicisini aç"
 "config.monitor" = "Eylem çubuğu monitörünü yapılandır"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bKayıtlı köprü yok.&r"
 summary = "&bNMS Köprü Durumu&r - &a{available} kullanılabilir&r, &c{unavailable} kullanılamaz&r"
+
+[command.runtime.client]
+not_running = "&7İstemci bağlantısı bu sunucuda çalışmıyor.&r"
+off = "kapalı"
+on = "açık"
+session = "&7  {name} | {role} | HUD {samplers} her {period} ms | {rate}/s | {requests} istek | eylem çubuğu {actionbar}&r"
+status = "&bİstemci bağlantısı&r {state} | {count} oturum | {rate}/s | {requests} istek"
 
 [command.runtime.debug]
 crowding = "&bKalabalık:&r {value}"
@@ -728,6 +740,41 @@ summary = "Başlatma bir sınır seçmediğinde çalışan profil oluşturucunun
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "1 ile 1000 arası. Düşük değerler daha kısa çağrıları yakalar ama sunucu iş parçacığına daha pahalıya gelir."
 summary = "Başlatma bir değer seçmediğinde profil oluşturucu örnekleri arasındaki milisaniye."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "Modu olmayan oyuncular bu değerden bağımsız olarak olağan eylem çubuğu monitörünü görür."
+summary = "React istemci modu: modu olan oyuncular için HUD'u ve oyun içi panelleri."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "React istemci modu kurulu oyuncular."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "false hiçbir istemciyi kabul etmez ve her oyuncu eylem çubuğu monitörünü korur."
+summary = "React istemci modu olan oyuncuların bu sunucuya bağlanmasına izin verir."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "false istemcileri HUD'suz bırakır; eylem çubuğu monitörleri açık kalır."
+summary = "Monitör değerlerini istemcinin HUD'una gönderir."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "4096 ile 4194304 arası. Aşıldığında açık harita görünümleri daha seyrek güncellenir."
+summary = "Bir oyuncunun alabileceği saniye başına harita görünümü baytı."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "256 ile 1048576 arası. Aşıldığında oyuncunun güncellemeleri tekrar sığana kadar yavaşlar."
+summary = "Bir oyuncunun alabileceği saniye başına HUD baytı, 10 saniyelik ortalama."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "50 ile 10000 arası. Daha hızlı güncelleme isteyen istemci bu değeri alır."
+summary = "Bir oyuncuya giden iki HUD güncellemesi arasındaki en kısa süre, milisaniye cinsinden."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "false panelleri operatörler ve yöneticiler dahil herkes için salt okunur tutar."
+summary = "İstemcinin panellerinin değişiklik yapmasına izin verir: anahtarlar, eylemler, profil oluşturucu ve anlık görüntüler."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "false panelleri kapatır. Oyuncuların react.use iznine ihtiyacı vardır; react.client.operator ve react.client.admin daha fazlasını açar."
+summary = "İstemcinin, React Web ile aynı API'yi okuyan React panellerini açmasına izin verir."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "Çöp Toplama eylemi için yapılandırma. JVM çöp toplamayı ister ve anında geri kazanılan yığın belleği bildirir."

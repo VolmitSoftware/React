@@ -25,6 +25,7 @@
 # Zachowaj nazwy zmiennych i używaj tylko tych, które występują w danej wiadomości.
 #   {access}  Rola lub uprawnienia parowania React Web
 #   {action}  Nazwa działania lub kierunek zmiany koloru
+#   {actionbar}  Czy gracz z klientem React nadal widzi monitor paska działania: wł. lub wył.
 #   {actions}  Liczba działań w kolejce lub lista nazw pominiętych działań
 #   {active}  Liczba aktywnych funkcji lub usprawnień
 #   {actor}  Użytkownik panelu WWW, który wprowadził zmianę
@@ -117,6 +118,7 @@
 #   {pass}  Liczba udanych kontroli
 #   {path}  Ścieżka klucza ustawienia lub pliku raportu
 #   {percent}  Procent zmiany koloru
+#   {period}  Milisekundy między aktualizacjami HUD dla gracza z klientem React
 #   {permission}  Wymagany węzeł uprawnienia
 #   {personal}  Kod języka wybranego przez gracza
 #   {phase}  Testowana faza cyklu życia funkcji
@@ -142,6 +144,7 @@
 #   {removed_second}  Czy ponowne wyłączenie usunęło funkcję z rejestru aktywnych funkcji
 #   {renderer}  Nazwa lub identyfikator modułu renderowania mapy
 #   {renderers}  Lista modułów renderowania map z pustymi identyfikatorami
+#   {requests}  Liczba żądań paneli wysłanych przez klienty React
 #   {role}  Rola dostępu do panelu WWW: viewer, operator lub admin
 #   {sampler}  Nazwa lub identyfikator próbnika
 #   {samplers}  Lista próbników integracji lub próbników z błędami
@@ -215,6 +218,8 @@ bridge = "Pokaż status rozpoznawania mostków NMS"
 chunk = "Sprawdź próbkowane dane chunków"
 "chunk.sample" = "Pokaż próbkowane dane bieżącego chunku"
 "chunk.worst" = "Teleportuj się do najgorszego próbkowanego chunku i sprawdź go"
+client = "Gracze połączeni z modem klienta React"
+"client.status" = "Pokaż sesje klienta React i ich ruch"
 config = "Skonfiguruj ustawienia React"
 "config.gui" = "Otwórz edytor konfiguracji TOML React"
 "config.monitor" = "Konfiguracja monitora paska działania"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bNie zarejestrowano mostów.&r"
 summary = "&bStatus mostków NMS&r - &a{available} dostępnych&r, &c{unavailable} niedostępnych&r"
+
+[command.runtime.client]
+not_running = "&7Łącze klienta nie działa na tym serwerze.&r"
+off = "wył."
+on = "wł."
+session = "&7  {name} | {role} | HUD {samplers} co {period} ms | {rate}/s | żądania: {requests} | pasek działania {actionbar}&r"
+status = "&bŁącze klienta&r {state} | sesje: {count} | {rate}/s | żądania: {requests}"
 
 [command.runtime.debug]
 crowding = "&bTłum:&r {value}"
@@ -728,6 +740,41 @@ summary = "Sekundy, po których działający profiler sam się zatrzymuje, gdy u
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "Od 1 do 1000. Mniejsze wartości łapią krótsze wywołania, ale bardziej obciążają wątek serwera."
 summary = "Milisekundy między próbkami profilera, gdy uruchomienie ich nie podaje."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "Gracze bez moda widzą zwykły monitor paska działania niezależnie od tej wartości."
+summary = "Mod klienta React: jego HUD i panele w grze dla graczy, którzy go mają."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "Gracze z zainstalowanym modem klienta React."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "Wartość false nie przyjmuje żadnego klienta, a każdy gracz zachowuje monitor paska działania."
+summary = "Pozwala graczom z modem klienta React łączyć się z tym serwerem."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "Wartość false zostawia klientów bez HUD; ich monitor paska działania pozostaje włączony."
+summary = "Przesyła wartości monitora do HUD klienta."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "Od 4096 do 4194304. Powyżej tej wartości otwarte widoki map odświeżają się rzadziej."
+summary = "Bajty widoku mapy na sekundę, które może odebrać jeden gracz."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "Od 256 do 1048576. Powyżej tej wartości aktualizacje gracza zwalniają, aż znów się zmieszczą."
+summary = "Bajty HUD na sekundę, które może odebrać jeden gracz, uśrednione z 10 sekund."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "Od 50 do 10000. Klient proszący o szybsze aktualizacje dostaje tę wartość."
+summary = "Najkrótszy czas między dwiema aktualizacjami HUD dla jednego gracza, w milisekundach."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "Wartość false zostawia panele tylko do odczytu dla wszystkich, także operatorów i administratorów."
+summary = "Pozwala panelom klienta zmieniać ustawienia: przełączniki, akcje, profiler i migawki."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "Wartość false zamyka panele. Gracze potrzebują react.use; react.client.operator i react.client.admin odblokowują więcej."
+summary = "Pozwala klientowi otwierać panele React, które czytają to samo API co React Web."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "Konfiguracja działania Collect Garbage. Żąda odśmiecania pamięci JVM i zgłasza natychmiast odzyskaną ilość sterty."

@@ -25,6 +25,7 @@
 # Behoud de namen van variabelen en gebruik alleen de variabelen die bij het bericht horen.
 #   {access}  Rol of rechten van een React Web-koppeling
 #   {action}  Actienaam of richting van de kleuraanpassing
+#   {actionbar}  Of een speler met de React-client de actiebalkmonitor nog ziet: aan of uit
 #   {actions}  Aantal acties in de wachtrij of lijst met uitgesloten actienamen
 #   {active}  Aantal actieve functies of aanpassingen
 #   {actor}  Webgebruiker die een wijziging heeft aangebracht
@@ -117,6 +118,7 @@
 #   {pass}  Aantal geslaagde controles
 #   {path}  Pad naar de configuratiesleutel of het rapportbestand
 #   {percent}  Percentage van de kleuraanpassing
+#   {period}  Milliseconden tussen HUD-updates naar een speler met de React-client
 #   {permission}  Vereiste toestemmingssleutel
 #   {personal}  Door de speler geselecteerde taalcode
 #   {phase}  Fase van de functielevenscyclus die wordt getest
@@ -142,6 +144,7 @@
 #   {removed_second}  Of herhaalde deactivering een functie uit het actieve register heeft verwijderd
 #   {renderer}  Naam of identificatie van de kaartrenderer
 #   {renderers}  Lijst met kaartrenderers zonder identificatie
+#   {requests}  Aantal paneelverzoeken dat React-clients hebben verstuurd
 #   {role}  Webtoegangsrol: viewer, operator of admin
 #   {sampler}  Naam of identificatie van de sampler
 #   {samplers}  Lijst met integratiesamplers of falende samplers
@@ -215,6 +218,8 @@ bridge = "De resolutiestatus van de NMS-bruggen tonen"
 chunk = "Gemeten chunkgegevens inspecteren"
 "chunk.sample" = "Gemeten gegevens van de huidige chunk tonen"
 "chunk.worst" = "Teleport naar en inspecteer de slechtste gemeten chunk"
+client = "Spelers die verbonden zijn met de React-clientmod"
+"client.status" = "De sessies van de React-client en hun verkeer tonen"
 config = "React-instellingen configureren"
 "config.gui" = "Open de React TOML config editor"
 "config.monitor" = "De actiebalkmonitor instellen"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bGeen bruggen geregistreerd.&r"
 summary = "&bNMS Brugstatus&r - &a{available} beschikbaar&r, &c{unavailable} niet beschikbaar&r"
+
+[command.runtime.client]
+not_running = "&7De clientkoppeling draait niet op deze server.&r"
+off = "uit"
+on = "aan"
+session = "&7  {name} | {role} | HUD {samplers} elke {period} ms | {rate}/s | {requests} verzoeken | actiebalk {actionbar}&r"
+status = "&bClientkoppeling&r {state} | {count} sessies | {rate}/s | {requests} verzoeken"
 
 [command.runtime.debug]
 crowding = "&bOpeenhoping:&r {value}"
@@ -728,6 +740,41 @@ summary = "Seconden waarna een actieve profiler zelf stopt als een start geen li
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "1 tot 1000. Lagere waarden vangen kortere aanroepen, maar kosten de serverthread meer."
 summary = "Milliseconden tussen profiler-samples als een start er geen kiest."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "Spelers zonder de mod zien de gewone actiebalkmonitor, wat hier ook staat."
+summary = "De React-clientmod: de HUD en de panelen in het spel voor spelers die hem hebben."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "Spelers met de React-clientmod geïnstalleerd."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "Met false wordt geen client geaccepteerd en houdt elke speler de actiebalkmonitor."
+summary = "Laat spelers met de React-clientmod verbinden met deze server."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "Met false krijgen clients geen HUD; hun actiebalkmonitor blijft aan."
+summary = "Stuurt monitorwaarden naar de HUD van de client."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "4096 tot 4194304. Daarboven worden open kaartweergaven minder vaak bijgewerkt."
+summary = "Kaartweergavebytes per seconde die één speler mag ontvangen."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "256 tot 1048576. Daarboven vertragen de updates van de speler tot ze weer passen."
+summary = "HUD-bytes per seconde die één speler mag ontvangen, gemiddeld over 10 seconden."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "50 tot 10000. Een client die om snellere updates vraagt, krijgt deze waarde."
+summary = "Kortste tijd tussen twee HUD-updates naar één speler, in milliseconden."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "Met false blijven de panelen alleen-lezen voor iedereen, ook voor operators en beheerders."
+summary = "Laat de panelen van de client dingen wijzigen: schakelaars, acties, de profiler en snapshots."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "Met false worden de panelen gesloten. Spelers hebben react.use nodig; react.client.operator en react.client.admin ontgrendelen meer."
+summary = "Laat de client de panelen van React openen, die dezelfde API lezen als React Web."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "Configuratie voor de actie Collect Garbage. Vraagt JVM-garbagecollection aan en meldt het direct vrijgemaakte heapgeheugen."

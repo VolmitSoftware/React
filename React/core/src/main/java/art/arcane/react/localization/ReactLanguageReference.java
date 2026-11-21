@@ -40,6 +40,7 @@ final class ReactLanguageReference {
               Map.ofEntries(
                       Map.entry("access", "Role or scopes a React Web pairing allows"),
                       Map.entry("action", "Action name or color adjustment direction"),
+                      Map.entry("actionbar", "Whether a React client player still sees the action bar monitor: on or off"),
                       Map.entry("actions", "Queued action count or list of excluded action names"),
                       Map.entry("active", "Number of active features or tweaks"),
                       Map.entry("actor", "Web user who made a change"),
@@ -132,6 +133,7 @@ final class ReactLanguageReference {
                       Map.entry("pass", "Number of passed checks"),
                       Map.entry("path", "Configuration key path or report file path"),
                       Map.entry("percent", "Color adjustment percentage"),
+                      Map.entry("period", "Milliseconds between HUD updates to a React client player"),
                       Map.entry("permission", "Required permission node"),
                       Map.entry("personal", "Player's selected language code"),
                       Map.entry("phase", "Feature lifecycle phase being tested"),
@@ -156,6 +158,7 @@ final class ReactLanguageReference {
                       Map.entry("removed_first", "Whether initial deactivation removed a feature from the active registry"),
                       Map.entry("removed_second", "Whether repeated deactivation removed a feature from the active registry"),
                       Map.entry("renderer", "Map renderer name or identifier"),
+                      Map.entry("requests", "Number of panel requests React clients sent"),
                       Map.entry("renderers", "List of map renderers with blank identifiers"),
                       Map.entry("role", "Web access role: viewer, operator, or admin"),
                       Map.entry("sampler", "Sampler name or identifier"),

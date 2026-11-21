@@ -25,6 +25,7 @@
 # 请勿更改变量名，仅使用各消息中原有的变量。
 #   {access}  React Web 配对的角色或权限
 #   {action}  操作名称或颜色调整方向
+#   {actionbar}  React 客户端玩家是否仍显示动作栏监视器：开或关
 #   {actions}  队列中的操作数或已排除的操作名称列表
 #   {active}  活跃的功能或调优项数量
 #   {actor}  执行修改的网页用户
@@ -117,6 +118,7 @@
 #   {pass}  通过的检查数量
 #   {path}  配置键路径或报告文件路径
 #   {percent}  颜色调整百分比
+#   {period}  向 React 客户端玩家发送 HUD 更新的间隔毫秒数
 #   {permission}  所需权限节点
 #   {personal}  玩家选择的语言代码
 #   {phase}  正在测试的功能生命周期阶段
@@ -142,6 +144,7 @@
 #   {removed_second}  再次停用是否将功能从活跃注册表移除
 #   {renderer}  地图渲染器名称或标识符
 #   {renderers}  标识符为空的地图渲染器列表
+#   {requests}  React 客户端发送的面板请求数
 #   {role}  网页访问角色：viewer、operator 或 admin
 #   {sampler}  采样器名称或标识符
 #   {samplers}  集成采样器或发生故障的采样器列表
@@ -215,6 +218,8 @@ bridge = "显示 NMS 桥接解析状态"
 chunk = "检查已采样的区块数据"
 "chunk.sample" = "显示当前区块的采样数据"
 "chunk.worst" = "传送到最差的已采样区块并检查"
+client = "使用 React 客户端模组连接的玩家"
+"client.status" = "显示 React 客户端会话及其流量"
 config = "配置 React 设置"
 "config.gui" = "打开 React TOML 配置编辑器"
 "config.monitor" = "配置动作栏监视器"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&b未注册任何桥接。&r"
 summary = "&bNMS 桥接状态&r - &a{available} 个可用&r, &c{unavailable} 个不可用&r"
+
+[command.runtime.client]
+not_running = "&7此服务器上的客户端连接未运行。&r"
+off = "关"
+on = "开"
+session = "&7  {name} | {role} | HUD {samplers} 每 {period} ms | {rate}/s | {requests} 个请求 | 动作栏 {actionbar}&r"
+status = "&b客户端连接&r {state} | {count} 个会话 | {rate}/s | {requests} 个请求"
 
 [command.runtime.debug]
 crowding = "&b拥挤度：&r {value}"
@@ -728,6 +740,41 @@ summary = "启动时未指定上限时，运行中的分析器自动停止前的
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "1 到 1000。值越小越能捕捉短调用，但服务器线程开销越大。"
 summary = "启动时未指定时使用的分析器采样间隔毫秒数。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "无论此项如何设置，没有该模组的玩家都会看到常规的动作栏监视器。"
+summary = "React 客户端模组：为安装了它的玩家提供 HUD 和游戏内面板。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "安装了 React 客户端模组的玩家。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "设为 false 则不接受任何客户端，所有玩家保留动作栏监视器。"
+summary = "允许安装了 React 客户端模组的玩家连接到此服务器。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "设为 false 则客户端没有 HUD；其动作栏监视器保持开启。"
+summary = "将监视器数值发送到客户端 HUD。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "4096 到 4194304。超出后，打开的地图视图更新频率会降低。"
+summary = "单个玩家每秒可接收的地图视图字节数。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "256 到 1048576。超出后该玩家的更新会变慢，直到重新符合限制。"
+summary = "单个玩家每秒可接收的 HUD 字节数，按 10 秒平均。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "50 到 10000。请求更快更新的客户端会得到此值。"
+summary = "向单个玩家发送两次 HUD 更新之间的最短时间，单位为毫秒。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "设为 false 则面板对所有人只读，包括管理员和操作员。"
+summary = "允许客户端面板进行更改：开关、操作、分析器和快照。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "设为 false 则关闭面板。玩家需要 react.use；react.client.operator 和 react.client.admin 可解锁更多功能。"
+summary = "允许客户端打开 React 面板，面板读取与 React Web 相同的 API。"
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "垃圾回收操作的配置。请求 JVM 垃圾回收并报告立即回收的堆内存。"

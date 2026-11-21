@@ -3,6 +3,7 @@ package art.arcane.react.mod;
 import art.arcane.react.api.monitor.ActionBarMonitor;
 import art.arcane.react.api.monitor.MonitorInput;
 import art.arcane.react.api.monitor.MonitorViewer;
+import art.arcane.react.api.monitor.configuration.MonitorConfiguration;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.localization.catalog.RuntimeMessages;
 import art.arcane.react.model.PlayerSettings;
@@ -89,6 +90,13 @@ final class ModPlayerMonitors {
             return session;
         }
         return join(player);
+    }
+
+    /** The player's monitor groups, or null when they have no React session here. */
+    static MonitorConfiguration monitor(UUID playerId) {
+        ModPlayerMonitors monitors = current;
+        Session session = monitors == null ? null : monitors.sessions.get(playerId);
+        return session == null ? null : session.settings.getMonitorConfiguration();
     }
 
     void updateMonitors() {

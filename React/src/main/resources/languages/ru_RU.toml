@@ -25,6 +25,7 @@
 # Не меняйте имена переменных и используйте только переменные исходного сообщения.
 #   {access}  Роль или права сопряжения React Web
 #   {action}  Название действия или направление изменения цвета
+#   {actionbar}  Видит ли игрок с клиентом React монитор Action Bar: вкл. или выкл.
 #   {actions}  Число действий в очереди или список названий исключённых действий
 #   {active}  Число активных функций или настроек оптимизации
 #   {actor}  Пользователь веб-интерфейса, внёсший изменение
@@ -117,6 +118,7 @@
 #   {pass}  Число успешных проверок
 #   {path}  Путь ключа настройки или файла отчёта
 #   {percent}  Процент изменения цвета
+#   {period}  Миллисекунды между обновлениями HUD для игрока с клиентом React
 #   {permission}  Требуемый узел разрешения
 #   {personal}  Код языка, выбранного игроком
 #   {phase}  Проверяемый этап жизненного цикла функции
@@ -142,6 +144,7 @@
 #   {removed_second}  Удалило ли повторное отключение функцию из реестра активных функций
 #   {renderer}  Название или идентификатор средства отрисовки карты
 #   {renderers}  Список средств отрисовки карт с пустыми идентификаторами
+#   {requests}  Число запросов панелей, отправленных клиентами React
 #   {role}  Роль доступа к веб-интерфейсу: viewer, operator или admin
 #   {sampler}  Название или идентификатор измерителя
 #   {samplers}  Список измерителей интеграции или измерителей со сбоями
@@ -215,6 +218,8 @@ bridge = "Показать состояние разрешения мостов 
 chunk = "Проверить измеренные данные чанков"
 "chunk.sample" = "Показать измеренные данные текущего чанка"
 "chunk.worst" = "Телепортироваться к худшему измеренному чанку и проверить его"
+client = "Игроки, подключённые с клиентским модом React"
+"client.status" = "Показать сеансы клиента React и их трафик"
 config = "Настроить параметры React"
 "config.gui" = "Открыть редактор конфигурации TOML для React"
 "config.monitor" = "Настройка монитора Action Bar"
@@ -332,6 +337,13 @@ entry_available = "  &aOK&r &f{id}&r &7{detail}&r"
 entry_unavailable = "  &cFAIL&r &f{id}&r &c{detail}&r"
 none = "&bМосты не зарегистрированы.&r"
 summary = "&bСтатус мостов NMS&r - &a{available} доступно&r, &c{unavailable} недоступно&r"
+
+[command.runtime.client]
+not_running = "&7Клиентская связь на этом сервере не работает.&r"
+off = "выкл."
+on = "вкл."
+session = "&7  {name} | {role} | HUD {samplers} каждые {period} ms | {rate}/s | запросов: {requests} | Action Bar {actionbar}&r"
+status = "&bКлиентская связь&r {state} | сеансов: {count} | {rate}/s | запросов: {requests}"
 
 [command.runtime.debug]
 crowding = "&bТолпа:&r {value}"
@@ -728,6 +740,41 @@ summary = "Секунды, после которых работающий про
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.profilerintervalms]
 impact = "От 1 до 1000. Меньшие значения ловят более короткие вызовы, но сильнее нагружают поток сервера."
 summary = "Миллисекунды между выборками профилировщика, если запуск их не задаёт."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
+impact = "Игроки без мода видят обычный монитор Action Bar независимо от этого значения."
+summary = "Клиентский мод React: его HUD и игровые панели для игроков, у которых он установлен."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
+description = "Игроки с установленным клиентским модом React."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.enabled]
+impact = "Значение false не принимает клиентов, и у всех игроков остаётся монитор Action Bar."
+summary = "Позволяет игрокам с клиентским модом React подключаться к этому серверу."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.hud]
+impact = "Значение false оставляет клиентов без HUD; их монитор Action Bar остаётся включённым."
+summary = "Передаёт значения монитора в HUD клиента."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mapsmaxbytespersecond]
+impact = "От 4096 до 4194304. Сверх этого открытые виды карты обновляются реже."
+summary = "Байты видов карты в секунду, которые может получать один игрок."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.maxbytespersecond]
+impact = "От 256 до 1048576. Сверх этого обновления игрока замедляются, пока снова не уложатся."
+summary = "Байты HUD в секунду, которые может получать один игрок, в среднем за 10 секунд."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.minhudperiodms]
+impact = "От 50 до 10000. Клиент, запрашивающий более частые обновления, получает это значение."
+summary = "Минимальное время между двумя обновлениями HUD для одного игрока, в миллисекундах."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.mutations]
+impact = "Значение false оставляет панели только для чтения для всех, включая операторов и администраторов."
+summary = "Позволяет панелям клиента вносить изменения: переключатели, действия, профилировщик и снимки."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client.field.panels]
+impact = "Значение false закрывает панели. Игрокам нужно react.use; react.client.operator и react.client.admin открывают больше."
+summary = "Позволяет клиенту открывать панели React, которые читают тот же API, что и React Web."
 
 [config.documentation.annotation.art.arcane.react.content.action.actioncollectgarbage]
 description = "Конфигурация действия «Сбор мусора». Запрашивает сборку мусора JVM и сообщает о сразу освобождённой памяти кучи."

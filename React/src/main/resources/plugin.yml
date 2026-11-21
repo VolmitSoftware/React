@@ -24,6 +24,12 @@ permissions:
   react.use:
     description: Allows using the /react command root.
     default: op
+  react.client.operator:
+    description: Lets the React client mod run diagnostics and controls.
+    default: op
+  react.client.admin:
+    description: Lets the React client mod change configuration, the profiler and snapshots.
+    default: op
   react.*:
     description: Allows using all /react commands.
     default: op
@@ -32,6 +38,8 @@ permissions:
       react.debugdump: true
       react.language.self: true
       react.use: true
+      react.client.operator: true
+      react.client.admin: true
       react.shorthands.*: true
   react.shorthands.*:
     description: Allows using all enabled React shorthand commands.
