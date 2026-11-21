@@ -88,7 +88,7 @@ public final class MinecraftClientPlatform implements ClientPlatform {
 
     public static void renderHud(GuiGraphicsExtractor graphics) {
         MinecraftClientPlatform current = platform;
-        if (current != null && !McCompat.hudHidden()) {
+        if (current != null && !McCompat.hudHidden() && !(McCompat.screen() instanceof MinecraftUiScreen)) {
             ReactClient.renderHud(current.hud.bind(graphics), System.currentTimeMillis());
         }
     }

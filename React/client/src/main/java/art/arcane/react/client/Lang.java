@@ -28,8 +28,14 @@ public final class Lang {
     return current.translate(key, args);
   }
 
+  /** Installs the platform's translations; a key it cannot resolve yet (before the game loads languages) falls back to the bundled strings. */
   public static void install(Translator value) {
-    translator = Objects.requireNonNull(value, "translator");
+    Translator platform = Objects.requireNonNull(value, "translator");
+    Translator fallback = bundled();
+    translator = (String key, Object[] args) -> {
+      String translated = platform.translate(key, args);
+      return translated == null || translated.equals(key) ? fallback.translate(key, args) : translated;
+    };
   }
 
   /** The bundled English strings, parsed from the merged lang file. */

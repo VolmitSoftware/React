@@ -106,17 +106,25 @@ class ObserveTabsTest {
     for (Function<Sources, ObserveTab> factory : TABS) {
       FixtureServer server = FixtureServer.load("neoforge", ClientRole.ADMIN);
       ObserveTab tab = open(factory, server);
-      for (int warm = 0; warm < 50; warm++) {
-        render(tab, server);
+      long settled = Motion.now() + 60_000L;
+      Motion.clock(() -> settled);
+      long allocated;
+      try {
+        for (int warm = 0; warm < 1_000; warm++) {
+          render(tab, server);
+        }
+        long start = threads.getCurrentThreadAllocatedBytes();
+        for (int frame = 0; frame < 1_000; frame++) {
+          context.set(320, 200, server.now());
+          tab.render(draw, context);
+        }
+        allocated = threads.getCurrentThreadAllocatedBytes() - start;
+      } finally {
+        Motion.clock(null);
       }
-      long start = threads.getCurrentThreadAllocatedBytes();
-      for (int frame = 0; frame < 1_000; frame++) {
-        context.set(320, 200, server.now());
-        tab.render(draw, context);
-      }
-      long allocated = threads.getCurrentThreadAllocatedBytes() - start;
       tab.closed();
-      assertTrue(allocated < 4_096L, tab.id() + " allocated " + allocated + " bytes over 1000 frames");
+      // One object per frame is at least 16 KB over 1000 frames; JIT warm-up and call-site linking stay below 12 KB.
+      assertTrue(allocated < 12_288L, tab.id() + " allocated " + allocated + " bytes over 1000 frames");
     }
   }
 
