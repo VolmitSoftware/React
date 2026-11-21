@@ -3290,10 +3290,6 @@ summary = "保留的結構化事件上限。"
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "React 全域設定。控制預設監控版面配置、價值模型調整與診斷行為。"
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "這不控制效能壓力門檻。ALL_CHECKS 會在執行時正規化為 SUCCESSFUL_CHECKS。"
-summary = "選擇 React 顯示並納入警示內容的 Adapt 能力操作速率。選項：SUCCESSFUL_CHECKS、ALL_CHECKS。"
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "設為 false 可讓輸出更接近原版／預設的色彩行為。"
 summary = "在監控檢視中啟用自訂色彩樣式。"
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "圓餅圖顯示每個模組在世界生成時間中的�
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "Adapt 所有能力檢查在遙測時間窗內平均每遊戲刻的次數。"
-adapt_ability_ops = "Adapt 能力操作數／分鐘（模式由設定 adaptAbilityOpsMetricMode 選擇）。"
+adapt_ability_ops = "Adapt 能力操作數／分鐘。"
 adapt_cache_hit_ratio = "由活躍等級快取提供的能力等級檢查佔比。"
 adapt_check_latency = "每次未快取能力守衛檢查的平均微秒數。"
 adapt_event_ops = "適應事件處理器每分鐘的呼叫次數。"

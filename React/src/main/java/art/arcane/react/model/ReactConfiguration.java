@@ -81,12 +81,6 @@ public class ReactConfiguration {
   @ConfigDoc(value = "Attaches React's general ByteBuddy agent at startup or when enabled live.", impact = "Disabled by default. Versioned NMS features can still attach their own instrumentation when activated. Any attached instrumentation remains until the JVM restarts.")
   private boolean unsafeBytecode = false;
 
-  @ConfigDoc(
-      value = "Selects which Adapt ability-operation rate React displays and includes as alert context. Options: SUCCESSFUL_CHECKS, ALL_CHECKS.",
-      impact = "This does not control performance-pressure thresholds. ALL_CHECKS is normalized to SUCCESSFUL_CHECKS at runtime."
-  )
-  private AdaptAbilityOpsMetricMode adaptAbilityOpsMetricMode = AdaptAbilityOpsMetricMode.SUCCESSFUL_CHECKS;
-
   @ConfigDoc(value = "Default monitor layout shown to players.", impact = "Changes affect the baseline monitoring dashboard composition and sampler grouping.")
   private MonitoringSettings monitoring = new MonitoringSettings();
 
@@ -154,39 +148,15 @@ public class ReactConfiguration {
   }
 
   public static String adaptAbilityOpsMetricKey() {
-    return get().getAdaptAbilityOpsMetricMode().metricKey();
+    return IntegrationMetricSchema.ADAPT_ABILITY_OPS;
   }
 
   public static String adaptAbilityOpsMetricLabel() {
-    return get().getAdaptAbilityOpsMetricMode().displayLabel();
+    return "successful";
   }
 
   private void normalize() {
     integrationSnapshotMaxMetrics = getIntegrationSnapshotMaxMetrics();
-    if (adaptAbilityOpsMetricMode == null || adaptAbilityOpsMetricMode == AdaptAbilityOpsMetricMode.ALL_CHECKS) {
-      adaptAbilityOpsMetricMode = AdaptAbilityOpsMetricMode.SUCCESSFUL_CHECKS;
-    }
-  }
-
-  public enum AdaptAbilityOpsMetricMode {
-    SUCCESSFUL_CHECKS(IntegrationMetricSchema.ADAPT_ABILITY_OPS, "successful"),
-    ALL_CHECKS(IntegrationMetricSchema.ADAPT_ABILITY_CHECK_OPS, "all (legacy)");
-
-    private final String metricKey;
-    private final String displayLabel;
-
-    AdaptAbilityOpsMetricMode(String metricKey, String displayLabel) {
-      this.metricKey = metricKey;
-      this.displayLabel = displayLabel;
-    }
-
-    public String metricKey() {
-      return metricKey;
-    }
-
-    public String displayLabel() {
-      return displayLabel;
-    }
   }
 
   public enum SlowTickLogMode {

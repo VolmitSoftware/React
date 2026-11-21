@@ -21,7 +21,9 @@ import art.arcane.react.client.ui.kit.HeatGrid;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * A server heatmap drawn natively: pick the map and the world, pan with drag or the arrow keys, zoom with the wheel or
@@ -42,6 +44,9 @@ public final class HeatmapTab extends ObserveTab {
   private final ApiHandle<WorldDto[]> worlds;
   private final HeatGrid grid = held(new HeatGrid());
   private ApiHandle<HeatmapDto> detail;
+  /** The default window of every map, fetched once so the tab opens on the one with the most active chunks. */
+  private final List<ApiHandle<HeatmapDto>> probes = new ArrayList<>();
+  private boolean picked;
   private HeatmapDto shown;
   private long mapsRevision = -1L;
   private long worldsRevision = -1L;
@@ -112,8 +117,9 @@ public final class HeatmapTab extends ObserveTab {
         radiusIndex == 0 ? UiState.DISABLED : hover(context, zoomX + SQUARE + Tokens.GRID, SQUARE));
     context.skin().button(draw, zoomX + 2 * (SQUARE + Tokens.GRID), controlsY, SQUARE, BUTTON_H, theme, "",
         Glyph.RESET, hover(context, zoomX + 2 * (SQUARE + Tokens.GRID), SQUARE));
-    if (detail == null || !Loading.gate(draw, detail, grid.x(), grid.y(), grid.w(), grid.h(), theme,
-        context.nowMs())) {
+    ApiHandle<HeatmapDto> waiting = picked ? detail : unfinishedProbe();
+    if (waiting == null || !Loading.gate(draw, waiting, grid.x(), grid.y(), grid.w(), grid.h(), theme,
+        context.nowMs()) || !picked) {
       return;
     }
     grid.render(draw, context);
@@ -130,7 +136,7 @@ public final class HeatmapTab extends ObserveTab {
     if (event.action() == UiMouseEvent.Action.PRESS && event.y() >= controlsY && event.y() < controlsY + BUTTON_H) {
       int step = event.button() == UiKeys.MOUSE_RIGHT || (event.modifiers() & UiKeys.MOD_SHIFT) != 0 ? -1 : 1;
       if (inside(event.x(), event.y(), x, controlsY, mapButtonW, BUTTON_H) && mapList.length > 0) {
-        mapIndex = Math.floorMod(mapIndex + step, mapList.length);
+        pick(Math.floorMod(mapIndex + step, mapList.length));
         selectionChanged();
         return true;
       }
@@ -253,7 +259,7 @@ public final class HeatmapTab extends ObserveTab {
    * The request path for the current map. Until the player moves the window the server picks world, centre and radius;
    * after that they are spelled out.
    */
-  String detailPath() {
+  public String detailPath() {
     if (mapList.length == 0) {
       return null;
     }
@@ -301,6 +307,15 @@ public final class HeatmapTab extends ObserveTab {
     }
     if (changed) {
       selectionChanged();
+      if (!picked) {
+        probe();
+      }
+    }
+    if (!picked && custom) {
+      picked = true;
+      probes.clear();
+    } else if (!picked && !probes.isEmpty() && unfinishedProbe() == null) {
+      pick(mostActive());
     }
     if (detail != null && detail.revision() != detailRevision) {
       detailRevision = detail.revision();
@@ -309,6 +324,70 @@ public final class HeatmapTab extends ObserveTab {
         show(dto);
       }
     }
+  }
+
+  private void probe() {
+    probes.clear();
+    for (int index = 0; index < mapList.length; index++) {
+      probes.add(sources.api().get("/api/v1/heatmaps/" + encode(mapList[index].id()), HeatmapDto.class, 5_000L));
+    }
+  }
+
+  /** A probe still waiting for its first answer, or null once all of them answered. Reading each keeps it fetching. */
+  private ApiHandle<HeatmapDto> unfinishedProbe() {
+    ApiHandle<HeatmapDto> unfinished = null;
+    for (ApiHandle<HeatmapDto> handle : probes) {
+      ApiHandle.State state = handle.state();
+      if (unfinished == null && (state == ApiHandle.State.IDLE || state == ApiHandle.State.LOADING)) {
+        unfinished = handle;
+      }
+    }
+    return unfinished;
+  }
+
+  /** Chunks above zero in the shown window, -1 before one arrived. */
+  public int activeCells() {
+    return shown == null ? -1 : active(shown);
+  }
+
+  private static int active(HeatmapDto dto) {
+    if (dto.cells == null) {
+      return 0;
+    }
+    int count = 0;
+    for (HeatmapCellDto cell : dto.cells) {
+      if (cell.score > 0.0) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /** The probed map with the most chunks above zero, the higher peak breaking ties; the first map without data. */
+  private int mostActive() {
+    int best = mapIndex;
+    int bestCells = 0;
+    double bestPeak = 0.0;
+    for (int index = 0; index < probes.size() && index < mapList.length; index++) {
+      HeatmapDto dto = probes.get(index).value();
+      if (dto == null || dto.cells == null) {
+        continue;
+      }
+      int active = active(dto);
+      if (active > bestCells || active == bestCells && active > 0 && dto.max > bestPeak) {
+        best = index;
+        bestCells = active;
+        bestPeak = dto.max;
+      }
+    }
+    return best;
+  }
+
+  private void pick(int index) {
+    picked = true;
+    probes.clear();
+    mapIndex = index;
+    selectionChanged();
   }
 
   private int indexOfMap(String id) {

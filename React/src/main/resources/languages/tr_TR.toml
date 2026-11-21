@@ -3290,10 +3290,6 @@ summary = "Saklanan azami yapılandırılmış olay sayısı."
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "Genel React yapılandırması. Varsayılan izleme düzenini, değer modeli ayarını ve tanılama davranışını denetler."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "Bu, performans baskısı eşiklerini denetlemez. ALL_CHECKS çalışma zamanında SUCCESSFUL_CHECKS olarak normalleştirilir."
-summary = "React'in hangi Adapt yetenek işlemi oranını gösterdiğini ve uyarı bağlamına dahil ettiğini seçer. Seçenekler: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "Çıktıyı vanilla/varsayılan renk davranışına daha yakın tutmak için false yapın."
 summary = "Monitör görünümlerinde özel renk biçimlendirmesini etkinleştirir."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "Her modun dünya üretimi süresindeki kayan payını g�
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "Telemetri penceresi boyunca tik başına ortalama tüm Adapt yetenek denetimleri."
-adapt_ability_ops = "Dakikadaki Adapt yetenek işlemleri (mod, adaptAbilityOpsMetricMode yapılandırmasıyla seçilir)."
+adapt_ability_ops = "Dakikadaki Adapt yetenek işlemleri."
 adapt_cache_hit_ratio = "Aktif seviye önbelleğinden karşılanan yetenek seviyesi kontrollerinin payı."
 adapt_check_latency = "Önbelleksiz her yetenek koruma kontrolü başına ortalama mikrosaniye."
 adapt_event_ops = "Dakikadaki adaptasyon olay işleyici çağrıları."

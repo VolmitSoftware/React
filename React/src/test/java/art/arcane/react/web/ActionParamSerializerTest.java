@@ -4,6 +4,7 @@ import art.arcane.react.api.web.ActionParamSerializer;
 import art.arcane.react.api.web.dto.ActionDescriptorDto;
 import art.arcane.react.api.web.dto.ActionParamDto;
 import art.arcane.react.content.action.ActionCollectGarbage;
+import art.arcane.react.content.action.ActionQuarantineHotChunks;
 import art.arcane.react.content.action.ActionHopperNetworkNormalize;
 import art.arcane.react.content.action.ActionPurgeEntities;
 import com.google.gson.Gson;
@@ -53,6 +54,14 @@ public class ActionParamSerializerTest {
         ActionParamSerializer serializer = new ActionParamSerializer();
         ActionDescriptorDto dto = serializer.describe(new ActionHopperNetworkNormalize());
         assertFalse(dto.destructive);
+    }
+
+    @Test
+    void blank_world_filter_is_optional() {
+        ActionDescriptorDto dto = new ActionParamSerializer().describe(new ActionQuarantineHotChunks());
+        ActionParamDto world = paramByKey(dto.params, "world");
+        assertNotNull(world);
+        assertFalse(world.required, "a blank world means every world");
     }
 
     @Test

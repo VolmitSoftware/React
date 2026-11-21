@@ -3290,10 +3290,6 @@ summary = "המספר המרבי של אירועי תקרית מובנים שי�
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "תצורה גלובלית של React. שולטת בפריסת הניטור המוגדרת כברירת מחדל, בכוונון מודל הערכים ובהתנהגות האבחון."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "הגדרה זו אינה קובעת ספי לחץ ביצועים. ALL_CHECKS מנורמל ל-SUCCESSFUL_CHECKS בזמן ריצה."
-summary = "בוחר איזה קצב פעולות יכולת של Adapt יוצג ב-React וייכלל כהקשר להתראות. אפשרויות: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "הגדר ל-false כדי לשמור את הפלט קרוב יותר להתנהגות הצבעים הרגילה או המוגדרת כברירת מחדל."
 summary = "מפעיל עיצוב צבעים מותאם אישית בתצוגות הניטור."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "תרשים עוגה של החלק המתגלגל של כ
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "כל בדיקות היכולות של Adapt בממוצע לטיק לאורך חלון הטלמטריה."
-adapt_ability_ops = "פעולות יכולת של Adapt לדקה (המצב נבחר בתצורה adaptAbilityOpsMetricMode)."
+adapt_ability_ops = "פעולות יכולת של Adapt לדקה."
 adapt_cache_hit_ratio = "חלק בדיקות רמת היכולת המוגשות ממטמון הרמות הפעילות."
 adapt_check_latency = "ממוצע מיקרו-שניות לבדיקת שמירת יכולת ללא מטמון."
 adapt_event_ops = "הפעלות מטפלי אירועי אדפטציה לדקה."

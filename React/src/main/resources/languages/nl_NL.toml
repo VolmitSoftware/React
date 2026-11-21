@@ -3290,10 +3290,6 @@ summary = "Maximumaantal bewaarde gestructureerde incidentgebeurtenissen."
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "Globale React-configuratie. Bepaalt de standaardindeling van de monitoring, de afstemming van het waardemodel en het diagnostiekgedrag."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "Dit bepaalt geen drempels voor prestatiedruk. ALL_CHECKS wordt tijdens runtime genormaliseerd naar SUCCESSFUL_CHECKS."
-summary = "Selecteert welke snelheid van Adapt-vaardigheidsbewerkingen React toont en als context bij waarschuwingen opneemt. Opties: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "Zet dit op false om de uitvoer dichter bij het vanilla-/standaardkleurgedrag te houden."
 summary = "Schakelt aangepaste kleuropmaak in monitorweergaven in."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "Cirkeldiagram met het voortschrijdende aandeel van elke 
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "Alle Adapt-vaardigheidscontroles, gemiddeld per tick over het telemetrievenster."
-adapt_ability_ops = "Adapt-vaardigheidsbewerkingen per minuut (modus gekozen via config adaptAbilityOpsMetricMode)."
+adapt_ability_ops = "Adapt-vaardigheidsbewerkingen per minuut."
 adapt_cache_hit_ratio = "Aandeel van de niveaucontroles voor vaardigheden dat uit de cache met actieve niveaus komt."
 adapt_check_latency = "Gemiddelde microseconden per niet-gecachete controle van de vaardigheidsbewaking."
 adapt_event_ops = "Aanroepen van adaptatie-gebeurtenishandlers per minuut."

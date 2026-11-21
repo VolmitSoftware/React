@@ -3290,10 +3290,6 @@ summary = "Максимальное число сохраняемых струк
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "Глобальная конфигурация React. Управляет раскладкой мониторинга по умолчанию, настройкой модели ценности и поведением диагностики."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "Этот параметр не управляет порогами нагрузки на производительность. ALL_CHECKS во время выполнения нормализуется до SUCCESSFUL_CHECKS."
-summary = "Выбирает частоту операций способностей Adapt, которую React отображает и включает в контекст оповещений. Варианты: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "Установите false, чтобы вывод был ближе к ванильному цветовому поведению по умолчанию."
 summary = "Включает пользовательский цветной стиль в просмотрах монитора."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "Круговая диаграмма скользящей
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "Среднее число всех проверок способностей Adapt за тик в окне телеметрии."
-adapt_ability_ops = "Операции способностей Adapt в минуту (режим выбирается настройкой adaptAbilityOpsMetricMode)."
+adapt_ability_ops = "Операции способностей Adapt в минуту."
 adapt_cache_hit_ratio = "Доля проверок уровня способностей, обслуженных из кэша активных уровней."
 adapt_check_latency = "Среднее число микросекунд на некэшированную защитную проверку способности."
 adapt_event_ops = "Вызовы обработчиков событий адаптаций в минуту."

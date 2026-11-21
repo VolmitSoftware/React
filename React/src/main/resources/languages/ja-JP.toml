@@ -3290,10 +3290,6 @@ summary = "保持する構造化インシデントイベントの最大数。"
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "React のグローバル設定。既定のモニタリングレイアウト、値モデルの調整、診断動作を制御します。"
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "パフォーマンス負荷のしきい値は制御しません。ALL_CHECKS は実行時に SUCCESSFUL_CHECKS へ正規化されます。"
-summary = "React が表示し、アラートのコンテキストに含める Adapt アビリティ操作レートを選択します。選択肢: SUCCESSFUL_CHECKS、ALL_CHECKS。"
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "false にすると、出力がバニラ/既定の色の動作に近づきます。"
 summary = "モニタービューでカスタムカラースタイリングを有効にします。"
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "各Modのワールド生成時間の移動シェアを�
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "テレメトリーウィンドウにわたる、ティックあたり平均のすべてのアビリティチェック数。"
-adapt_ability_ops = "1 分あたりの Adapt アビリティ操作数 (モードは設定 adaptAbilityOpsMetricMode で選択)。"
+adapt_ability_ops = "1 分あたりの Adapt アビリティ操作数。"
 adapt_cache_hit_ratio = "アクティブレベルキャッシュから応答された能力レベルチェックの割合。"
 adapt_check_latency = "キャッシュ外の能力ガードチェック 1 回あたりの平均マイクロ秒。"
 adapt_event_ops = "毎分の適応イベントハンドラー呼び出し数。"

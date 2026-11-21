@@ -3290,10 +3290,6 @@ summary = "Didžiausias saugomų struktūrizuotų incidentų įvykių skaičius.
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "Bendroji React konfigūracija. Valdo numatytąjį stebėsenos išdėstymą, verčių modelio derinimą ir diagnostikos elgseną."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "Tai nevaldo našumo apkrovos ribų. Vykdymo metu ALL_CHECKS normalizuojama į SUCCESSFUL_CHECKS."
-summary = "Parenka, kurį Adapt gebėjimų operacijų dažnį React rodo ir įtraukia kaip perspėjimų kontekstą. Parinktys: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "Nustatykite false, kad išvestis būtų artimesnė įprastam (vanilla) spalvų elgesiui."
 summary = "Įjungia pasirinktinį spalvų stilių stebėjimo rodiniuose."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "Skritulinė diagrama, rodanti kiekvieno modo slenkanči�
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "Adapt visų gebėjimų patikros, vidutiniškai per ciklą telemetrijos lange."
-adapt_ability_ops = "Adapt gebėjimų operacijos per minutę (režimas parenkamas nustatymu adaptAbilityOpsMetricMode)."
+adapt_ability_ops = "Adapt gebėjimų operacijos per minutę."
 adapt_cache_hit_ratio = "Gebėjimų lygio patikrinimų dalis, gauta iš aktyvaus lygio podėlio."
 adapt_check_latency = "Vidutinė mikrosekundžių trukmė vienam gebėjimų apsaugos patikrinimui be podėlio."
 adapt_event_ops = "Adaptacijų įvykių apdorotojų iškvietimai per minutę."

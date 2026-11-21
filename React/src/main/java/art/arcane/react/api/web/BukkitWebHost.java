@@ -2,8 +2,6 @@ package art.arcane.react.api.web;
 
 import art.arcane.react.React;
 import art.arcane.react.api.action.Action;
-import art.arcane.react.api.action.ActionParams;
-import art.arcane.react.api.action.ActionTicket;
 import art.arcane.react.api.feature.Feature;
 import art.arcane.react.api.tweak.Tweak;
 import art.arcane.react.api.web.dto.ConfigSectionDto;
@@ -36,7 +34,6 @@ import art.arcane.react.util.common.scheduling.J;
 import art.arcane.react.util.project.config.ConfigFileSupport;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.MessageKey;
-import io.javalin.http.NotFoundResponse;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
@@ -210,42 +207,7 @@ public final class BukkitWebHost implements WebHost {
 
   @Override
   public ActionDispatcher actionDispatcher(ActionTicketRegistry tickets) {
-    return (id, params) -> {
-      Action<?> action = React.action(id);
-      if (action == null) {
-        throw new NotFoundResponse("Unknown action: " + id);
-      }
-      ActionParams coerced = new ActionParamCoercer().coerce(action, params);
-      ActionTicket<?> ticket = action.createForceful(coerced);
-      String ticketId = track(tickets, ticket);
-      ticket.queue();
-      return new ActionDispatcher.DispatchResult(ticketId, "queued");
-    };
-  }
-
-  static <T extends ActionParams> String track(ActionTicketRegistry tickets, ActionTicket<T> ticket) {
-    String id = tickets.register();
-    ticket.onStart(started -> tickets.update(id, ActionTicketRegistry.State.RUNNING, ""));
-    ticket.onTerminal(finished -> {
-      if (finished.isFailed()) {
-        Throwable failure = finished.getFailure();
-        String message = failure == null || failure.getMessage() == null
-            ? "Action failed"
-            : failure.getMessage();
-        tickets.update(id, ActionTicketRegistry.State.FAILED, message);
-        return;
-      }
-      tickets.update(id, ActionTicketRegistry.State.DONE, completedMessage(finished));
-    });
-    return id;
-  }
-
-  private static <T extends ActionParams> String completedMessage(ActionTicket<T> ticket) {
-    try {
-      return ticket.getAction().getCompletedMessage(ticket);
-    } catch (Throwable ignored) {
-      return "";
-    }
+    return new QueuedActionDispatcher((String id) -> React.<Action<?>>action(id), tickets);
   }
 
   @Override

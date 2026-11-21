@@ -185,6 +185,15 @@ class ObserveTabsTest {
   }
 
   @Test
+  void heatmapOpensOnTheMostActiveMap() {
+    FixtureServer server = FixtureServer.load("neoforge", ClientRole.VIEWER);
+    HeatmapTab tab = (HeatmapTab) open(HeatmapTab::new, server);
+    render(tab, server);
+    assertEquals("/api/v1/heatmaps/player-impact-overlay", tab.detailPath());
+    tab.closed();
+  }
+
+  @Test
   void timingsStartOnTickTimesAndToggleSeries() {
     FixtureServer server = FixtureServer.load("paper", ClientRole.VIEWER);
     TimingsTab tab = (TimingsTab) open(TimingsTab::new, server);

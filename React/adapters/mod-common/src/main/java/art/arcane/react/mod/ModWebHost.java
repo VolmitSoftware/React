@@ -8,6 +8,9 @@ import art.arcane.react.api.action.Action;
 import art.arcane.react.api.feature.Feature;
 import art.arcane.react.api.tweak.Tweak;
 import art.arcane.react.api.web.ActionBackend;
+import art.arcane.react.api.web.ActionDispatcher;
+import art.arcane.react.api.web.ActionTicketRegistry;
+import art.arcane.react.api.web.QueuedActionDispatcher;
 import art.arcane.react.api.web.ActionParamSerializer;
 import art.arcane.react.api.web.ControlBackend;
 import art.arcane.react.api.web.ControlSerializer;
@@ -208,6 +211,11 @@ final class ModWebHost implements WebHost {
                 },
                 ReactComponents::action,
                 new ActionParamSerializer());
+    }
+
+    @Override
+    public ActionDispatcher actionDispatcher(ActionTicketRegistry tickets) {
+        return new QueuedActionDispatcher((String id) -> ReactComponents.<Action<?>>action(id), tickets);
     }
 
     private static boolean applyConfigValue(String path, Object value) {

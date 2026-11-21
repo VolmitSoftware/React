@@ -134,6 +134,36 @@ public final class ControlsTab implements ConsoleTab {
     return ticket;
   }
 
+  /** No toggle, apply or run is waiting for the server. */
+  boolean idle() {
+    return pending == null;
+  }
+
+  /** The id of the item or action the editor pane shows, null before the first render. */
+  String formId() {
+    return formId;
+  }
+
+  /** The last refusal shown in the bar, or null. */
+  String notice() {
+    return noticeText;
+  }
+
+  boolean ticketQueued() {
+    return ticketPath != null;
+  }
+
+  /** The cached list of {@code value}, null until it loaded. */
+  ControlItemDto[] listed(Section value) {
+    OperateApi.Resource<Bodies.Controls> resource = api.get(value.path, Bodies.Controls.class, LIST_MS);
+    return resource.value() == null ? null : controls(value);
+  }
+
+  ActionDescriptorDto[] listedActions() {
+    OperateApi.Resource<Bodies.Actions> resource = api.get(Bodies.ACTIONS, Bodies.Actions.class, LIST_MS);
+    return resource.value() == null ? null : actions();
+  }
+
   @Override
   public void render(UiDraw draw, RenderContext context) {
     hits.clear();

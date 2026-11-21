@@ -65,7 +65,7 @@ public class ActionParamSerializer {
         dto.type = knob.type;
         dto.options = knob.options;
         dto.defaultValue = knob.value;
-        dto.required = (knob.value == null);
+        dto.required = knob.value == null && !"string".equals(knob.type);
         return dto;
     }
 

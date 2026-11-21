@@ -152,7 +152,7 @@ public final class MapMessages {
       samplerSummary("iris-generation-total-ms", "Worst active Iris-world rolling generation time."),
       samplerSummary("iris-chunks-per-second", "Combined Iris engine chunk generation throughput."),
       samplerSummary("adapt-session-load", "Adapt runtime session load percentage."),
-      samplerSummary("adapt-ability-ops", "Adapt ability operations per minute (mode selected by config adaptAbilityOpsMetricMode)."),
+      samplerSummary("adapt-ability-ops", "Adapt successful ability operations per minute."),
       samplerSummary("adapt-ability-checks-per-tick", "Adapt all ability checks averaged per tick over the telemetry window."),
       samplerSummary("adapt-world-policy-latency", "Adapt world-policy evaluation latency."),
       samplerSummary("adapt-cache-hit-ratio", "Share of ability level checks served from the active-level cache."),

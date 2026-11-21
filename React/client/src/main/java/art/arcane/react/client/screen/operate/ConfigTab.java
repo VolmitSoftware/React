@@ -108,6 +108,11 @@ public final class ConfigTab implements ConsoleTab {
     return formView.form();
   }
 
+  /** No apply or preset is waiting for the server. */
+  boolean idle() {
+    return pending == null;
+  }
+
   @Override
   public void render(UiDraw draw, RenderContext context) {
     hits.clear();

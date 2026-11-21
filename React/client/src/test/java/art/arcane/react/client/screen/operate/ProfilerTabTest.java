@@ -71,6 +71,17 @@ class ProfilerTabTest {
   }
 
   @Test
+  void startAnswerOutranksAStalePoll() {
+    FakeOperateApi api = Fixtures.server();
+    ProfilerTab tab = new ProfilerTab(api, () -> ClientRole.ADMIN, "Plugin");
+    TabDriver driver = new TabDriver(tab, tab::hits).render();
+    driver.click(ProfilerTab.START, 0).render();
+    assertTrue(driver.has(ProfilerTab.STOP, 0), "the poll still says idle, the start answer says running");
+    assertFalse(driver.has(ProfilerTab.START, 0));
+    assertEquals(1, api.calls().size());
+  }
+
+  @Test
   void viewerSeesTheProfileButCannotChangeIt() {
     FakeOperateApi api = Fixtures.server().get("/api/v1/profiler", "profiler-state-running.json");
     ProfilerTab tab = new ProfilerTab(api, () -> ClientRole.VIEWER, "Plugin");

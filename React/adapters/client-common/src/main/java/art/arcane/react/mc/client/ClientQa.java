@@ -3,6 +3,8 @@ package art.arcane.react.mc.client;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.screen.ConsoleScreen;
+import art.arcane.react.client.screen.observe.HeatmapTab;
+import art.arcane.react.client.screen.operate.OperateSweep;
 import art.arcane.react.client.settings.ClientSettingsScreen;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
@@ -34,8 +36,11 @@ import java.util.Locale;
  * {@code -Dreact.client.qaOut} (default {@code <game dir>/react-qa}). Commands: {@code wait <ms>},
  * {@code wait-world <s>}, {@code wait-ready <s>}, {@code console}, {@code hud-edit}, {@code settings}, {@code probe},
  * {@code theme <id>}, {@code style <id>}, {@code tab <id>}, {@code click <x> <y> [button]},
- * {@code scroll <x> <y> <amount>}, {@code key <glfw code> [mods]}, {@code type <text>}, {@code close}, {@code shot <name>},
- * {@code quit}. Coordinates are GUI units.
+ * {@code scroll <x> <y> <amount>}, {@code key <glfw code> [mods]}, {@code type <text>}, {@code controls-sweep},
+ * {@code profiler-cycle <runs>}, {@code pose controls|config|revert},
+ * {@code heatmap-check}, {@code close}, {@code shot <name>},
+ * {@code quit}. Coordinates are GUI units. The sweeps and poses need the console open and hold the script until
+ * {@link OperateSweep} finishes.
  */
 final class ClientQa {
     private static final Logger LOGGER = LoggerFactory.getLogger("React");
@@ -47,6 +52,7 @@ final class ClientQa {
     private String waitFor;
     private boolean quieted;
     private volatile boolean shooting;
+    private OperateSweep sweep;
 
     private ClientQa(List<String> steps, Path out) {
         this.steps = steps;
@@ -91,6 +97,13 @@ final class ClientQa {
             minecraft.options.pauseOnLostFocus = false;
             minecraft.options.enableVsync().set(false);
             log("quiet: window hidden, master volume 0, vsync off");
+        }
+        if (sweep != null) {
+            sweep.pump();
+            if (!sweep.done()) {
+                return;
+            }
+            sweep = null;
         }
         if (shooting || !waiting(minecraft)) {
             return;
@@ -175,6 +188,42 @@ final class ClientQa {
                 break;
             case "type":
                 type(host, argument);
+                break;
+            case "controls-sweep":
+                if (host.current() instanceof ConsoleScreen console) {
+                    sweep = OperateSweep.controls(console, this::log);
+                    sweep.start();
+                    log("ok controls-sweep started");
+                } else {
+                    log("FAIL controls-sweep: console not open");
+                }
+                break;
+            case "profiler-cycle":
+                if (host.current() instanceof ConsoleScreen console) {
+                    sweep = OperateSweep.profiler(console, this::log, Integer.parseInt(argument.trim()));
+                    sweep.start();
+                    log("ok profiler-cycle started");
+                } else {
+                    log("FAIL profiler-cycle: console not open");
+                }
+                break;
+            case "heatmap-check":
+                if (host.current() instanceof ConsoleScreen console
+                        && console.selected() instanceof HeatmapTab heatmap) {
+                    log((heatmap.activeCells() > 0 ? "PASS" : "FAIL") + " heatmap " + heatmap.detailPath()
+                            + " active chunks=" + heatmap.activeCells());
+                } else {
+                    log("FAIL heatmap-check: heatmap tab not open");
+                }
+                break;
+            case "pose":
+                if (host.current() instanceof ConsoleScreen console) {
+                    sweep = OperateSweep.pose(console, this::log, argument.trim());
+                    sweep.start();
+                    log("ok pose " + argument);
+                } else {
+                    log("FAIL pose: console not open");
+                }
                 break;
             case "close":
                 host.close();
@@ -269,7 +318,7 @@ final class ClientQa {
         return screen == null ? "none" : screen.getClass().getSimpleName();
     }
 
-    private void log(String line) {
+    private synchronized void log(String line) {
         LOGGER.info("[React QA] {}", line);
         try {
             Files.writeString(out.resolve("result.log"), System.currentTimeMillis() + " " + line + System.lineSeparator(),

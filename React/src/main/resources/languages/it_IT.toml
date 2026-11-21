@@ -3290,10 +3290,6 @@ summary = "Numero massimo di eventi di incidente strutturati conservati."
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "Configurazione globale di React. Controlla il layout di monitoraggio predefinito, la regolazione del modello di valore e il comportamento della diagnostica."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "Non controlla le soglie di pressione sulle prestazioni. ALL_CHECKS viene normalizzato a SUCCESSFUL_CHECKS durante l'esecuzione."
-summary = "Seleziona quale frequenza di operazioni delle abilità di Adapt React mostra e include come contesto degli avvisi. Opzioni: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "Imposta false per mantenere l'output più vicino al comportamento dei colori vanilla o predefinito."
 summary = "Abilita la colorazione personalizzata nelle viste del monitor."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "Grafico a torta della quota mobile di ogni mod nel tempo
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "Adapt: tutti i controlli delle abilità, in media per tick nella finestra di telemetria."
-adapt_ability_ops = "Operazioni delle abilità di Adapt al minuto (modalità scelta da config adaptAbilityOpsMetricMode)."
+adapt_ability_ops = "Operazioni delle abilità di Adapt al minuto."
 adapt_cache_hit_ratio = "Quota di controlli del livello abilità serviti dalla cache dei livelli attivi."
 adapt_check_latency = "Microsecondi medi per ogni controllo di guardia abilità non in cache."
 adapt_event_ops = "Invocazioni al minuto dei gestori di eventi degli adattamenti."

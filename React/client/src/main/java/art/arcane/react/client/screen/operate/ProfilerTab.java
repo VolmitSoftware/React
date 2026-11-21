@@ -39,6 +39,8 @@ public final class ProfilerTab implements ConsoleTab {
   private static final int BAR_H = 16;
   private static final int VIEW_H = 14;
   private static final long NOTICE_MS = 4000L;
+  /** How long a start or stop answer outranks a polled state that still disagrees with it. */
+  private static final long POSTED_MS = 3000L;
   private static volatile String requestedOwner;
 
   private final OperateApi api;
@@ -72,6 +74,9 @@ public final class ProfilerTab implements ConsoleTab {
   private double pathMin = Double.NaN;
   private OperateApi.Resource<?> pending;
   private int pendingCode;
+  private ProfileDtos.State posted;
+  private Bodies.State postedOver;
+  private long postedAtMs;
   private String noticeText;
   private int noticeColor;
   private long noticeUntil;
@@ -140,12 +145,12 @@ public final class ProfilerTab implements ConsoleTab {
   public void render(UiDraw draw, RenderContext context) {
     hits.clear();
     opened();
+    finishPending(context);
     OperateApi.Resource<Bodies.State> stateResource = api.get(Bodies.PROFILER, Bodies.State.class, LIVE_MS);
-    ProfileDtos.State state = stateResource.value() == null ? null : stateResource.value().data();
+    ProfileDtos.State state = shown(stateResource.value(), context.nowMs());
     boolean running = state != null && state.running();
     long maxAge = running ? LIVE_MS : IDLE_MS;
     syncState(state);
-    finishPending(context);
 
     renderStateBar(draw, context, stateResource, state, running);
 
@@ -238,6 +243,23 @@ public final class ProfilerTab implements ConsoleTab {
     context.skin().divider(draw, x, x + w, y + BAR_H + 1, theme);
   }
 
+  /**
+   * The polled state, unless a start or stop answered more recently: a poll sent before the button was pressed can
+   * land after it, and showing it would offer the same button again.
+   */
+  private ProfileDtos.State shown(Bodies.State polled, long nowMs) {
+    ProfileDtos.State fresh = polled == null ? null : polled.data();
+    if (posted == null) {
+      return fresh;
+    }
+    if (polled != postedOver && fresh != null
+        && (fresh.running() == posted.running() || nowMs - postedAtMs > POSTED_MS)) {
+      posted = null;
+      return fresh;
+    }
+    return posted;
+  }
+
   private void syncState(ProfileDtos.State state) {
     if (state == null || state == shownState) {
       return;
@@ -279,6 +301,10 @@ public final class ProfilerTab implements ConsoleTab {
         String label = value instanceof Bodies.Meta && ((Bodies.Meta) value).data() != null
             ? ((Bodies.Meta) value).data().summary() : "";
         notice(Lang.get("react.client.operate.profiler.saved", label), context.theme().sub(), context.nowMs());
+      } else if (pending.value() instanceof Bodies.State && ((Bodies.State) pending.value()).data() != null) {
+        posted = ((Bodies.State) pending.value()).data();
+        postedOver = api.get(Bodies.PROFILER, Bodies.State.class, LIVE_MS).value();
+        postedAtMs = context.nowMs();
       }
       api.get(Bodies.PROFILER, Bodies.State.class, LIVE_MS).invalidate();
       api.get(Bodies.PROFILER + "/owners", Bodies.Owners.class, LIVE_MS).invalidate();

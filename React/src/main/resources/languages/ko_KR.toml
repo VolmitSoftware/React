@@ -3290,10 +3290,6 @@ summary = "보존할 구조화된 사고 이벤트의 최대 수입니다."
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "전역 React 설정. 기본 모니터링 레이아웃, 값 모델 조정, 진단 동작을 제어합니다."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "성능 압력 임계값을 제어하지 않습니다. ALL_CHECKS는 런타임에 SUCCESSFUL_CHECKS로 정규화됩니다."
-summary = "React가 표시하고 경고 문맥에 포함할 Adapt 능력 작업률을 선택합니다. 옵션: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "출력을 바닐라/기본 색상 동작에 더 가깝게 유지하려면 false로 설정하세요."
 summary = "모니터 보기에서 사용자 지정 색상 스타일을 활성화합니다."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "각 모드가 월드 생성 시간에서 차지하는 �
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "텔레메트리 구간 동안 틱당 평균 Adapt 전체 능력 검사."
-adapt_ability_ops = "분당 Adapt 능력 작업 수(모드는 설정 adaptAbilityOpsMetricMode로 선택)."
+adapt_ability_ops = "분당 Adapt 능력 작업 수."
 adapt_cache_hit_ratio = "활성 레벨 캐시에서 처리된 능력 레벨 검사의 비율."
 adapt_check_latency = "캐시되지 않은 능력 가드 검사당 평균 마이크로초."
 adapt_event_ops = "분당 적응 이벤트 핸들러 호출."

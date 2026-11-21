@@ -3290,10 +3290,6 @@ summary = "Số sự kiện sự cố có cấu trúc tối đa được lưu."
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "Cấu hình React toàn cục. Điều khiển bố cục giám sát mặc định, tinh chỉnh mô hình giá trị và hành vi chẩn đoán."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "Thiết lập này không kiểm soát ngưỡng áp lực hiệu năng. ALL_CHECKS được chuẩn hóa thành SUCCESSFUL_CHECKS khi chạy."
-summary = "Chọn tốc độ thao tác năng lực Adapt mà React hiển thị và đưa vào ngữ cảnh cảnh báo. Tùy chọn: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "Đặt là false để đầu ra gần hơn với hành vi màu vanilla/mặc định."
 summary = "Bật tạo kiểu màu tùy chỉnh trong các chế độ xem giám sát."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "Biểu đồ tròn cho tỷ phần trượt của mỗi 
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "Adapt tất cả kiểm tra khả năng trung bình cho mỗi tick trên cửa sổ đo lường."
-adapt_ability_ops = "Thao tác khả năng Adapt mỗi phút (chế độ chọn bởi cấu hình adaptAbilityOpsMetricMode)."
+adapt_ability_ops = "Thao tác khả năng Adapt mỗi phút."
 adapt_cache_hit_ratio = "Phần kiểm tra cấp độ khả năng được phục vụ từ cache cấp độ hoạt động."
 adapt_check_latency = "Số micro giây trung bình cho mỗi lần kiểm tra khả năng không qua cache."
 adapt_event_ops = "Số lần gọi trình xử lý sự kiện thích ứng mỗi phút."

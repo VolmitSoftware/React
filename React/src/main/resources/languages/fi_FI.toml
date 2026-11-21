@@ -3290,10 +3290,6 @@ summary = "Säilytettävien jäsenneltyjen häiriötapahtumien enimmäismäärä
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration]
 description = "Reactin yleiset asetukset. Ohjaa oletusmonitorin asettelua, arvomallin säätöä ja diagnostiikan käyttäytymistä."
 
-[config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.adaptabilityopsmetricmode]
-impact = "Tämä ei ohjaa suorituskykypaineen kynnyksiä. ALL_CHECKS normalisoidaan ajon aikana arvoksi SUCCESSFUL_CHECKS."
-summary = "Valitsee, minkä Adapt-kykyoperaatioiden nopeuden React näyttää ja sisällyttää hälytysten kontekstiin. Vaihtoehdot: SUCCESSFUL_CHECKS, ALL_CHECKS."
-
 [config.documentation.annotation.art.arcane.react.model.reactconfiguration.field.customcolors]
 impact = "Aseta arvoksi false, jos haluat pitää tulosteen lähempänä vanillan tai oletusarvoista värikäyttäytymistä."
 summary = "Ottaa käyttöön mukautetun värityksen monitorinäkymissä."
@@ -4053,7 +4049,7 @@ worldgen_mod_pie_map = "Piirakkakaavio kunkin modin liukuvasta osuudesta maailma
 
 [gui.map.summary.sampler]
 adapt_ability_checks_per_tick = "Adaptin kaikki kykytarkistukset keskiarvoistettuna tickiä kohden telemetria-ikkunassa."
-adapt_ability_ops = "Adapt-kykytoiminnot minuutissa (tila valitaan asetuksella adaptAbilityOpsMetricMode)."
+adapt_ability_ops = "Adapt-kykytoiminnot minuutissa."
 adapt_cache_hit_ratio = "Osuus kykytasotarkistuksista, jotka palvellaan aktiivisen tason välimuistista."
 adapt_check_latency = "Keskimääräiset mikrosekunnit yhtä välimuistitonta kykytarkistusta kohden."
 adapt_event_ops = "Adaptaatioiden tapahtumakäsittelijöiden kutsut minuutissa."
