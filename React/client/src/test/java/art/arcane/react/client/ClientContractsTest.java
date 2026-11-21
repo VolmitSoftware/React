@@ -15,9 +15,12 @@ import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiHost;
+import art.arcane.react.client.ui.UiScreen;
 import art.arcane.react.client.ui.UiSurfaces;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -31,6 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ClientContractsTest {
+  @TempDir
+  Path settings;
+
   @Test
   void tabsAreListedInOrderWithTitles() {
     List<String> ids = new ArrayList<>();
@@ -78,7 +84,7 @@ class ClientContractsTest {
 
   @Test
   void handshakeNegotiatesAndDispatches() throws ClientProtocolException {
-    FakePlatform platform = new FakePlatform();
+    FakePlatform platform = new FakePlatform(settings);
     ReactClient.init(platform);
     List<ServerFrame.Hud> huds = new ArrayList<>();
     Set<ClientSession.State> states = new HashSet<>();
@@ -130,8 +136,13 @@ class ClientContractsTest {
   private static final class FakePlatform implements ClientPlatform, ClientTransport {
     private final List<byte[]> sent = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
+    private final Path directory;
     private boolean open = true;
     private int keys;
+
+    FakePlatform(Path directory) {
+      this.directory = directory;
+    }
 
     ClientFrame last() throws ClientProtocolException {
       return FrameCodec.decodeClient(sent.get(sent.size() - 1));
@@ -139,7 +150,34 @@ class ClientContractsTest {
 
     @Override
     public UiHost host() {
-      return UiHost.NONE;
+      return new UiHost() {
+        @Override
+        public void open(UiScreen screen) {
+        }
+
+        @Override
+        public void close() {
+        }
+
+        @Override
+        public Path configDirectory() {
+          return directory;
+        }
+
+        @Override
+        public void clipboard(String text) {
+        }
+
+        @Override
+        public String clipboard() {
+          return "";
+        }
+
+        @Override
+        public String translate(String key, Object... args) {
+          return key;
+        }
+      };
     }
 
     @Override

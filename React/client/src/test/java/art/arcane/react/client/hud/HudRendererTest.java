@@ -1,0 +1,201 @@
+package art.arcane.react.client.hud;
+
+import art.arcane.react.client.ui.ClientLook;
+import art.arcane.react.client.ui.Style;
+import art.arcane.react.client.ui.Theme;
+import art.arcane.react.client.ui.Tokens;
+import art.arcane.react.client.ui.UiKeyEvent;
+import art.arcane.react.client.ui.UiKeys;
+import art.arcane.react.client.ui.UiMouseEvent;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.lang.management.ManagementFactory;
+import java.nio.file.Path;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class HudRendererTest {
+  @TempDir
+  Path directory;
+  private HudRenderer renderer;
+  private HudStore store;
+  private final StubDraw draw = new StubDraw(640, 360);
+
+  @BeforeEach
+  void setUp() {
+    Tokens.look(ClientLook.DEFAULT);
+    store = new HudStore(directory, (String message) -> {
+    });
+    renderer = new HudRenderer(FixtureHudData.sequence(), store);
+    renderer.install();
+  }
+
+  @AfterEach
+  void tearDown() {
+    renderer.close();
+    Tokens.look(ClientLook.DEFAULT);
+  }
+
+  @Test
+  void subscriptionIsTheUnionOfVisibleWidgets() {
+    assertEquals(Set.of(MonitorWidget.MONITOR_SET, "ticks-per-second", "tick-time", "memory-used-after-gc",
+        "memory-used", "memory-free"), renderer.subscription());
+    HudLayout layout = renderer.config().activeLayout().added(new HudWidgetSpec("gauge-1", HudWidgetType.GAUGE,
+        "chunks", "", HudPlacement.at(HudAnchor.CENTER, 0, 0)));
+    renderer.applyLayout(layout);
+    assertTrue(renderer.subscription().contains("chunks"));
+    HudWidgetSpec gauge = layout.widget("gauge-1");
+    renderer.applyLayout(layout.replaced(gauge.placed(gauge.placement().shown(false))));
+    assertFalse(renderer.subscription().contains("chunks"));
+  }
+
+  @Test
+  void themeCyclePersists() {
+    Tokens.cycleTheme();
+    assertEquals(Theme.CYAN, renderer.config().look().theme());
+    assertEquals(Theme.CYAN, store.load().look().theme());
+    Tokens.style(Style.SLAB);
+    assertEquals(Style.SLAB, store.load().look().style());
+  }
+
+  @Test
+  void dragSnapsReanchorsAndUndoes() {
+    HudEditScreen screen = new HudEditScreen(renderer);
+    screen.init(640, 360);
+    screen.render(draw, 0, 0, 0L);
+    press(screen, 20, 20);
+    drag(screen, 16, 20);
+    release(screen, 16, 20);
+    HudPlacement placement = screen.layout().widget("monitor-1").placement();
+    assertEquals(HudAnchor.TOP_LEFT, placement.anchor());
+    assertEquals(0.0, placement.offsetX());
+    assertEquals(6.0, placement.offsetY());
+    assertEquals(placement, store.load().activeLayout().widget("monitor-1").placement());
+
+    screen.render(draw, 0, 0, 0L);
+    press(screen, 20, 20);
+    drag(screen, 600, 340);
+    release(screen, 600, 340);
+    screen.render(draw, 0, 0, 0L);
+    placement = screen.layout().widget("monitor-1").placement();
+    assertEquals(HudAnchor.BOTTOM_RIGHT, placement.anchor());
+    HudRect rect = renderer.rect(screen.layout().indexOf("monitor-1"));
+    assertEquals(640, rect.right());
+    assertEquals(360, rect.bottom());
+    assertEquals(2, screen.undoDepth());
+
+    screen.undo();
+    screen.undo();
+    assertEquals(HudPlacement.at(HudAnchor.TOP_LEFT, 6, 6), screen.layout().widget("monitor-1").placement());
+    assertEquals(0, screen.undoDepth());
+  }
+
+  @Test
+  void nudgeAddRemoveAndResize() {
+    HudEditScreen screen = new HudEditScreen(renderer);
+    screen.init(640, 360);
+    screen.render(draw, 0, 0, 0L);
+    screen.select("monitor-1");
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.RIGHT, 0, 0));
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.DOWN, 0, UiKeys.MOD_SHIFT));
+    HudPlacement placement = screen.layout().widget("monitor-1").placement();
+    assertEquals(7.0, placement.offsetX());
+    assertEquals(16.0, placement.offsetY());
+
+    screen.add(HudWidgetType.GAUGE);
+    assertEquals("gauge-1", screen.selected());
+    assertNotNull(screen.layout().widget("gauge-1"));
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.DELETE, 0, 0));
+    assertNull(screen.layout().widget("gauge-1"));
+    assertNull(screen.selected());
+
+    screen.render(draw, 0, 0, 0L);
+    HudRect rect = new HudRect().set(renderer.rect(screen.layout().indexOf("monitor-1")));
+    press(screen, rect.right() - 2, rect.bottom() - 2);
+    drag(screen, rect.right() + 38, rect.bottom() - 2);
+    release(screen, rect.right() + 38, rect.bottom() - 2);
+    placement = screen.layout().widget("monitor-1").placement();
+    assertEquals(rect.w + 40.0, placement.width());
+    assertEquals(HudAnchor.TOP_LEFT, placement.anchor());
+    assertEquals(7.0, placement.offsetX());
+
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.Z, 0, UiKeys.MOD_CONTROL));
+    assertEquals(0.0, screen.layout().widget("monitor-1").placement().width());
+  }
+
+  @Test
+  void layoutManagerDuplicatesImportsAndResets() {
+    HudLayoutScreen screen = new HudLayoutScreen(renderer);
+    screen.duplicate();
+    assertEquals("Operator 2", screen.picked());
+    assertEquals(4, renderer.config().layouts().size());
+    screen.use();
+    assertEquals("Operator 2", renderer.config().active());
+    screen.delete();
+    assertEquals(3, renderer.config().layouts().size());
+    screen.preset(HudPresets.DIAGNOSTICS);
+    assertEquals(HudPresets.DIAGNOSTICS, renderer.config().active());
+    HudLayout moved = HudPresets.diagnostics().removed("gauge-1");
+    renderer.applyLayout(moved);
+    screen.reset();
+    assertEquals(HudPresets.diagnostics(), renderer.config().activeLayout());
+  }
+
+  @Test
+  void hiddenWhenOfflineOrToggled() {
+    FixtureHudData data = FixtureHudData.sequence();
+    HudRenderer offline = new HudRenderer(data, store);
+    offline.install();
+    data.live(false);
+    StubDraw counting = new StubDraw(640, 360);
+    offline.render(counting, 0L);
+    assertEquals(0L, counting.calls);
+    data.live(true);
+    offline.render(counting, 0L);
+    assertTrue(counting.calls > 0L);
+    offline.toggle();
+    long before = counting.calls;
+    offline.render(counting, 0L);
+    assertEquals(before, counting.calls);
+    offline.close();
+  }
+
+  @Test
+  void steadyRenderAllocatesNothing() {
+    for (Style style : Style.values()) {
+      Tokens.style(style);
+      renderer.applyLayout(HudPresets.diagnostics());
+      for (int frame = 0; frame < 5_000; frame++) {
+        renderer.render(draw, 1_000L);
+      }
+      com.sun.management.ThreadMXBean threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+      long thread = Thread.currentThread().getId();
+      long before = threads.getThreadAllocatedBytes(thread);
+      for (int frame = 0; frame < 1_000; frame++) {
+        renderer.render(draw, 1_000L);
+      }
+      long allocated = threads.getThreadAllocatedBytes(thread) - before;
+      assertTrue(allocated < 2_048L, style + " allocated " + allocated + " bytes over 1000 frames");
+    }
+  }
+
+  private static void press(HudEditScreen screen, double x, double y) {
+    screen.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, x, y, UiKeys.MOUSE_LEFT, 0));
+  }
+
+  private static void drag(HudEditScreen screen, double x, double y) {
+    screen.mouse(new UiMouseEvent(UiMouseEvent.Action.DRAG, x, y, UiKeys.MOUSE_LEFT, 0));
+  }
+
+  private static void release(HudEditScreen screen, double x, double y) {
+    screen.mouse(new UiMouseEvent(UiMouseEvent.Action.RELEASE, x, y, UiKeys.MOUSE_LEFT, 0));
+  }
+}

@@ -33,6 +33,14 @@ public final class Tokens {
   /** A status fill behind a value, at this alpha. */
   public static final float STATUS_TINT = 0.14F;
 
+  /** TPS at or above this is good; the web panel's default warning line. */
+  public static final float TPS_WARN = 18.0F;
+  /** TPS below this is bad; the web panel's default critical line. */
+  public static final float TPS_BAD = 10.0F;
+  public static final float TPS_MAX = 20.0F;
+  /** The tick budget in milliseconds; tick time at or above it is bad. */
+  public static final float MSPT_BUDGET = 50.0F;
+
   /** Shown in place of a missing value. */
   public static final String MISSING = "--";
   /** Series colours are the theme line at these alphas, by rank; later ranks fold into "other". */
