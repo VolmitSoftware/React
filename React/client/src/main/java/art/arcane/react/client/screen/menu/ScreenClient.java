@@ -3,6 +3,7 @@ package art.arcane.react.client.screen.menu;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.protocol.ClientFrame;
+import art.arcane.react.client.protocol.ScreenClickKind;
 import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.client.screen.ConsoleScreen;
 import art.arcane.react.client.ui.UiHost;
@@ -74,7 +75,7 @@ public final class ScreenClient {
       current.show(model);
       return;
     }
-    MenuScreen screen = new MenuScreen(model, this::click, () -> dismissed(model.screenId));
+    MenuScreen screen = new MenuScreen(model, sender(), () -> dismissed(model.screenId));
     open = screen;
     host.get().open(screen);
   }
@@ -89,8 +90,18 @@ public final class ScreenClient {
     host.get().close();
   }
 
-  private void click(MenuModel model, MenuScreen.ScreenClick click) {
-    sender.test(new ClientFrame.ScreenClick(model.screenId, click.slot(), click.kind()));
+  private MenuScreen.Sender sender() {
+    return new MenuScreen.Sender() {
+      @Override
+      public void click(MenuModel model, int slot, ScreenClickKind kind) {
+        sender.test(new ClientFrame.ScreenClick(model.screenId, slot, kind));
+      }
+
+      @Override
+      public void input(MenuModel model, int slot, String text) {
+        sender.test(new ClientFrame.ScreenInput(model.screenId, slot, text));
+      }
+    };
   }
 
   private void dismissed(int firstScreenId) {

@@ -2,13 +2,17 @@ package art.arcane.react.client.screen.menu;
 
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
+import art.arcane.react.client.data.HudFeed;
 import art.arcane.react.client.protocol.ScreenClickKind;
+import art.arcane.react.client.screen.operate.ConfirmBox;
+import art.arcane.react.client.screen.operate.Fitter;
+import art.arcane.react.client.screen.operate.Hits;
+import art.arcane.react.client.screen.operate.Paint;
 import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.RenderContext;
-import art.arcane.react.client.ui.Skin;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -18,74 +22,77 @@ import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiMouseEvent;
 import art.arcane.react.client.ui.UiScreen;
 import art.arcane.react.client.ui.UiState;
+import art.arcane.react.client.ui.kit.Frame;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.function.BiConsumer;
+import java.util.Set;
 
 /**
- * A server menu drawn natively: the menu's tiles keep their grid so the layout reads like the chest, each tile shows
- * its real item, and the inspector beside the grid shows the hovered or focused tile's text with one button per click
- * the tile answers. Left, right and shift clicks on a tile send the same clicks the chest would.
+ * A server menu drawn as a designed native screen. The menu's view picks the layout ({@link MenuViews}); every button
+ * names the action it takes and sends it as the tile click the server expects, typed values go back as input, and the
+ * screen swaps in each new server screen of the same menu in place.
  */
 public final class MenuScreen implements UiScreen {
-  static final int CELL = 22;
-  static final int ICON = 16;
-  static final int GAP = 2;
-  static final int INSPECTOR_MIN = 150;
-  static final int INSPECTOR_MAX = 230;
-  static final int HERO_ICON = 32;
+  /** The sampler subscription owner for values shown on a menu. */
+  static final String FEED_OWNER = "menu";
   static final int MARGIN = 16;
-  static final long PRESS_MS = 160L;
+  static final int HOTBAR_RESERVE = 42;
+  static final int CODE_FIELD = 12;
+  static final int CODE_ASK = 13;
+  static final int CODE_OP = 100;
+  static final int CODE_VIEW = 1000;
 
-  private final BiConsumer<MenuModel, ScreenClick> clicks;
-  private final Runnable dismissed;
-  private final RenderContext context = new RenderContext();
-  private final Map<ScreenClickKind, String> clickLabels = new EnumMap<>(ScreenClickKind.class);
-  private final List<Line> lines = new ArrayList<>();
-  private final List<ActionButton> buttons = new ArrayList<>();
-  private MenuModel model;
-  private int width;
-  private int height;
-  private int frameX;
-  private int frameY;
-  private int frameW;
-  private int frameH;
-  private int gridX;
-  private int gridY;
-  private int cell = CELL;
-  private int inspectorX;
-  private int inspectorY;
-  private int inspectorW;
-  private int inspectorH;
-  private int hovered = -1;
-  private int focused = -1;
-  private int laidOutFor = -1;
-  private int pressedSlot = -1;
-  private long pressedAtMs = Long.MIN_VALUE;
-  private long openedAtMs = Long.MIN_VALUE;
-  private long replacedAtMs = Long.MIN_VALUE;
-  private boolean layoutDirty = true;
-  private boolean silent;
-  private String titleText = "";
-
-  /** A click the player made on tile {@code slot}. */
-  public record ScreenClick(int slot, ScreenClickKind kind) {
+  /** An action that asks before it runs: {@code op} on {@code tile} after {@code title} is confirmed. */
+  record Ask(MenuModel.Tile tile, String op, String title, String action) {
   }
 
-  /**
-   * {@code clicks} sends a tile click to the server; {@code dismissed} runs when the player closes the screen, not when
-   * the server replaces or closes it.
-   */
-  MenuScreen(MenuModel model, BiConsumer<MenuModel, ScreenClick> clicks, Runnable dismissed) {
-    this.clicks = clicks;
+  /** Sends a menu's clicks and typed values to the server. */
+  interface Sender {
+    void click(MenuModel model, int slot, ScreenClickKind kind);
+
+    void input(MenuModel model, int slot, String text);
+  }
+
+  private final Sender sender;
+  private final Runnable dismissed;
+  private final RenderContext context = new RenderContext();
+  private final Frame frame = new Frame(Lang.get("react.client.console.title"), FrameRole.CONSOLE);
+  private final Hits hits = new Hits();
+  private final ConfirmBox confirm = new ConfirmBox();
+  private final Fitter crumbFit = new Fitter();
+  private final Fitter confirmFit = new Fitter();
+  private final List<String> opNames = new ArrayList<>();
+  private final List<Crumb> crumbs = new ArrayList<>();
+  private final List<Draft> fields = new ArrayList<>();
+  private final List<Ask> asks = new ArrayList<>();
+  private final Map<String, Live> live = new HashMap<>();
+  private final Map<String, MenuView> views = new HashMap<>();
+  private MenuModel model;
+  private MenuView view;
+  private Draft editing;
+  private MenuModel.Tile confirmTile;
+  private String confirmOp;
+  private int width;
+  private int height;
+  private int contentX;
+  private int contentY;
+  private int contentW;
+  private int contentH;
+  private int focusCode = Hits.NONE;
+  private int focusArg;
+  private boolean focusVisible;
+  private int pendingNav;
+  private long openedAtMs = Long.MIN_VALUE;
+  private boolean layoutDirty = true;
+  private boolean silent;
+
+  /** {@code dismissed} runs when the player closes the screen, not when the server replaces or closes it. */
+  MenuScreen(MenuModel model, Sender sender, Runnable dismissed) {
+    this.sender = sender;
     this.dismissed = dismissed;
-    for (ScreenClickKind kind : ScreenClickKind.values()) {
-      clickLabels.put(kind, Lang.get("react.client.menu.click." + kind.name().toLowerCase(Locale.ROOT)));
-    }
     show(model);
   }
 
@@ -93,18 +100,33 @@ public final class MenuScreen implements UiScreen {
     return model;
   }
 
-  /** Swaps in the server's next screen of this menu without reopening, keeping the hover and focus slots. */
+  public int screenId() {
+    return model.screenId;
+  }
+
+  /** The view on display, by its server name. */
+  public String view() {
+    return model.view;
+  }
+
+  /** Swaps in the server's next screen of this menu without reopening. */
   void show(MenuModel next) {
-    boolean first = model == null;
+    boolean sameView = model != null && model.view.equals(next.view);
     model = next;
-    titleText = next.title.plain.isBlank() ? "" : next.title.plain;
-    if (focused < 0 || next.at(focused) == null) {
-      focused = firstClickable(next);
+    MenuView nextView = views.computeIfAbsent(next.view, MenuViews::create);
+    if (!sameView) {
+      focusCode = Hits.NONE;
+      editing = null;
+      confirm.close();
     }
-    laidOutFor = -1;
-    layoutDirty = true;
-    if (!first) {
-      replacedAtMs = Motion.now();
+    view = nextView;
+    view.model(this, next, sameView);
+    buildCrumbs();
+    ReactClient.feed().subscribe(FEED_OWNER, view.samplers());
+    if (openedAtMs != Long.MIN_VALUE && !sameView) {
+      frame.open(Motion.now());
+    } else if (openedAtMs != Long.MIN_VALUE) {
+      frame.pulse(Motion.now());
     }
   }
 
@@ -120,6 +142,7 @@ public final class MenuScreen implements UiScreen {
     layoutDirty = true;
     if (openedAtMs == Long.MIN_VALUE) {
       openedAtMs = Motion.now();
+      frame.open(openedAtMs);
     }
   }
 
@@ -127,22 +150,27 @@ public final class MenuScreen implements UiScreen {
   public void render(UiDraw draw, int mouseX, int mouseY, long nowMs) {
     context.set(mouseX, mouseY, nowMs);
     if (layoutDirty) {
-      layout(draw);
+      layout();
     }
-    Theme theme = context.theme();
-    Skin skin = context.skin();
-    float reveal = Motion.Ease.outCubic(Motion.progress(openedAtMs, Tokens.OPEN_MS));
-    float pulse = replacedAtMs == Long.MIN_VALUE ? -1.0F : Motion.progress(replacedAtMs, Tokens.PULSE_MS);
-    skin.frame(draw, frameX, frameY, frameW, frameH, theme, FrameRole.PANEL, reveal, pulse >= 1.0F ? -1.0F : pulse);
-    skin.header(draw, frameX + Tokens.PAD, frameY, frameW - 2 * Tokens.PAD, Tokens.HEADER, theme,
-        titleText.toUpperCase(Locale.ROOT));
-    hovered = slotAt(mouseX, mouseY);
-    renderGrid(draw, skin, theme, nowMs);
-    int shown = hovered >= 0 && model.at(hovered) != null ? hovered : focused;
-    if (shown != laidOutFor) {
-      inspect(draw, shown);
+    hits.clear();
+    fields.clear();
+    asks.clear();
+    frame.render(draw, context);
+    renderCrumbs(draw);
+    frame.beginContent(draw);
+    draw.pushScissor(contentX, contentY - 2, contentX + contentW, contentY + contentH + 2);
+    view.render(this, draw, context, contentX, contentY, contentW, contentH);
+    draw.popScissor();
+    frame.endContent(draw, context);
+    confirm.render(draw, context, hits, contentX, contentY, contentW, contentH, confirmFit);
+    resolveNav();
+    if (focusVisible && !confirm.isOpen()) {
+      int hit = hits.indexOf(focusCode, focusArg);
+      if (hit != Hits.NONE) {
+        int[] rect = rect(hit);
+        Chrome.focusRing(draw, rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1], context.theme());
+      }
     }
-    renderInspector(draw, skin, theme, mouseX, mouseY);
   }
 
   @Override
@@ -150,27 +178,25 @@ public final class MenuScreen implements UiScreen {
     if (event.action() != UiMouseEvent.Action.PRESS) {
       return false;
     }
-    boolean shift = (event.modifiers() & UiKeys.MOD_SHIFT) != 0;
-    for (ActionButton button : buttons) {
-      if (button.contains(event.x(), event.y()) && event.button() == UiKeys.MOUSE_LEFT) {
-        click(button.slot, button.kind);
-        return true;
-      }
+    if (frame.mouse(event)) {
+      return true;
     }
-    int slot = slotAt(event.x(), event.y());
-    if (slot < 0 || model.at(slot) == null) {
+    focusVisible = false;
+    int hit = hits.find(event.x(), event.y());
+    if (hit == Hits.NONE) {
+      blur();
       return false;
     }
-    focused = slot;
-    if (event.button() == UiKeys.MOUSE_LEFT) {
-      click(slot, shift ? ScreenClickKind.SHIFT_LEFT : ScreenClickKind.LEFT);
+    if (event.button() != UiKeys.MOUSE_LEFT) {
       return true;
     }
-    if (event.button() == UiKeys.MOUSE_RIGHT) {
-      click(slot, shift ? ScreenClickKind.SHIFT_RIGHT : ScreenClickKind.RIGHT);
-      return true;
-    }
-    return false;
+    activate(hit);
+    return true;
+  }
+
+  @Override
+  public boolean scroll(double mouseX, double mouseY, double amount) {
+    return !confirm.isOpen() && view.scroll(mouseX, mouseY, amount);
   }
 
   @Override
@@ -178,367 +204,579 @@ public final class MenuScreen implements UiScreen {
     if (event.action() == UiKeyEvent.Action.RELEASE) {
       return false;
     }
+    if (confirm.isOpen()) {
+      int answer = confirm.key(event);
+      if (answer != 0) {
+        dispatch(answer, 0);
+      }
+      return true;
+    }
+    if (editing != null && editKey(event)) {
+      return true;
+    }
     switch (event.key()) {
       case UiKeys.ESCAPE:
         ReactClient.host().close();
         return true;
-      case UiKeys.LEFT:
-        moveFocus(-1, 0);
-        return true;
-      case UiKeys.RIGHT:
-        moveFocus(1, 0);
-        return true;
-      case UiKeys.UP:
-        moveFocus(0, -1);
-        return true;
-      case UiKeys.DOWN:
-        moveFocus(0, 1);
+      case UiKeys.BACKSPACE:
+        back();
         return true;
       case UiKeys.TAB:
-        cycleFocus(event.shift() ? -1 : 1);
+        cycle(event.shift() ? -1 : 1);
+        return true;
+      case UiKeys.UP:
+        move(0, -1);
+        return true;
+      case UiKeys.DOWN:
+        move(0, 1);
+        return true;
+      case UiKeys.LEFT:
+        move(-1, 0);
+        return true;
+      case UiKeys.RIGHT:
+        move(1, 0);
         return true;
       case UiKeys.ENTER:
-      case UiKeys.SPACE:
-        if (focused >= 0) {
-          click(focused, event.shift() ? ScreenClickKind.SHIFT_LEFT : ScreenClickKind.LEFT);
+      case UiKeys.KP_ENTER:
+      case UiKeys.SPACE: {
+        int hit = hits.indexOf(focusCode, focusArg);
+        if (hit != Hits.NONE) {
+          activate(hit);
         }
         return true;
+      }
       default:
         return false;
     }
   }
 
   @Override
+  public boolean character(int codePoint, int modifiers) {
+    if (editing == null || confirm.isOpen()) {
+      return false;
+    }
+    editing.append(codePoint);
+    return true;
+  }
+
+  @Override
   public void closed() {
+    ReactClient.feed().subscribe(FEED_OWNER, Set.of());
+    frame.close();
     if (!silent) {
       silent = true;
       dismissed.run();
     }
   }
 
-  public int screenId() {
-    return model.screenId;
-  }
-
-  /** One line per tile: {@code slot name [clicks]}, for logs. */
+  /** One line per tile: {@code key role [ops]}, for logs. */
   public List<String> summary() {
     List<String> out = new ArrayList<>();
-    out.add("#" + model.screenId + " " + model.title.plain + " " + model.columns + "x" + model.rows);
+    out.add("#" + model.screenId + " " + model.view + " " + model.title);
     for (MenuModel.Tile tile : model.tiles) {
-      out.add(tile.slot() + " " + tile.icon() + " " + tile.name().plain + " " + tile.actions().keySet());
+      out.add(tile.key() + " " + tile.role() + " " + tile.label() + " " + tile.ops().keySet());
     }
     return out;
   }
 
-  /** Clicks tile {@code slot} as the mouse would; nothing happens when the tile has no action for {@code kind}. */
-  public void click(int slot, ScreenClickKind kind) {
-    MenuModel.Tile tile = model.at(slot);
-    if (tile == null || !tile.actions().containsKey(kind)) {
-      return;
+  /**
+   * Presses the on-screen control that runs {@code op} on the tile {@code key}, the way the mouse would, and returns
+   * false when no such control is on screen. For a typed value, {@code text} is entered first and submitted.
+   */
+  public boolean press(String key, String op, String text) {
+    MenuModel.Tile tile = model.key(key);
+    if (tile == null) {
+      return false;
     }
-    pressedSlot = slot;
-    pressedAtMs = Motion.now();
-    clicks.accept(model, new ScreenClick(slot, kind));
+    if (text != null) {
+      Draft draft = view.draft(tile);
+      if (draft == null) {
+        return false;
+      }
+      draft.set(text);
+      return submit(draft);
+    }
+    int hit = hits.indexOf(opCode(op), tile.index());
+    for (int index = 0; hit == Hits.NONE && index < asks.size(); index++) {
+      if (asks.get(index).tile() == tile && asks.get(index).op().equals(op)) {
+        hit = hits.indexOf(CODE_ASK, index);
+      }
+    }
+    if (hit == Hits.NONE) {
+      return false;
+    }
+    mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, hits.centerX(hit), hits.centerY(hit), UiKeys.MOUSE_LEFT, 0));
+    return true;
   }
 
-  private void layout(UiDraw draw) {
+  /** Presses the view control registered with {@code code} and {@code arg}; false when it is not on screen. */
+  public boolean pressView(int code, int arg) {
+    int hit = hits.indexOf(CODE_VIEW + code, arg);
+    if (hit == Hits.NONE) {
+      return false;
+    }
+    activate(hit);
+    return true;
+  }
+
+  /** Answers an open confirmation; false when none is open. */
+  public boolean answer(boolean ok) {
+    if (!confirm.isOpen()) {
+      return false;
+    }
+    dispatch(ok ? ConfirmBox.OK : ConfirmBox.CANCEL, 0);
+    return true;
+  }
+
+  // Drawing helpers for views.
+
+  /** A button that runs {@code op} on {@code tile}; inert when the tile has no such action. */
+  void opButton(UiDraw draw, int x, int y, int w, int h, String label, Glyph glyph, MenuModel.Tile tile, String op,
+                boolean primary) {
+    boolean enabled = tile != null && tile.has(op);
+    UiState state = !enabled ? UiState.DISABLED : Paint.hover(context, x, y, w, h) ? UiState.HOVER : UiState.IDLE;
+    context.skin().button(draw, x, y, w, h, context.theme(), label, glyph, state, state == UiState.HOVER ? 1.0F : 0.0F,
+        primary);
+    if (enabled) {
+      hits.add(x, y, w, h, opCode(op), tile.index());
+    }
+  }
+
+  /** A button that hands {@code code} and {@code arg} to the view. */
+  void viewButton(UiDraw draw, int x, int y, int w, int h, String label, Glyph glyph, int code, int arg, boolean selected,
+                  boolean primary) {
+    UiState state = selected ? UiState.SELECTED : Paint.hover(context, x, y, w, h) ? UiState.HOVER : UiState.IDLE;
+    context.skin().button(draw, x, y, w, h, context.theme(), label, glyph, state, state == UiState.HOVER ? 1.0F : 0.0F,
+        primary);
+    hits.add(x, y, w, h, CODE_VIEW + code, arg);
+  }
+
+  /** A clickable area that runs {@code op} on {@code tile}, drawn by the caller. */
+  void opArea(int x, int y, int w, int h, MenuModel.Tile tile, String op) {
+    if (tile != null && tile.has(op)) {
+      hits.add(x, y, w, h, opCode(op), tile.index());
+    }
+  }
+
+  /** A clickable area, drawn by the caller, that confirms {@code ask} before running it. */
+  void askArea(int x, int y, int w, int h, Ask ask) {
+    if (ask != null && ask.tile() != null && ask.tile().has(ask.op())) {
+      asks.add(ask);
+      hits.add(x, y, w, h, CODE_ASK, asks.size() - 1);
+    }
+  }
+
+  /** The key of the {@code n}th tile with {@code role}, or null. */
+  public String keyOf(String role, int n) {
+    List<MenuModel.Tile> tiles = model.role(role);
+    return n >= 0 && n < tiles.size() ? tiles.get(n).key() : null;
+  }
+
+  /** A clickable area handing {@code code} and {@code arg} to the view, drawn by the caller. */
+  void viewArea(int x, int y, int w, int h, int code, int arg) {
+    hits.add(x, y, w, h, CODE_VIEW + code, arg);
+  }
+
+  /** An on/off switch that runs {@code op} on {@code tile}. */
+  void toggle(UiDraw draw, int x, int y, boolean on, MenuModel.Tile tile, String op) {
+    boolean enabled = tile != null && tile.has(op);
+    Paint.toggle(draw, context, hits, x, y, on, enabled, opCode(op), tile == null ? 0 : tile.index());
+  }
+
+  /** A single-line input editing {@code draft}; Enter submits it, Escape reverts it. */
+  void input(UiDraw draw, int x, int y, int w, int h, Draft draft, String placeholder) {
+    Theme theme = context.theme();
+    boolean active = editing == draft;
+    boolean valid = draft.valid() || draft.text().isEmpty();
+    draw.fill(x, y, x + w, y + h, active ? Tokens.alpha(theme.lineRgb(), 0.14F) : theme.faint());
+    int edge = !valid ? Tokens.BAD : active ? theme.line() : Paint.hover(context, x, y, w, h) ? theme.sub() : theme.dim();
+    draw.hairlineH(x, x + w, y + h - 1, edge);
+    if (!valid) {
+      Chrome.outline(draw, x, y, w, h, Tokens.BAD);
+    }
+    int textY = Chrome.middle(draw, y, h, UiFont.BODY);
+    String text = draft.text();
+    if (text.isEmpty() && !active) {
+      draw.text(placeholder, x + 4, textY, Chrome.fade(theme.sub(), 0.7F), UiFont.BODY);
+    } else {
+      String shown = tail(draw, text, w - 10);
+      draw.text(shown, x + 4, textY, draft.dirty() ? theme.line() : theme.text(), UiFont.BODY);
+      if (active && (Motion.reduced() || context.nowMs() / 500L % 2L == 0L)) {
+        int caret = x + 4 + draw.textWidth(shown, UiFont.BODY) + 1;
+        draw.hairlineV(caret, textY, textY + draw.lineHeight(UiFont.BODY), theme.line());
+      }
+    }
+    int index = fields.size();
+    fields.add(draft);
+    hits.add(x, y, w, h, CODE_FIELD, index);
+  }
+
+  /** The live value of a sampler when the stream has it, else {@code fallback}. */
+  String value(String samplerId, String fallback) {
+    HudFeed.Sample sample = ReactClient.feed().value(samplerId);
+    if (!sample.available) {
+      return fallback == null || fallback.isEmpty() ? Tokens.MISSING : fallback;
+    }
+    Live entry = live.computeIfAbsent(samplerId, (String id) -> new Live());
+    if (entry.display != sample.display || entry.suffix != sample.suffix) {
+      entry.display = sample.display;
+      entry.suffix = sample.suffix;
+      entry.text = sample.suffix.isEmpty() ? sample.display : sample.display + " " + sample.suffix;
+    }
+    return entry.text;
+  }
+
+  /** Streams the view's current sampler set, after it changed which values it shows. */
+  void resubscribe() {
+    ReactClient.feed().subscribe(FEED_OWNER, view.samplers());
+  }
+
+  private void ask(Ask ask) {
+    confirmTile = ask.tile();
+    confirmOp = ask.op();
+    confirm.open(ask.title(), "", ask.action(), CODE_OP, 0);
+  }
+
+  /** Starts typing into {@code draft}. */
+  void edit(Draft draft) {
+    editing = draft;
+  }
+
+  // Internals.
+
+  private void layout() {
     layoutDirty = false;
-    int columns = model.columns;
-    int rows = model.rows;
-    int available = Math.max(120, width - 2 * MARGIN);
-    cell = CELL;
-    int gridW = columns * cell;
-    int sideBySide = gridW + Tokens.GUTTER + INSPECTOR_MIN + 2 * Tokens.PAD;
-    if (sideBySide > available) {
-      cell = Math.max(ICON + 2, (available - 2 * Tokens.PAD - Tokens.GUTTER - INSPECTOR_MIN) / columns);
-      gridW = columns * cell;
-    }
-    int gridH = rows * cell;
-    boolean stacked = gridW + Tokens.GUTTER + INSPECTOR_MIN + 2 * Tokens.PAD > available;
-    if (stacked) {
-      cell = Math.max(ICON + 2, Math.min(CELL, (available - 2 * Tokens.PAD) / columns));
-      gridW = columns * cell;
-      gridH = rows * cell;
-      inspectorW = Math.max(INSPECTOR_MIN, Math.min(available - 2 * Tokens.PAD, INSPECTOR_MAX + gridW / 2));
-    } else {
-      inspectorW = Math.min(INSPECTOR_MAX, available - 2 * Tokens.PAD - Tokens.GUTTER - gridW);
-    }
-    int bodyH = stacked ? gridH + Tokens.GUTTER + inspectorMinH() : Math.max(gridH, inspectorMinH());
-    frameW = stacked ? Math.max(gridW, inspectorW) + 2 * Tokens.PAD : gridW + Tokens.GUTTER + inspectorW + 2 * Tokens.PAD;
-    frameH = Math.min(height - 2 * MARGIN, Tokens.HEADER + bodyH + Tokens.PAD + Tokens.GRID);
-    frameX = (width - frameW) / 2;
-    frameY = Math.max(MARGIN / 2, (height - frameH) / 2);
-    gridX = frameX + Tokens.PAD;
-    gridY = frameY + Tokens.HEADER + Tokens.GRID;
-    if (stacked) {
-      inspectorX = frameX + Tokens.PAD;
-      inspectorY = gridY + gridH + Tokens.GUTTER;
-    } else {
-      inspectorX = gridX + gridW + Tokens.GUTTER;
-      inspectorY = gridY;
-    }
-    inspectorH = frameY + frameH - Tokens.PAD - inspectorY;
-    laidOutFor = -1;
+    int frameW = Math.max(160, Math.min(Tokens.CONSOLE_MAX_W, width - 2 * MARGIN));
+    int usable = height - MARGIN - Math.max(MARGIN, HOTBAR_RESERVE);
+    int frameH = Math.max(100, Math.min(Tokens.CONSOLE_MAX_H, usable));
+    int frameX = (width - frameW) / 2;
+    int frameY = MARGIN + Math.max(0, (usable - frameH) / 2);
+    frame.bounds(frameX, frameY, frameW, frameH);
+    contentX = frame.contentX();
+    contentY = frame.contentY() + Tokens.GRID;
+    contentW = frame.contentW();
+    contentH = Math.max(0, frame.contentH() - Tokens.GRID);
   }
 
-  private static int inspectorMinH() {
-    return HERO_ICON + 6 * Tokens.ROW;
-  }
-
-  private void renderGrid(UiDraw draw, Skin skin, Theme theme, long nowMs) {
-    int iconSize = Math.min(ICON, cell - 2 * GAP);
-    for (MenuModel.Tile tile : model.tiles) {
-      int column = tile.slot() % model.columns;
-      int row = tile.slot() / model.columns;
-      int x = gridX + column * cell;
-      int y = gridY + row * cell;
-      int size = cell - GAP;
-      skin.tile(draw, x, y, size, size, theme, 0);
-      boolean pressed = tile.slot() == pressedSlot && nowMs - pressedAtMs < PRESS_MS;
-      if (pressed) {
-        draw.fill(x, y, x + size, y + size, theme.dim());
+  private void renderCrumbs(UiDraw draw) {
+    Theme theme = context.theme();
+    int titleW = draw.textWidth(Lang.get("react.client.console.title"), UiFont.TITLE, true);
+    int x = frame.x() + Tokens.PAD + titleW + Tokens.GUTTER;
+    int right = frame.x() + frame.w() - Tokens.PAD - 24 - Tokens.PAD;
+    int y = frame.y();
+    int h = Tokens.HEADER;
+    MenuModel.Tile back = model.first("back");
+    if (back != null && !back.ops().isEmpty()) {
+      int size = 12;
+      int by = y + (h - size) / 2;
+      boolean hover = Paint.hover(context, x, by, size, size);
+      if (hover) {
+        draw.fill(x, by, x + size, by + size, theme.faint());
       }
-      int iconX = x + (size - iconSize) / 2;
-      int iconY = y + (size - iconSize) / 2;
-      if (tile.dye() != 0) {
-        int inset = Math.max(2, size / 5);
-        draw.fill(x + inset, y + inset, x + size - inset, y + size - inset, tile.dye());
-        Chrome.outline(draw, x + inset, y + inset, size - 2 * inset, size - 2 * inset, theme.sub());
-      } else if (!tile.icon().isEmpty()) {
-        draw.item(tile.icon(), iconX, iconY, iconSize);
-      }
-      if (tile.enchanted()) {
-        Chrome.lineH(draw, x + 2, x + size - 2, y + size - 2, Chrome.emphasis(draw), theme.line());
-      }
-      if (tile.slot() == hovered) {
-        Chrome.outline(draw, x, y, size, size, theme.text());
-      } else if (tile.slot() == focused) {
-        Chrome.focusRing(draw, x, y, size, size, theme);
-      }
+      draw.glyph(Glyph.BACK, x + 2, by + 2, 8, hover ? theme.line() : theme.sub());
+      String op = back.ops().keySet().iterator().next();
+      hits.add(x, by, size, size, opCode(op), back.index());
+      x += size + Tokens.GRID;
     }
-  }
-
-  private void inspect(UiDraw draw, int slot) {
-    laidOutFor = slot;
-    lines.clear();
-    buttons.clear();
-    MenuModel.Tile tile = model.at(slot);
-    if (tile == null) {
-      return;
-    }
-    int textX = inspectorX + HERO_ICON + Tokens.PAD;
-    wrap(draw, tile.name(), textX, inspectorX + inspectorW - textX, UiFont.BODY, true, 3);
-    int top = Math.max(lines.isEmpty() ? 0 : lines.get(lines.size() - 1).y + Tokens.ROW, HERO_ICON + Tokens.GRID);
-    int loreStart = lines.size();
-    for (LegacyText line : tile.lore()) {
-      if (line.isBlank()) {
-        if (lines.size() > loreStart) {
-          top += Tokens.GRID;
+    int textY = Chrome.middle(draw, y, h, UiFont.BODY);
+    String separator = " » ";
+    int separatorW = draw.textWidth(separator, UiFont.BODY);
+    for (int index = 0; index < crumbs.size(); index++) {
+      Crumb crumb = crumbs.get(index);
+      boolean last = index == crumbs.size() - 1;
+      int room = Math.max(0, right - x);
+      String label = crumbFit.fit(draw, crumb.label, last ? room : Math.min(room, 120), UiFont.BODY, last, context.style());
+      int labelW = draw.textWidth(label, UiFont.BODY, last);
+      boolean clickable = crumb.tile != null && crumb.tile.has(crumb.op);
+      boolean hover = clickable && Paint.hover(context, x, y + 3, labelW, h - 6);
+      int color = last ? theme.text() : hover ? theme.line() : theme.sub();
+      draw.text(label, x, textY, color, UiFont.BODY, last);
+      if (clickable) {
+        hits.add(x, y + 3, labelW, h - 6, opCode(crumb.op), crumb.tile.index());
+        if (hover) {
+          draw.hairlineH(x, x + labelW, textY + draw.lineHeight(UiFont.BODY), theme.line());
         }
-        continue;
       }
-      int before = lines.size();
-      wrapAt(draw, line, inspectorX, inspectorW, UiFont.CAPTION, top, false);
-      top += (lines.size() - before) * (draw.lineHeight(UiFont.CAPTION) + 2);
-    }
-    int buttonY = inspectorY + inspectorH - Tokens.ROW;
-    int cursor = inspectorX;
-    for (Map.Entry<ScreenClickKind, String> action : tile.actions().entrySet()) {
-      String label = clickLabels.get(action.getKey());
-      int w = Tokens.ROW + Tokens.GRID + draw.textWidth(label, UiFont.CAPTION, true) + Tokens.PAD;
-      if (cursor + w > inspectorX + inspectorW && cursor > inspectorX) {
-        cursor = inspectorX;
-        buttonY -= Tokens.ROW + GAP;
+      x += labelW;
+      if (!last) {
+        draw.text(separator, x, textY, theme.dim(), UiFont.BODY);
+        x += separatorW;
       }
-      buttons.add(new ActionButton(slot, action.getKey(), label, glyph(action.getValue()), cursor, buttonY, w));
-      cursor += w + GAP;
-    }
-    int lowest = buttons.isEmpty() ? inspectorY + inspectorH : buttonY - Tokens.GRID;
-    lines.removeIf((Line line) -> inspectorY + line.y + draw.lineHeight(line.font) > lowest);
-  }
-
-  private void wrap(UiDraw draw, LegacyText text, int x, int w, UiFont font, boolean strong, int maxLines) {
-    int before = lines.size();
-    wrapAt(draw, text, x, w, font, 0, strong);
-    while (lines.size() - before > maxLines) {
-      lines.remove(lines.size() - 1);
-    }
-    if (strong) {
-      for (int index = before; index < lines.size(); index++) {
-        Line line = lines.get(index);
-        lines.set(index, new Line(line.runs, line.y, font, true));
-      }
-    }
-  }
-
-  /** Splits {@code text} into lines of at most {@code w} at word ends, starting {@code top} below the inspector top. */
-  private void wrapAt(UiDraw draw, LegacyText text, int x, int w, UiFont font, int top, boolean strongAll) {
-    int lineHeight = draw.lineHeight(font) + 2;
-    List<Placed> current = new ArrayList<>();
-    StringBuilder lineText = new StringBuilder();
-    int y = top;
-    for (LegacyText.Run run : text.runs) {
-      boolean strong = strongAll || run.strong();
-      for (String word : run.text().split("(?<= )")) {
-        String candidate = lineText + word;
-        if (draw.textWidth(candidate.stripTrailing(), font, strong) > w && lineText.length() > 0) {
-          lines.add(new Line(current, y, font, false));
-          current = new ArrayList<>();
-          lineText.setLength(0);
-          y += lineHeight;
-          word = word.stripLeading();
-        }
-        if (draw.textWidth(word.stripTrailing(), font, strong) > w) {
-          word = ellipsize(draw, word.stripTrailing(), font, strong, w);
-        }
-        Placed last = current.isEmpty() ? null : current.get(current.size() - 1);
-        if (last != null && last.role == run.role() && last.strong == strong) {
-          current.set(current.size() - 1, new Placed(last.text + word, last.x, last.role, strong));
-        } else {
-          current.add(new Placed(word, x + draw.textWidth(lineText.toString(), font, strong), run.role(), strong));
-        }
-        lineText.append(word);
-      }
-    }
-    if (!current.isEmpty()) {
-      lines.add(new Line(current, y, font, false));
-    }
-  }
-
-  private void renderInspector(UiDraw draw, Skin skin, Theme theme, int mouseX, int mouseY) {
-    MenuModel.Tile tile = model.at(laidOutFor);
-    if (tile == null) {
-      return;
-    }
-    skin.tile(draw, inspectorX, inspectorY, HERO_ICON, HERO_ICON, theme, 0);
-    if (tile.dye() != 0) {
-      draw.fill(inspectorX + 4, inspectorY + 4, inspectorX + HERO_ICON - 4, inspectorY + HERO_ICON - 4, tile.dye());
-    } else if (!tile.icon().isEmpty()) {
-      draw.item(tile.icon(), inspectorX + (HERO_ICON - 24) / 2, inspectorY + (HERO_ICON - 24) / 2, 24);
-    }
-    for (Line line : lines) {
-      for (Placed placed : line.runs) {
-        draw.text(placed.text, placed.x, inspectorY + line.y, placed.role.argb(theme), line.font, line.strong || placed.strong);
-      }
-    }
-    for (ActionButton button : buttons) {
-      UiState state = button.contains(mouseX, mouseY) ? UiState.HOVER : UiState.IDLE;
-      skin.button(draw, button.x, button.y, button.w, Tokens.ROW, theme, button.label, button.glyph, state);
-    }
-  }
-
-  private int slotAt(double px, double py) {
-    if (px < gridX || py < gridY) {
-      return -1;
-    }
-    int column = (int) ((px - gridX) / cell);
-    int row = (int) ((py - gridY) / cell);
-    if (column >= model.columns || row >= model.rows) {
-      return -1;
-    }
-    return row * model.columns + column;
-  }
-
-  private void moveFocus(int dx, int dy) {
-    int start = focused < 0 ? firstClickable(model) : focused;
-    if (start < 0) {
-      return;
-    }
-    int column = start % model.columns;
-    int row = start / model.columns;
-    for (int step = 1; step <= Math.max(model.columns, model.rows); step++) {
-      int nextColumn = column + dx * step;
-      int nextRow = row + dy * step;
-      if (nextColumn < 0 || nextRow < 0 || nextColumn >= model.columns || nextRow >= model.rows) {
-        return;
-      }
-      int slot = nextRow * model.columns + nextColumn;
-      if (model.at(slot) != null) {
-        focused = slot;
-        return;
-      }
-    }
-  }
-
-  private void cycleFocus(int step) {
-    List<MenuModel.Tile> tiles = model.tiles;
-    if (tiles.isEmpty()) {
-      return;
-    }
-    int index = 0;
-    for (int candidate = 0; candidate < tiles.size(); candidate++) {
-      if (tiles.get(candidate).slot() == focused) {
-        index = Math.floorMod(candidate + step, tiles.size());
+      if (x >= right) {
         break;
       }
     }
-    focused = tiles.get(index).slot();
   }
 
-  static int firstClickable(MenuModel model) {
-    for (MenuModel.Tile tile : model.tiles) {
-      if (tile.clickable()) {
-        return tile.slot();
+  private void buildCrumbs() {
+    crumbs.clear();
+    String view = model.view;
+    if (view.startsWith("monitor.")) {
+      String monitor = Lang.get("react.client.menu.monitor");
+      String group = model.text("group");
+      MenuModel.Tile back = model.first("back");
+      switch (view) {
+        case "monitor.group":
+          crumbs.add(new Crumb(monitor, back, "back-groups"));
+          crumbs.add(new Crumb(group, null, null));
+          break;
+        case "monitor.picker":
+          crumbs.add(new Crumb(monitor, null, null));
+          crumbs.add(new Crumb(group, back, "back-group"));
+          crumbs.add(new Crumb(Lang.get("react.client.menu.picker"), null, null));
+          break;
+        case "monitor.color":
+          crumbs.add(new Crumb(monitor, null, null));
+          crumbs.add(new Crumb(group, back, "back-group"));
+          crumbs.add(new Crumb(Lang.get("react.client.menu.color"), null, null));
+          break;
+        default:
+          crumbs.add(new Crumb(monitor, null, null));
+          break;
+      }
+      return;
+    }
+    for (MenuModel.Tile tile : model.role("crumb")) {
+      crumbs.add(new Crumb(tile.label(), tile, "open"));
+    }
+    String label = model.text("label");
+    crumbs.add(new Crumb(label.isEmpty() ? model.title : label, null, null));
+  }
+
+  private void activate(int hit) {
+    int code = hits.code(hit);
+    int arg = hits.arg(hit);
+    focusCode = code;
+    focusArg = arg;
+    dispatch(code, arg);
+  }
+
+  private void dispatch(int code, int arg) {
+    if (code == ConfirmBox.OK) {
+      confirm.close();
+      if (confirmTile != null) {
+        perform(confirmTile, confirmOp);
+      }
+      confirmTile = null;
+      return;
+    }
+    if (code == ConfirmBox.CANCEL) {
+      confirm.close();
+      confirmTile = null;
+      return;
+    }
+    if (code == Hits.NONE) {
+      return;
+    }
+    if (code != CODE_FIELD) {
+      blur();
+    }
+    if (code == CODE_ASK) {
+      if (arg >= 0 && arg < asks.size()) {
+        ask(asks.get(arg));
+      }
+    } else if (code == CODE_FIELD) {
+      if (arg >= 0 && arg < fields.size()) {
+        editing = fields.get(arg);
+      }
+    } else if (code >= CODE_VIEW) {
+      view.act(this, code - CODE_VIEW, arg);
+    } else if (code >= CODE_OP && code - CODE_OP < opNames.size() && arg >= 0 && arg < model.tiles.size()) {
+      perform(model.tiles.get(arg), opNames.get(code - CODE_OP));
+    }
+  }
+
+  /** Sends the click behind {@code op} on {@code tile}. */
+  void perform(MenuModel.Tile tile, String op) {
+    if (tile == null || op == null) {
+      return;
+    }
+    ScreenClickKind kind = tile.ops().get(op);
+    if (kind != null) {
+      sender.click(model, tile.slot(), kind);
+    }
+  }
+
+  /** Sends {@code text} as the value of {@code tile}. */
+  void send(MenuModel.Tile tile, String text) {
+    if (tile != null) {
+      sender.input(model, tile.slot(), text);
+    }
+  }
+
+  private void back() {
+    MenuModel.Tile back = model.first("back");
+    if (back != null && !back.ops().isEmpty()) {
+      perform(back, back.ops().keySet().iterator().next());
+    }
+  }
+
+  private void blur() {
+    editing = null;
+  }
+
+  private boolean submit(Draft draft) {
+    if (!draft.valid()) {
+      return false;
+    }
+    editing = null;
+    view.submit(this, draft);
+    return true;
+  }
+
+  private boolean editKey(UiKeyEvent event) {
+    Draft draft = editing;
+    switch (event.key()) {
+      case UiKeys.ENTER:
+      case UiKeys.KP_ENTER:
+        submit(draft);
+        return true;
+      case UiKeys.ESCAPE:
+        draft.revert();
+        editing = null;
+        return true;
+      case UiKeys.BACKSPACE:
+        draft.backspace();
+        return true;
+      case UiKeys.UP:
+      case UiKeys.DOWN:
+        if (draft.kind() == Draft.Kind.INTEGER || draft.kind() == Draft.Kind.DECIMAL) {
+          draft.set(draft.stepped(event.key() == UiKeys.UP ? 1 : -1));
+          return true;
+        }
+        return false;
+      case UiKeys.TAB:
+        editing = null;
+        return false;
+      case UiKeys.V:
+        if (event.control()) {
+          String pasted = ReactClient.host().clipboard();
+          if (pasted != null) {
+            pasted.codePoints().forEach(draft::append);
+          }
+          return true;
+        }
+        return true;
+      default:
+        return true;
+    }
+  }
+
+  private void cycle(int step) {
+    int count = hits.size();
+    if (count == 0) {
+      return;
+    }
+    int current = hits.indexOf(focusCode, focusArg);
+    int next = current == Hits.NONE ? (step > 0 ? 0 : count - 1) : Math.floorMod(current + step, count);
+    focus(next);
+  }
+
+  private void move(int dx, int dy) {
+    int current = hits.indexOf(focusCode, focusArg);
+    if (current == Hits.NONE) {
+      for (int index = 0; index < hits.size(); index++) {
+        if (hits.centerY(index) >= contentY) {
+          focus(index);
+          return;
+        }
+      }
+      return;
+    }
+    int best = best(current, dx, dy);
+    if (best != Hits.NONE) {
+      focus(best);
+    } else if (dy != 0 && view.nudge(dy)) {
+      pendingNav = dy;
+    }
+  }
+
+  /** The nearest control in a direction: first within a cone around it, else anywhere on that side. */
+  private int best(int from, int dx, int dy) {
+    int inCone = best(from, dx, dy, true);
+    return inCone != Hits.NONE ? inCone : best(from, dx, dy, false);
+  }
+
+  private int best(int from, int dx, int dy, boolean cone) {
+    double cx = hits.centerX(from);
+    double cy = hits.centerY(from);
+    int best = Hits.NONE;
+    double bestScore = Double.MAX_VALUE;
+    for (int index = 0; index < hits.size(); index++) {
+      if (index == from || hits.code(index) < 0) {
+        continue;
+      }
+      double ex = hits.centerX(index) - cx;
+      double ey = hits.centerY(index) - cy;
+      double along = dx != 0 ? ex * dx : ey * dy;
+      double across = dx != 0 ? Math.abs(ey) : Math.abs(ex);
+      if (along <= 2.0 || (cone && across > (dx != 0 ? along * 0.5 : along * 2.0))) {
+        continue;
+      }
+      double score = along + across * 3.0;
+      if (score < bestScore) {
+        bestScore = score;
+        best = index;
       }
     }
-    return model.tiles.isEmpty() ? -1 : model.tiles.get(0).slot();
+    return best;
   }
 
-  static Glyph glyph(String action) {
-    switch (action) {
-      case "open":
-        return Glyph.EXPAND;
-      case "apply":
-        return Glyph.CHECK;
-      case "preset":
-        return Glyph.CONFIG;
-      case "input":
-        return Glyph.TWEAK;
-      case "language":
-        return Glyph.WORLD;
-      case "none":
-        return Glyph.LOCK;
-      default:
-        return Glyph.ACTION;
+  private void resolveNav() {
+    if (pendingNav == 0) {
+      return;
+    }
+    int direction = pendingNav;
+    pendingNav = 0;
+    int current = hits.indexOf(focusCode, focusArg);
+    if (current != Hits.NONE) {
+      int best = best(current, 0, direction);
+      if (best != Hits.NONE) {
+        focus(best);
+      }
     }
   }
 
-  private static String ellipsize(UiDraw draw, String text, UiFont font, boolean strong, int width) {
-    String ellipsis = "…";
-    int end = text.length();
-    while (end > 1 && draw.textWidth(text.substring(0, end) + ellipsis, font, strong) > width) {
-      end--;
-    }
-    return text.substring(0, end) + ellipsis;
+  private void focus(int hit) {
+    focusCode = hits.code(hit);
+    focusArg = hits.arg(hit);
+    focusVisible = true;
+    view.reveal(hits.centerY(hit));
   }
 
-  private record Placed(String text, int x, LegacyText.Role role, boolean strong) {
+  private int[] rect(int hit) {
+    int cx = (int) Math.round(hits.centerX(hit));
+    int cy = (int) Math.round(hits.centerY(hit));
+    int[] out = hits.bounds(hit);
+    return out == null ? new int[]{cx, cy, cx, cy} : out;
   }
 
-  private record Line(List<Placed> runs, int y, UiFont font, boolean strong) {
+  int opCode(String op) {
+    int index = opNames.indexOf(op);
+    if (index < 0) {
+      opNames.add(op);
+      index = opNames.size() - 1;
+    }
+    return CODE_OP + index;
   }
 
-  private static final class ActionButton {
-    private final int slot;
-    private final ScreenClickKind kind;
-    private final String label;
-    private final Glyph glyph;
-    private final int x;
-    private final int y;
-    private final int w;
-
-    private ActionButton(int slot, ScreenClickKind kind, String label, Glyph glyph, int x, int y, int w) {
-      this.slot = slot;
-      this.kind = kind;
-      this.label = label;
-      this.glyph = glyph;
-      this.x = x;
-      this.y = y;
-      this.w = w;
+  private String tail(UiDraw draw, String text, int maxWidth) {
+    if (draw.textWidth(text, UiFont.BODY) <= maxWidth) {
+      return text;
     }
-
-    private boolean contains(double px, double py) {
-      return px >= x && px < x + w && py >= y && py < y + Tokens.ROW;
+    int start = 0;
+    while (start < text.length() && draw.textWidth(text.substring(start), UiFont.BODY) > maxWidth) {
+      start++;
     }
+    return text.substring(start);
+  }
+
+  private record Crumb(String label, MenuModel.Tile tile, String op) {
+  }
+
+  private static final class Live {
+    private String display;
+    private String suffix;
+    private String text;
   }
 }

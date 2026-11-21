@@ -12,10 +12,10 @@ import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.UiState;
 
 /** Drawing shared by the operate tabs, all through the active skin and theme. */
-final class Paint {
-  static final int BUTTON_H = 14;
-  static final int SWITCH_W = 18;
-  static final int SWITCH_H = 9;
+public final class Paint {
+  public static final int BUTTON_H = 14;
+  public static final int SWITCH_W = 18;
+  public static final int SWITCH_H = 9;
   private static final long LOADING_SWEEP_MS = 900L;
   private static int lastStatus = Integer.MIN_VALUE;
   private static String lastStatusText;
@@ -23,12 +23,12 @@ final class Paint {
   private Paint() {
   }
 
-  static boolean hover(RenderContext context, int x, int y, int w, int h) {
+  public static boolean hover(RenderContext context, int x, int y, int w, int h) {
     return context.mouseX() >= x && context.mouseY() >= y && context.mouseX() < x + w && context.mouseY() < y + h;
   }
 
   /** A skinned button; registers its hit only when enabled. */
-  static void button(UiDraw draw, RenderContext context, Hits hits, int x, int y, int w, int h, String label,
+  public static void button(UiDraw draw, RenderContext context, Hits hits, int x, int y, int w, int h, String label,
                      Glyph glyph, boolean enabled, boolean selected, int code, int arg) {
     UiState state;
     if (!enabled) {
@@ -47,12 +47,12 @@ final class Paint {
   }
 
   /** Width a button needs for {@code label} and an optional glyph. */
-  static int buttonWidth(UiDraw draw, String label, Glyph glyph) {
+  public static int buttonWidth(UiDraw draw, String label, Glyph glyph) {
     int text = label.isEmpty() ? 0 : draw.textWidth(label, UiFont.CAPTION, true);
     return text + (glyph == null ? 0 : 9 + (label.isEmpty() ? 0 : 3)) + 10;
   }
 
-  static void tab(UiDraw draw, RenderContext context, Hits hits, int x, int y, int w, int h, String label, Glyph glyph,
+  public static void tab(UiDraw draw, RenderContext context, Hits hits, int x, int y, int w, int h, String label, Glyph glyph,
                   boolean selected, int code, int arg) {
     UiState state = selected ? UiState.SELECTED : hover(context, x, y, w, h) ? UiState.HOVER : UiState.IDLE;
     context.skin().tab(draw, x, y, w, h, context.theme(), label, glyph, state);
@@ -60,7 +60,7 @@ final class Paint {
   }
 
   /** An on/off switch; dimmed and inert when not {@code enabled}. */
-  static void toggle(UiDraw draw, RenderContext context, Hits hits, int x, int y, boolean on, boolean enabled, int code,
+  public static void toggle(UiDraw draw, RenderContext context, Hits hits, int x, int y, boolean on, boolean enabled, int code,
                      int arg) {
     Theme theme = context.theme();
     int edge = enabled ? theme.line() : theme.dim();
@@ -74,7 +74,7 @@ final class Paint {
     }
   }
 
-  static void outline(UiDraw draw, int x, int y, int w, int h, int argb) {
+  public static void outline(UiDraw draw, int x, int y, int w, int h, int argb) {
     draw.hairlineH(x, x + w, y, argb);
     draw.hairlineH(x, x + w, y + h - 1, argb);
     draw.hairlineV(x, y, y + h, argb);
@@ -82,7 +82,7 @@ final class Paint {
   }
 
   /** A horizontal share bar on a faint track. */
-  static void bar(UiDraw draw, Theme theme, int x, int y, int w, int h, float share, int argb) {
+  public static void bar(UiDraw draw, Theme theme, int x, int y, int w, int h, float share, int argb) {
     draw.fill(x, y, x + w, y + h, theme.faint());
     int filled = Math.round(w * Math.max(0.0F, Math.min(1.0F, share)));
     if (filled > 0) {
@@ -91,22 +91,22 @@ final class Paint {
   }
 
   /** A dotted leader between two columns. */
-  static void leader(UiDraw draw, Theme theme, int x0, int x1, int y) {
+  public static void leader(UiDraw draw, Theme theme, int x0, int x1, int y) {
     for (int x = x0; x < x1; x += 3) {
       draw.fill(x, y, x + 1, y + 1, theme.dim());
     }
   }
 
-  static int textY(UiDraw draw, int y, int h, UiFont font) {
+  public static int textY(UiDraw draw, int y, int h, UiFont font) {
     return y + (h - draw.lineHeight(font)) / 2;
   }
 
-  static void rightText(UiDraw draw, String text, int right, int y, int argb, UiFont font, boolean strong) {
+  public static void rightText(UiDraw draw, String text, int right, int y, int argb, UiFont font, boolean strong) {
     draw.text(text, right - draw.textWidth(text, font, strong), y, argb, font, strong);
   }
 
   /** A caption-sized column heading, upper case. */
-  static void caption(UiDraw draw, Theme theme, String text, int x, int y) {
+  public static void caption(UiDraw draw, Theme theme, String text, int x, int y) {
     draw.text(text, x, y, theme.sub(), UiFont.CAPTION, true);
   }
 
@@ -129,19 +129,19 @@ final class Paint {
     return false;
   }
 
-  static void loading(UiDraw draw, RenderContext context, int x, int y, int w) {
+  public static void loading(UiDraw draw, RenderContext context, int x, int y, int w) {
     float t = Motion.reduced() ? 1.0F : (context.nowMs() % LOADING_SWEEP_MS) / (float) LOADING_SWEEP_MS;
     int span = Math.max(8, w / 6);
     int start = x + Math.round((w - span) * t);
     draw.hairlineH(start, start + span, y, context.theme().line());
   }
 
-  static void error(UiDraw draw, RenderContext context, int status, int x, int y) {
+  public static void error(UiDraw draw, RenderContext context, int status, int x, int y) {
     draw.glyph(Glyph.BAD, x, y, 7, Tokens.BAD);
     draw.text(statusText(status), x + 10, y, Tokens.BAD, UiFont.CAPTION, true);
   }
 
-  static String statusText(int status) {
+  public static String statusText(int status) {
     if (status != lastStatus || lastStatusText == null) {
       if (status == 401 || status == 403) {
         lastStatusText = Lang.get("react.client.operate.denied");
@@ -156,7 +156,7 @@ final class Paint {
   }
 
   /** A single-line text input. */
-  static void input(UiDraw draw, RenderContext context, Hits hits, int x, int y, int w, int h, String text,
+  public static void input(UiDraw draw, RenderContext context, Hits hits, int x, int y, int w, int h, String text,
                     boolean focused, boolean valid, boolean enabled, Fitter fitter, int code, int arg) {
     Theme theme = context.theme();
     draw.fill(x, y, x + w, y + h, focused ? Tokens.alpha(theme.lineRgb(), 0.14F) : theme.faint());

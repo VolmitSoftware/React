@@ -353,7 +353,8 @@ public final class ClientUiService implements ClientInbound {
       session.cancelled.add(((ClientFrame.Cancel) frame).id());
     } else if (frame instanceof ClientFrame.HudMode) {
       replaceVanilla(session, ((ClientFrame.HudMode) frame).replaceVanilla());
-    } else if (frame instanceof ClientFrame.ScreenClick || frame instanceof ClientFrame.ScreenClosed) {
+    } else if (frame instanceof ClientFrame.ScreenClick || frame instanceof ClientFrame.ScreenInput
+        || frame instanceof ClientFrame.ScreenClosed) {
       if (session.has(ClientCapabilities.SCREENS)) {
         screens.received(playerId, frame);
       }

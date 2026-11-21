@@ -41,6 +41,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -63,6 +64,10 @@ public final class ReactSettingsMenu {
   public static final String ROOT_ADVANCED = "advanced";
   public static final String ROOT_CATEGORY = "cat";
   public static final String BACKGROUND = "black_stained_glass_pane";
+
+  static final String VIEW_ROOT = "settings.root";
+  static final String VIEW_INDEX = "settings.index";
+  static final String VIEW_FIELDS = "settings.fields";
 
   static final String[] PRESET_MANAGED_IDS = {
       "dynamic-view-distance",
@@ -90,6 +95,17 @@ public final class ReactSettingsMenu {
   private final SettingsSource source;
   private final SettingsScreenHost host;
   private final Object writeLock = new Object();
+  private final SettingsScreenHost.ClickHandler handler = new SettingsScreenHost.ClickHandler() {
+    @Override
+    public void onClick(UUID viewerId, SettingsTile tile, SettingsClick click, SettingsAction action) {
+      handleClick(viewerId, tile, click, action);
+    }
+
+    @Override
+    public void onInput(UUID viewerId, SettingsTile tile, String text) {
+      handleInput(viewerId, tile, text);
+    }
+  };
 
   public ReactSettingsMenu(SettingsSource source, SettingsScreenHost host) {
     this.source = Objects.requireNonNull(source, "source");
@@ -130,7 +146,7 @@ public final class ReactSettingsMenu {
 
     host.playPageTurn(viewerId);
     String safePath = normalizePath(sectionPath);
-    Optional<SettingsScreen> screen = screen(safePath, page);
+    Optional<SettingsScreen> screen = screen(safePath, page, host.rich(viewerId));
     if (screen.isEmpty()) {
       if (safePath.equals(ROOT_MAIN)) {
         send(viewerId, GuiMessages.CONFIG_MAIN_UNAVAILABLE);
@@ -139,13 +155,20 @@ public final class ReactSettingsMenu {
       }
       return;
     }
-    host.open(viewerId, screen.get(), this::handleClick);
+    host.open(viewerId, screen.get(), handler);
   }
 
   /**
    * The screen for a menu path, empty when the path names no config section.
    */
   public Optional<SettingsScreen> screen(String sectionPath, int page) {
+    return screen(sectionPath, page, false);
+  }
+
+  /**
+   * The screen for a menu path; a {@code rich} screen lists every entry on one page for a native client screen.
+   */
+  public Optional<SettingsScreen> screen(String sectionPath, int page, boolean rich) {
     String safePath = normalizePath(sectionPath);
     if (safePath.isBlank() || safePath.equals(ROOT_CATEGORY)) {
       return Optional.of(root());
@@ -155,35 +178,35 @@ public final class ReactSettingsMenu {
       if (target == null || target.sectionObject() == null) {
         return Optional.empty();
       }
-      return Optional.of(fieldScreen(ROOT_MAIN, buildEntries(ROOT_MAIN, target.sectionObject(), target.sourceTag()), page));
+      return Optional.of(fieldScreen(ROOT_MAIN, buildEntries(ROOT_MAIN, target.sectionObject(), target.sourceTag()), page, rich));
     }
     if (safePath.equals(ROOT_CORE)) {
-      return Optional.of(coreIndex(page));
+      return Optional.of(coreIndex(page, rich));
     }
     if (safePath.equals(ROOT_FEATURE)) {
-      return Optional.of(featureIndex(page));
+      return Optional.of(featureIndex(page, rich));
     }
     if (safePath.equals(ROOT_TWEAK)) {
-      return Optional.of(tweakIndex(page));
+      return Optional.of(tweakIndex(page, rich));
     }
     if (safePath.equals(ROOT_ACTION)) {
-      return Optional.of(actionIndex(page));
+      return Optional.of(actionIndex(page, rich));
     }
     if (safePath.equals(ROOT_SAMPLER)) {
-      return Optional.of(samplerIndex(page));
+      return Optional.of(samplerIndex(page, rich));
     }
     if (safePath.equals(ROOT_ADVANCED)) {
-      return Optional.of(advanced(page));
+      return Optional.of(advanced(page, rich));
     }
     if (safePath.startsWith(ROOT_CATEGORY + ".")) {
-      return Optional.of(categoryIndex(safePath.substring(ROOT_CATEGORY.length() + 1), page));
+      return Optional.of(categoryIndex(safePath.substring(ROOT_CATEGORY.length() + 1), page, rich));
     }
 
     SectionTarget target = resolveSectionTarget(safePath);
     if (target == null || target.sectionObject() == null) {
       return Optional.empty();
     }
-    return Optional.of(fieldScreen(safePath, buildEntries(safePath, target.sectionObject(), target.sourceTag()), page));
+    return Optional.of(fieldScreen(safePath, buildEntries(safePath, target.sectionObject(), target.sourceTag()), page, rich));
   }
 
   public void handleClick(UUID viewerId, SettingsTile tile, SettingsClick click, SettingsAction action) {
@@ -204,6 +227,41 @@ public final class ReactSettingsMenu {
     } else if (action instanceof SettingsAction.NullSection) {
       send(viewerId, GuiMessages.CONFIG_SECTION_NULL);
     }
+  }
+
+  /**
+   * A value typed into a field of a native screen: the field's own action names the path and type, so the text can set
+   * nothing else. A value that does not parse reopens the screen unchanged.
+   */
+  void handleInput(UUID viewerId, SettingsTile tile, String text) {
+    if (viewerId == null || tile == null || !canConfigure(viewerId)) {
+      return;
+    }
+    SettingsAction action = tile.actionFor(SettingsClick.LEFT);
+    String returnPath;
+    int returnPage;
+    String valuePath;
+    Class<?> type;
+    if (action instanceof SettingsAction.Input input) {
+      returnPath = input.returnPath();
+      returnPage = input.returnPage();
+      valuePath = input.valuePath();
+      type = input.type();
+    } else if (action instanceof SettingsAction.Apply apply && apply.value() instanceof Enum<?> constant) {
+      returnPath = apply.returnPath();
+      returnPage = apply.returnPage();
+      valuePath = apply.valuePath();
+      type = constant.getDeclaringClass();
+    } else {
+      return;
+    }
+    ParseResult parsed = parseInputValue(type, text);
+    if (!parsed.success()) {
+      send(viewerId, GuiMessages.INPUT_INVALID, MessageArgument.untrusted("reason", parsed.error()));
+      open(viewerId, returnPath, returnPage);
+      return;
+    }
+    confirmAndApply(viewerId, returnPath, returnPage, valuePath, parsed.value());
   }
 
   private void beginInput(UUID viewerId, SettingsAction.Input input) {
@@ -330,7 +388,7 @@ public final class ReactSettingsMenu {
         MessageArgument.untrusted("profile", presetName),
         MessageArgument.untrusted("count", updated)
     );
-    host.open(viewerId, root(), this::handleClick);
+    host.open(viewerId, root(), handler);
   }
 
   private int applyViewDistanceProfile(String preset) {
@@ -493,7 +551,9 @@ public final class ReactSettingsMenu {
               )
           ),
           enabled > 0,
-          Map.of(SettingsClick.LEFT, new SettingsAction.Open(ROOT_CATEGORY + "." + category.key(), 0))
+          Map.of(SettingsClick.LEFT, new SettingsAction.Open(ROOT_CATEGORY + "." + category.key(), 0)),
+          null,
+          Map.of("role", "category", "label", category.label(), "on", enabled, "total", total)
       ));
     }
 
@@ -516,7 +576,9 @@ public final class ReactSettingsMenu {
         C.WHITE + ReactLanguage.plain(GuiMessages.CONFIG_MAIN),
         List.of(C.GRAY + ReactLanguage.plain(GuiMessages.CONFIG_MAIN_DESCRIPTION)),
         false,
-        Map.of(SettingsClick.LEFT, new SettingsAction.Open(ROOT_MAIN, 0))
+        Map.of(SettingsClick.LEFT, new SettingsAction.Open(ROOT_MAIN, 0)),
+        null,
+        Map.of("role", "link", "label", ReactLanguage.plain(GuiMessages.CONFIG_MAIN))
     ));
     tiles.add(new SettingsTile(
         "cfg-root-advanced",
@@ -527,10 +589,13 @@ public final class ReactSettingsMenu {
         C.WHITE + ReactLanguage.plain(GuiMessages.CONFIG_ADVANCED),
         List.of(C.GRAY + ReactLanguage.plain(GuiMessages.CONFIG_ADVANCED_DESCRIPTION)),
         false,
-        Map.of(SettingsClick.LEFT, new SettingsAction.Open(ROOT_ADVANCED, 0))
+        Map.of(SettingsClick.LEFT, new SettingsAction.Open(ROOT_ADVANCED, 0)),
+        null,
+        Map.of("role", "link", "label", ReactLanguage.plain(GuiMessages.CONFIG_ADVANCED))
     ));
 
-    return new SettingsScreen(shortenTitle(ReactLanguage.plain(GuiMessages.CONFIG_TITLE)), 6, BACKGROUND, tiles);
+    return new SettingsScreen(shortenTitle(ReactLanguage.plain(GuiMessages.CONFIG_TITLE)), 6, BACKGROUND, tiles)
+        .withData(Map.of("view", VIEW_ROOT, "path", "", "label", ReactLanguage.plain(GuiMessages.CONFIG_TITLE)));
   }
 
   private static SettingsTile presetTile(String preset, int position, int row, String icon, MessageKey label, MessageKey description) {
@@ -546,7 +611,9 @@ public final class ReactSettingsMenu {
         ),
         List.of(C.GRAY + ReactLanguage.plain(description)),
         false,
-        Map.of(SettingsClick.LEFT, new SettingsAction.Preset(preset))
+        Map.of(SettingsClick.LEFT, new SettingsAction.Preset(preset)),
+        null,
+        Map.of("role", "preset", "preset", preset, "label", ReactLanguage.plain(label))
     );
   }
 
@@ -563,7 +630,7 @@ public final class ReactSettingsMenu {
     }
   }
 
-  private SettingsScreen advanced(int page) {
+  private SettingsScreen advanced(int page, boolean rich) {
     int coreCount = source.coreSections().size();
     FeatureController featureController = ReactComponents.features();
     int featureCount = featureController != null && featureController.getFeatures() != null
@@ -633,10 +700,10 @@ public final class ReactSettingsMenu {
         "",
         samplerCount > 0
     ));
-    return sectionIndex(ROOT_ADVANCED, page, ReactLanguage.plain(GuiMessages.CONFIG_ADVANCED_TITLE), entries);
+    return sectionIndex(ROOT_ADVANCED, page, ReactLanguage.plain(GuiMessages.CONFIG_ADVANCED_TITLE), entries, rich);
   }
 
-  private SettingsScreen categoryIndex(String categoryKey, int page) {
+  private SettingsScreen categoryIndex(String categoryKey, int page, boolean rich) {
     String label = categoryKey;
     for (ReactGuiTaxonomy.Category category : ReactGuiTaxonomy.topLevelCategories()) {
       if (category.key().equals(categoryKey)) {
@@ -675,7 +742,8 @@ public final class ReactSettingsMenu {
         ROOT_CATEGORY + "." + categoryKey,
         page,
         ReactLanguage.plain(GuiMessages.CONFIG_SECTION_TITLE, MessageArgument.untrusted("section", label)),
-        entries
+        entries,
+        rich
     );
   }
 
@@ -704,7 +772,7 @@ public final class ReactSettingsMenu {
     );
   }
 
-  private SettingsScreen coreIndex(int page) {
+  private SettingsScreen coreIndex(int page, boolean rich) {
     List<SectionIndexEntry> entries = new ArrayList<>();
     for (SettingsSource.CoreSection section : source.coreSections()) {
       entries.add(new SectionIndexEntry(
@@ -730,11 +798,12 @@ public final class ReactSettingsMenu {
             GuiMessages.CONFIG_SECTION_TITLE,
             MessageArgument.untrusted("section", ReactLanguage.plain(GuiMessages.CONFIG_CORE))
         ),
-        entries
+        entries,
+        rich
     );
   }
 
-  private SettingsScreen featureIndex(int page) {
+  private SettingsScreen featureIndex(int page, boolean rich) {
     List<SectionIndexEntry> entries = new ArrayList<>();
     FeatureController controller = ReactComponents.features();
     Registry<Feature> registry = controller == null ? null : controller.getFeatures();
@@ -756,11 +825,12 @@ public final class ReactSettingsMenu {
             GuiMessages.CONFIG_SECTION_TITLE,
             MessageArgument.untrusted("section", ReactLanguage.plain(GuiMessages.CONFIG_FEATURES))
         ),
-        entries
+        entries,
+        rich
     );
   }
 
-  private SettingsScreen tweakIndex(int page) {
+  private SettingsScreen tweakIndex(int page, boolean rich) {
     List<SectionIndexEntry> entries = new ArrayList<>();
     TweakController controller = ReactComponents.tweaks();
     Registry<Tweak> registry = controller == null ? null : controller.getTweaks();
@@ -782,11 +852,12 @@ public final class ReactSettingsMenu {
             GuiMessages.CONFIG_SECTION_TITLE,
             MessageArgument.untrusted("section", ReactLanguage.plain(GuiMessages.CONFIG_TWEAKS))
         ),
-        entries
+        entries,
+        rich
     );
   }
 
-  private SettingsScreen actionIndex(int page) {
+  private SettingsScreen actionIndex(int page, boolean rich) {
     List<SectionIndexEntry> entries = new ArrayList<>();
     ActionController controller = ReactComponents.actions();
     Registry<Action<?>> registry = controller == null ? null : controller.getActions();
@@ -807,11 +878,12 @@ public final class ReactSettingsMenu {
             GuiMessages.CONFIG_SECTION_TITLE,
             MessageArgument.untrusted("section", ReactLanguage.plain(GuiMessages.CONFIG_ACTIONS))
         ),
-        entries
+        entries,
+        rich
     );
   }
 
-  private SettingsScreen samplerIndex(int page) {
+  private SettingsScreen samplerIndex(int page, boolean rich) {
     List<SectionIndexEntry> entries = new ArrayList<>();
     SampleController controller = source.samples();
     Registry<Sampler> registry = controller == null ? null : controller.getSamplers();
@@ -832,7 +904,8 @@ public final class ReactSettingsMenu {
             GuiMessages.CONFIG_SECTION_TITLE,
             MessageArgument.untrusted("section", ReactLanguage.plain(GuiMessages.CONFIG_SAMPLERS))
         ),
-        entries
+        entries,
+        rich
     );
   }
 
@@ -853,8 +926,16 @@ public final class ReactSettingsMenu {
     );
   }
 
-  private SettingsScreen sectionIndex(String path, int page, String title, List<SectionIndexEntry> entries) {
+  private SettingsScreen sectionIndex(String path, int page, String title, List<SectionIndexEntry> entries, boolean rich) {
     String safePath = normalizePath(path);
+    if (rich) {
+      List<SettingsTile> tiles = new ArrayList<>();
+      for (int index = 0; index < entries.size(); index++) {
+        tiles.add(indexTile(safePath, 0, entries.get(index), (index % 9) - 4, index / 9));
+      }
+      return richScreen(safePath, title, VIEW_INDEX, tiles);
+    }
+
     boolean includeBack = !safePath.isBlank();
     PageLayout layout = pageLayout(entries.size(), includeBack);
     int pageCount = layout.pageCount();
@@ -874,38 +955,7 @@ public final class ReactSettingsMenu {
 
         int rowCount = Math.min(9, end - rowStart);
         for (int i = 0; i < rowCount; i++) {
-          SectionIndexEntry entry = entries.get(rowStart + i);
-          String displayName = C.WHITE + entry.displayName();
-          boolean quickToggle = entry.quickTogglePath() != null && entry.quickToggleValue() != null;
-          if (quickToggle) {
-            String status = entry.quickToggleValue()
-                ? C.GREEN + ReactLanguage.plain(GuiMessages.CONFIG_STATUS_ON)
-                : C.RED + ReactLanguage.plain(GuiMessages.CONFIG_STATUS_OFF);
-            displayName += C.GRAY + " [" + status + C.GRAY + "]";
-          }
-
-          List<String> lore = new ArrayList<>();
-          if (entry.lore() != null && !entry.lore().isBlank()) {
-            lore.add(C.GRAY + entry.lore());
-          }
-          lore.add(C.DARK_GRAY + ReactLanguage.plain(GuiMessages.CONFIG_PATH, MessageArgument.untrusted("path", entry.path())));
-          Map<SettingsClick, SettingsAction> actions = new EnumMap<>(SettingsClick.class);
-          actions.put(SettingsClick.LEFT, new SettingsAction.Open(entry.path(), 0));
-          if (quickToggle) {
-            lore.add(C.GREEN + ReactLanguage.plain(GuiMessages.CONFIG_TOGGLE_ENABLED));
-            actions.put(SettingsClick.RIGHT, new SettingsAction.Apply(safePath, currentPage, entry.quickTogglePath(), !entry.quickToggleValue()));
-          }
-          tiles.add(new SettingsTile(
-              "cfg-index-" + entry.path(),
-              centeredPosition(i, rowCount),
-              row,
-              entry.icon(),
-              entry.fallbackIcon(),
-              displayName,
-              lore,
-              entry.highlighted(),
-              actions
-          ));
+          tiles.add(indexTile(safePath, currentPage, entries.get(rowStart + i), centeredPosition(i, rowCount), row));
         }
       }
     }
@@ -914,19 +964,82 @@ public final class ReactSettingsMenu {
     return new SettingsScreen(shortenTitle(title), layout.rows(), BACKGROUND, tiles);
   }
 
-  private SettingsScreen fieldScreen(String sectionPath, List<FieldEntry> entries, int page) {
+  private static SettingsTile indexTile(String safePath, int currentPage, SectionIndexEntry entry, int position, int row) {
+    String displayName = C.WHITE + entry.displayName();
+    boolean quickToggle = entry.quickTogglePath() != null && entry.quickToggleValue() != null;
+    if (quickToggle) {
+      String status = entry.quickToggleValue()
+          ? C.GREEN + ReactLanguage.plain(GuiMessages.CONFIG_STATUS_ON)
+          : C.RED + ReactLanguage.plain(GuiMessages.CONFIG_STATUS_OFF);
+      displayName += C.GRAY + " [" + status + C.GRAY + "]";
+    }
+
+    List<String> lore = new ArrayList<>();
+    if (entry.lore() != null && !entry.lore().isBlank()) {
+      lore.add(C.GRAY + entry.lore());
+    }
+    lore.add(C.DARK_GRAY + ReactLanguage.plain(GuiMessages.CONFIG_PATH, MessageArgument.untrusted("path", entry.path())));
+    Map<SettingsClick, SettingsAction> actions = new EnumMap<>(SettingsClick.class);
+    actions.put(SettingsClick.LEFT, new SettingsAction.Open(entry.path(), 0));
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("role", "entry");
+    data.put("label", entry.displayName());
+    String group = groupOf(entry.path());
+    if (group != null) {
+      data.put("group", group);
+    }
+    if (quickToggle) {
+      lore.add(C.GREEN + ReactLanguage.plain(GuiMessages.CONFIG_TOGGLE_ENABLED));
+      actions.put(SettingsClick.RIGHT, new SettingsAction.Apply(safePath, currentPage, entry.quickTogglePath(), !entry.quickToggleValue()));
+      data.put("on", entry.quickToggleValue());
+      data.put("active", entry.highlighted());
+      data.put("ops", Map.of("open", SettingsClick.LEFT.name(), "toggle", SettingsClick.RIGHT.name()));
+    }
+    return new SettingsTile(
+        "cfg-index-" + entry.path(),
+        position,
+        row,
+        entry.icon(),
+        entry.fallbackIcon(),
+        displayName,
+        lore,
+        entry.highlighted(),
+        actions,
+        null,
+        data
+    );
+  }
+
+  private static String groupOf(String path) {
+    for (String root : new String[]{ROOT_FEATURE, ROOT_TWEAK, ROOT_ACTION, ROOT_SAMPLER}) {
+      if (path.startsWith(root + ".")) {
+        return ReactGuiTaxonomy.groupLabel(path.substring(root.length() + 1));
+      }
+    }
+    return null;
+  }
+
+  private SettingsScreen fieldScreen(String sectionPath, List<FieldEntry> entries, int page, boolean rich) {
     String safePath = normalizePath(sectionPath);
+    String section = safePath.isBlank() ? ReactLanguage.plain(GuiMessages.CONFIG_ROOT) : safePath;
+    String title = ReactLanguage.plain(
+        GuiMessages.CONFIG_SECTION_TITLE,
+        MessageArgument.untrusted("section", section)
+    );
+    if (rich) {
+      List<SettingsTile> tiles = new ArrayList<>();
+      for (int index = 0; index < entries.size(); index++) {
+        tiles.add(fieldTile(safePath, 0, entries.get(index), (index % 9) - 4, index / 9));
+      }
+      return richScreen(safePath, title, VIEW_FIELDS, tiles);
+    }
+
     boolean includeBack = !safePath.isBlank();
     PageLayout layout = pageLayout(entries.size(), includeBack);
     int pageCount = layout.pageCount();
     int currentPage = clampPage(page, pageCount);
     int start = currentPage * layout.itemsPerPage();
     int end = Math.min(entries.size(), start + layout.itemsPerPage());
-    String section = safePath.isBlank() ? ReactLanguage.plain(GuiMessages.CONFIG_ROOT) : safePath;
-    String title = ReactLanguage.plain(
-        GuiMessages.CONFIG_SECTION_TITLE,
-        MessageArgument.untrusted("section", section)
-    );
 
     List<SettingsTile> tiles = new ArrayList<>();
     if (entries.isEmpty()) {
@@ -947,6 +1060,103 @@ public final class ReactSettingsMenu {
 
     addControls(tiles, safePath, currentPage, layout, entries.size(), start, end);
     return new SettingsScreen(shortenTitle(title), layout.rows(), BACKGROUND, tiles);
+  }
+
+  /**
+   * A one-page screen for a native client: {@code content} first, then the back tile and one tile per breadcrumb
+   * above {@code safePath}.
+   */
+  private SettingsScreen richScreen(String safePath, String title, String view, List<SettingsTile> content) {
+    List<SettingsTile> tiles = new ArrayList<>(content);
+    int index = tiles.size();
+    if (!safePath.isBlank()) {
+      tiles.add(new SettingsTile("cfg-back", (index % 9) - 4, index / 9, "arrow", CHEST, ReactLanguage.plain(GuiMessages.BACK),
+          List.of(), false, Map.of(SettingsClick.LEFT, new SettingsAction.Open(parentPath(safePath), 0)), null,
+          Map.of("role", "back")));
+      index++;
+    }
+    List<String> crumbs = new ArrayList<>();
+    for (String parent = parentPath(safePath); ; parent = parentPath(parent)) {
+      if (!parent.equals(ROOT_CATEGORY)) {
+        crumbs.add(0, parent);
+      }
+      if (parent.isBlank()) {
+        break;
+      }
+    }
+    if (safePath.isBlank()) {
+      crumbs.clear();
+    }
+    for (String crumb : crumbs) {
+      tiles.add(new SettingsTile("cfg-crumb-" + crumb, (index % 9) - 4, index / 9, "paper", CHEST, crumbLabel(crumb), List.of(),
+          false, Map.of(SettingsClick.LEFT, new SettingsAction.Open(crumb, 0)), null, Map.of("role", "crumb", "label", crumbLabel(crumb))));
+      index++;
+    }
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("view", view);
+    data.put("rich", true);
+    data.put("path", safePath);
+    data.put("label", crumbLabel(safePath));
+    return new SettingsScreen(shortenTitle(title), Math.max(1, (index + 8) / 9), BACKGROUND, tiles).withData(data);
+  }
+
+  /** The name a breadcrumb shows for a menu path. */
+  String crumbLabel(String path) {
+    String label = crumbText(path);
+    return label.isEmpty() ? label : Character.toUpperCase(label.charAt(0)) + label.substring(1);
+  }
+
+  private String crumbText(String path) {
+    String safePath = normalizePath(path);
+    if (safePath.isBlank() || safePath.equals(ROOT_CATEGORY)) {
+      return ReactLanguage.plain(GuiMessages.CONFIG_TITLE);
+    }
+    if (safePath.startsWith(ROOT_CATEGORY + ".")) {
+      String key = safePath.substring(ROOT_CATEGORY.length() + 1);
+      for (ReactGuiTaxonomy.Category category : ReactGuiTaxonomy.topLevelCategories()) {
+        if (category.key().equals(key)) {
+          return category.label();
+        }
+      }
+      return displayName(key);
+    }
+    switch (safePath) {
+      case ROOT_MAIN:
+        return ReactLanguage.plain(GuiMessages.CONFIG_MAIN);
+      case ROOT_ADVANCED:
+        return ReactLanguage.plain(GuiMessages.CONFIG_ADVANCED);
+      case ROOT_CORE:
+        return ReactLanguage.plain(GuiMessages.CONFIG_CORE);
+      case ROOT_FEATURE:
+        return ReactLanguage.plain(GuiMessages.CONFIG_FEATURES);
+      case ROOT_TWEAK:
+        return ReactLanguage.plain(GuiMessages.CONFIG_TWEAKS);
+      case ROOT_ACTION:
+        return ReactLanguage.plain(GuiMessages.CONFIG_ACTIONS);
+      case ROOT_SAMPLER:
+        return ReactLanguage.plain(GuiMessages.CONFIG_SAMPLERS);
+      default:
+        break;
+    }
+    String[] parts = safePath.split("\\.");
+    if (parts.length == 2) {
+      Registered component = switch (parts[0]) {
+        case ROOT_FEATURE -> ReactComponents.feature(parts[1]);
+        case ROOT_TWEAK -> ReactComponents.tweak(parts[1]);
+        default -> null;
+      };
+      if (component != null && component.getName() != null) {
+        return C.stripColor(component.getName());
+      }
+      if (parts[0].equals(ROOT_CORE)) {
+        for (SettingsSource.CoreSection core : source.coreSections()) {
+          if (core.id().equals(parts[1])) {
+            return displayName(core.name());
+          }
+        }
+      }
+    }
+    return displayName(parts[parts.length - 1]);
   }
 
   private static void addControls(
@@ -1059,7 +1269,61 @@ public final class ReactSettingsMenu {
       }
     }
 
-    return new SettingsTile("cfg-" + entry.path(), position, row, iconFor(entry), CHEST, displayName, List.of(), enchanted, actions);
+    return new SettingsTile("cfg-" + entry.path(), position, row, iconFor(entry), CHEST, displayName, List.of(), enchanted, actions,
+        null, fieldData(entry, name, value));
+  }
+
+  private Map<String, Object> fieldData(FieldEntry entry, String name, String value) {
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("role", "field");
+    data.put("label", name);
+    switch (entry.kind()) {
+      case BOOLEAN -> {
+        data.put("kind", "bool");
+        data.put("on", Boolean.TRUE.equals(entry.value()));
+      }
+      case NUMBER -> {
+        Class<?> type = normalizeType(entry.field().getType());
+        data.put("kind", type == Double.class || type == Float.class ? "decimal" : "integer");
+        data.put("value", entry.value() == null ? "" : String.valueOf(entry.value()));
+      }
+      case STRING -> {
+        data.put("kind", isLanguageEntry(entry) ? "language" : "text");
+        data.put("value", isLanguageEntry(entry) ? value : entry.value() == null ? "" : String.valueOf(entry.value()));
+      }
+      case ENUM -> {
+        data.put("kind", "enum");
+        data.put("value", entry.value() == null ? "" : entry.value().toString());
+        List<String> options = new ArrayList<>();
+        Object[] constants = normalizeType(entry.field().getType()).getEnumConstants();
+        if (constants != null) {
+          for (Object constant : constants) {
+            options.add(constant.toString());
+          }
+        }
+        data.put("options", options);
+        data.put("ops", Map.of("next", SettingsClick.LEFT.name(), "previous", SettingsClick.RIGHT.name()));
+      }
+      case SECTION -> {
+        data.put("kind", "section");
+        if (entry.value() != null) {
+          data.put("count", getSerializableFields(entry.value().getClass()).size());
+        }
+      }
+      case MAP -> {
+        data.put("kind", "map");
+        data.put("value", value);
+      }
+      case LIST -> {
+        data.put("kind", "list");
+        data.put("value", value);
+      }
+      case UNSUPPORTED -> {
+        data.put("kind", "other");
+        data.put("value", value);
+      }
+    }
+    return data;
   }
 
   private static String iconFor(FieldEntry entry) {

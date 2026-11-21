@@ -3,32 +3,35 @@ package art.arcane.react.client.screen.menu;
 import art.arcane.react.client.ui.UiHost;
 import art.arcane.react.client.ui.UiScreen;
 
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
 final class MenuTestSupport {
-  static final String MENU = "{\"title\":\"§8React Settings\",\"rows\":3,\"columns\":9,\"background\":\"black_stained_glass_pane\","
-      + "\"tiles\":["
-      + "{\"slot\":10,\"key\":\"main\",\"icon\":\"comparator\",\"fallback\":\"stone\",\"name\":\"§bMain Config\","
-      + "\"lore\":[\"§7Server-wide options\",\"\",\"§aLeft click§7: open\"],\"enchanted\":false,\"dye\":null,"
-      + "\"actions\":{\"LEFT\":\"open\"}},"
-      + "{\"slot\":12,\"key\":\"preset\",\"icon\":\"lime_dye\",\"fallback\":\"stone\",\"name\":\"§aBalanced\","
-      + "\"lore\":[\"§eShift right§7: apply\"],\"enchanted\":true,\"dye\":null,"
-      + "\"actions\":{\"LEFT\":\"open\",\"SHIFT_RIGHT\":\"preset\"}},"
-      + "{\"slot\":14,\"key\":\"color\",\"icon\":\"leather_chestplate\",\"fallback\":\"stone\",\"name\":\"§fColour\","
-      + "\"lore\":[],\"enchanted\":false,\"dye\":3989503,\"actions\":{\"RIGHT\":\"custom\"}},"
-      + "{\"slot\":22,\"key\":\"info\",\"icon\":\"book\",\"fallback\":\"stone\",\"name\":\"§7Info\",\"lore\":[],"
-      + "\"enchanted\":false,\"dye\":null,\"actions\":{}}"
-      + "]}";
+  static final List<String> VIEWS = List.of("settings-root", "settings-index", "settings-fields", "monitor-groups",
+      "monitor-group", "monitor-picker", "monitor-color");
 
   private MenuTestSupport() {
   }
 
+  /** A captured-shape screen JSON from {@code src/test/resources/menu/<name>.json}. */
+  static byte[] menu(String name) {
+    try (InputStream in = MenuTestSupport.class.getResourceAsStream("/menu/" + name + ".json")) {
+      if (in == null) {
+        throw new IllegalArgumentException(name);
+      }
+      return in.readAllBytes();
+    } catch (IOException exception) {
+      throw new UncheckedIOException(exception);
+    }
+  }
+
   static byte[] menu() {
-    return MENU.getBytes(StandardCharsets.UTF_8);
+    return menu("settings-root");
   }
 
   static final class Host implements UiHost {

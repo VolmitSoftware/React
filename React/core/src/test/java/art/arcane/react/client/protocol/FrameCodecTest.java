@@ -32,6 +32,7 @@ class FrameCodecTest {
         new ClientFrame.MapInput(3, MapInputKind.SCROLL, 0.0F, 1.0F, 2),
         new ClientFrame.ScreenClick(12, 40, ScreenClickKind.SHIFT_RIGHT),
         new ClientFrame.ScreenClosed(12),
+        new ClientFrame.ScreenInput(12, 40, "#3366ff"),
         new ClientFrame.MapCreate("react:hub", 4, 2, true));
     for (ClientFrame frame : frames) {
       assertEquals(frame, FrameCodec.decodeClient(FrameCodec.encode(frame)));
@@ -94,6 +95,7 @@ class FrameCodecTest {
   void screenFramesUseTheirTypeBytes() throws ClientProtocolException {
     assertEquals(0x0A, FrameCodec.encode(new ClientFrame.ScreenClick(1, 0, ScreenClickKind.LEFT))[0]);
     assertEquals(0x0B, FrameCodec.encode(new ClientFrame.ScreenClosed(1))[0]);
+    assertEquals(0x0D, FrameCodec.encode(new ClientFrame.ScreenInput(1, 0, ""))[0]);
     assertEquals(0x0C, FrameCodec.encode(new ClientFrame.MapCreate("a", 1, 1, false))[0]);
     assertEquals(0x4C, FrameCodec.encode(new ServerFrame.Screen(1, ScreenKind.CLOSE, new byte[0]))[0]);
   }

@@ -237,6 +237,41 @@ class ReactSettingsMenuTest {
   }
 
   @Test
+  void aRichScreenListsEveryFieldWithItsKindValueAndBreadcrumbs() {
+    SettingsScreen screen = menu.screen("main.display", 0, true).orElseThrow();
+
+    assertEquals(ReactSettingsMenu.VIEW_FIELDS, screen.data().get("view"));
+    assertEquals(Boolean.TRUE, screen.data().get("rich"));
+    SettingsScreen main = menu.screen("main", 0, true).orElseThrow();
+    assertEquals("enum", tile(main, "cfg-main.mode").data().get("kind"));
+    assertEquals("NORMAL", tile(main, "cfg-main.mode").data().get("value"));
+    assertEquals(List.of("QUIET", "NORMAL", "LOUD"), tile(main, "cfg-main.mode").data().get("options"));
+    assertEquals("integer", tile(main, "cfg-main.interval").data().get("kind"));
+    assertEquals("5", tile(main, "cfg-main.interval").data().get("value"));
+    assertEquals(Boolean.TRUE, tile(main, "cfg-main.verbose").data().get("on"));
+    assertEquals("language", tile(main, "cfg-main.language").data().get("kind"));
+    assertEquals("back", tile(main, "cfg-back").data().get("role"));
+    assertEquals(new SettingsAction.Open("", 0), tile(main, "cfg-crumb-").actionFor(SettingsClick.LEFT));
+    assertEquals("crumb", tile(screen, "cfg-crumb-main").data().get("role"));
+    assertEquals("Main Config", tile(screen, "cfg-crumb-main").data().get("label"));
+  }
+
+  @Test
+  void typedValuesApplyOnlyToTheTilesOwnPathAndType() throws IOException {
+    SettingsScreen screen = menu.screen("main", 0, true).orElseThrow();
+
+    menu.handleInput(UUID.randomUUID(), tile(screen, "cfg-main.interval"), " 9 ");
+    assertEquals(9, main.interval);
+    menu.handleInput(UUID.randomUUID(), tile(screen, "cfg-main.interval"), "nine");
+    assertEquals(9, main.interval);
+    menu.handleInput(UUID.randomUUID(), tile(screen, "cfg-main.mode"), "loud");
+    assertEquals(Mode.LOUD, main.mode);
+    menu.handleInput(UUID.randomUUID(), tile(screen, "cfg-main.verbose"), "false");
+    assertTrue(main.verbose);
+    assertEquals(List.of("react.toml", "react.toml"), writes);
+  }
+
+  @Test
   void applyRejectsUnknownPaths() {
     assertFalse(menu.applyAndSave(null, "main", 1));
     assertFalse(menu.applyAndSave(null, "feature.nothing.enabled", true));

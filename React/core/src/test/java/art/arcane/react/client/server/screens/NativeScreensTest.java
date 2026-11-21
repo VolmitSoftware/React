@@ -29,6 +29,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NativeScreensTest {
@@ -162,6 +163,57 @@ class NativeScreensTest {
   }
 
   @Test
+  void typedTextReachesTheHandlerOnTheOwnerThread() {
+    mask = ClientCapabilities.SCREENS;
+    new NativeSettingsHost(screens, chest).open(PLAYER, screen(), handler());
+    int id = ((ServerFrame.Screen) sent.get(0)).screenId();
+
+    screens.received(PLAYER, new ClientFrame.ScreenInput(id + 1, 17, "stale"));
+    screens.received(PLAYER, new ClientFrame.ScreenInput(id, 3, "empty slot"));
+    screens.received(PLAYER, new ClientFrame.ScreenInput(id, 17, "42"));
+    owner.forEach(Runnable::run);
+
+    assertEquals(List.of("input tile 42"), events);
+  }
+
+  @Test
+  void aNativeOnlyScreenThatCannotBeSentClosesInsteadOfOpeningAChest() {
+    mask = ClientCapabilities.SCREENS;
+    deliver = false;
+    SettingsScreenHost host = new NativeSettingsHost(screens, chest);
+
+    assertTrue(host.rich(PLAYER));
+    host.open(PLAYER, screen().withData(Map.of("view", "settings.fields", "rich", true)), handler());
+
+    assertEquals(List.of("closed"), events);
+    mask = 0;
+    assertFalse(host.rich(PLAYER));
+  }
+
+  @Test
+  void eachActionIsNamedForWhatItDoes() throws IOException {
+    mask = ClientCapabilities.SCREENS;
+    Map<SettingsClick, SettingsAction> actions = new EnumMap<>(SettingsClick.class);
+    actions.put(SettingsClick.LEFT, new SettingsAction.Custom("set-head", "tps"));
+    actions.put(SettingsClick.SHIFT_RIGHT, new SettingsAction.Custom("remove-sampler", "tps"));
+    actions.put(SettingsClick.RIGHT, new SettingsAction.Apply("main", 0, "main.mode", "A"));
+    SettingsTile tile = new SettingsTile("tps", 0, 0, "clock", "stone", "TPS", List.of(), false, actions, null,
+        Map.of("role", "sampler", "ops", Map.of("previous", "RIGHT")));
+    new NativeSettingsHost(screens, chest).open(PLAYER, new SettingsScreen("Group", 1, "", List.of(tile))
+        .withData(Map.of("view", "monitor.group")), handler());
+
+    JsonNode json = new ObjectMapper().readTree(((ServerFrame.Screen) sent.get(0)).json());
+    assertEquals("monitor.group", json.get("data").get("view").asText());
+    JsonNode ops = json.get("tiles").get(0).get("ops");
+    assertEquals("LEFT", ops.get("set-head").asText());
+    assertEquals("SHIFT_RIGHT", ops.get("remove-sampler").asText());
+    assertEquals("RIGHT", ops.get("previous").asText());
+    assertNull(ops.get("apply"));
+    assertEquals("sampler", json.get("tiles").get(0).get("data").get("role").asText());
+    assertNull(json.get("tiles").get(0).get("data").get("ops"));
+  }
+
+  @Test
   void theMapHubOpensTheMapsTabOnlyWithMapsAndScreens() {
     MapHubScreenHost host = new NativeMapHubHost(screens, hub);
     MapHubScreen screen = new MapHubScreen("Maps", 1, MapHubIcon.BACKGROUND, List.of());
@@ -217,6 +269,11 @@ class NativeScreensTest {
       @Override
       public void onClosed(UUID viewerId) {
         events.add("closed");
+      }
+
+      @Override
+      public void onInput(UUID viewerId, SettingsTile tile, String text) {
+        events.add("input " + tile.key() + " " + text);
       }
     };
   }

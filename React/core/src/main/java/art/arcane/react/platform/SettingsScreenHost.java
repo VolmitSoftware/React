@@ -17,6 +17,14 @@ public interface SettingsScreenHost {
 
   void playPageTurn(UUID viewerId);
 
+  /**
+   * Whether the viewer sees menus as native client screens, which take whole lists, typed values and the actions a
+   * chest has no click for. A chest viewer keeps the paged chest layout.
+   */
+  default boolean rich(UUID viewerId) {
+    return false;
+  }
+
   @FunctionalInterface
   interface ClickHandler {
     void onClick(UUID viewerId, SettingsTile tile, SettingsClick click, SettingsAction action);
@@ -26,6 +34,10 @@ public interface SettingsScreenHost {
      * with another size or title replaced it. A screen shown in its place reports nothing.
      */
     default void onClosed(UUID viewerId) {
+    }
+
+    /** A native screen viewer typed {@code text} into {@code tile}, such as a value, a name or a hex colour. */
+    default void onInput(UUID viewerId, SettingsTile tile, String text) {
     }
   }
 }

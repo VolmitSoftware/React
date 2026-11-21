@@ -127,6 +127,58 @@ class MonitorConfigMenuTest {
   }
 
   @Test
+  void aNativeViewerMovesSamplersAndTypesNamesAndColours() {
+    host.rich = true;
+    menu.open(VIEWER, configuration, saves::add);
+    assertEquals(MonitorConfigMenu.VIEW_GROUPS, host.screen.data().get("view"));
+    host.click("group-Server", SettingsClick.LEFT);
+    MonitorGroup server = configuration.getGroups().get(0);
+    assertEquals(MonitorConfigMenu.VIEW_GROUP, host.screen.data().get("view"));
+    assertEquals(new SettingsAction.Custom(MonitorConfigMenu.MOVE_SAMPLER, "memory-used:-1"),
+        tile(host.screen, "sample-memory-used").actionFor(SettingsClick.RIGHT));
+
+    host.click("sample-memory-used", SettingsClick.RIGHT);
+    assertEquals(List.of("memory-used", "tick-time"), server.getSamplers());
+    host.click("sample-memory-used", SettingsClick.RIGHT);
+    assertEquals(List.of("memory-used", "tick-time"), server.getSamplers());
+
+    host.input("renamegroup", "  Lag  ");
+    assertEquals("Lag", server.getName());
+    host.input("renamegroup", " ");
+    assertEquals("Lag", server.getName());
+
+    host.click("addnew", SettingsClick.LEFT);
+    assertEquals(MonitorConfigMenu.VIEW_PICKER, host.screen.data().get("view"));
+    assertEquals("adapt-xp", tile(host.screen, "sample-adapt-xp").data().get("id"));
+    host.click("back", SettingsClick.LEFT);
+    assertEquals(MonitorConfigMenu.VIEW_GROUP, host.screen.data().get("view"));
+
+    host.click("recolorgroup", SettingsClick.LEFT);
+    assertEquals(MonitorConfigMenu.VIEW_COLOR, host.screen.data().get("view"));
+    host.input("hexcode", "#3366ff");
+    assertEquals("#3366ff", host.screen.data().get("custom"));
+    host.click("buf", SettingsClick.LEFT);
+    assertEquals("#3366ff", server.getColor());
+
+    host.click("back", SettingsClick.LEFT);
+    host.input("creategroup", "Fresh");
+    assertEquals("Fresh", configuration.getGroups().get(2).getName());
+    assertEquals(MonitorConfigMenu.VIEW_GROUP, host.screen.data().get("view"));
+    assertTrue(saves.size() >= 4);
+  }
+
+  @Test
+  void aChestViewerKeepsTheChestLayout() {
+    menu.open(VIEWER, configuration, saves::add);
+    host.click("group-Server", SettingsClick.LEFT);
+
+    assertNull(tile(host.screen, "sample-memory-used").actionFor(SettingsClick.RIGHT));
+    assertNull(host.screen.data().get("rich"));
+    host.click("addnew", SettingsClick.LEFT);
+    assertEquals(3, host.screen.rows());
+  }
+
+  @Test
   void closingTheGroupEditorSavesAndReturnsToTheList() {
     menu.open(VIEWER, configuration, saves::add);
     host.click("group-Server", SettingsClick.LEFT);
@@ -324,6 +376,7 @@ class MonitorConfigMenuTest {
   }
 
   private static final class RecordingHost implements SettingsScreenHost {
+    private boolean rich;
     private SettingsScreen screen;
     private ClickHandler handler;
     private int opens;
@@ -351,6 +404,15 @@ class MonitorConfigMenuTest {
 
     @Override
     public void playPageTurn(UUID viewerId) {
+    }
+
+    @Override
+    public boolean rich(UUID viewerId) {
+      return rich;
+    }
+
+    void input(String key, String text) {
+      handler.onInput(VIEWER, MonitorConfigMenuTest.tile(screen, key), text);
     }
 
     void click(String key, SettingsClick click) {

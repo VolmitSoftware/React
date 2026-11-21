@@ -12,9 +12,9 @@ import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 
 /** A modal question over a tab. While open it takes all input; confirming hands back the stored code and argument. */
-final class ConfirmBox {
-  static final int CANCEL = -2;
-  static final int OK = -3;
+public final class ConfirmBox {
+  public static final int CANCEL = -2;
+  public static final int OK = -3;
   private static final int W = 220;
   private static final int H = 64;
 
@@ -26,7 +26,7 @@ final class ConfirmBox {
   private int arg;
   private boolean open;
 
-  void open(String titleText, String detailText, String actionLabel, int actionCode, int actionArg) {
+  public void open(String titleText, String detailText, String actionLabel, int actionCode, int actionArg) {
     title = titleText;
     detail = detailText == null ? "" : detailText;
     action = actionLabel;
@@ -35,23 +35,23 @@ final class ConfirmBox {
     open = true;
   }
 
-  boolean isOpen() {
+  public boolean isOpen() {
     return open;
   }
 
-  int code() {
+  public int code() {
     return code;
   }
 
-  int arg() {
+  public int arg() {
     return arg;
   }
 
-  void close() {
+  public void close() {
     open = false;
   }
 
-  void render(UiDraw draw, RenderContext context, Hits hits, int x, int y, int w, int h, Fitter fitter) {
+  public void render(UiDraw draw, RenderContext context, Hits hits, int x, int y, int w, int h, Fitter fitter) {
     if (!open) {
       return;
     }
@@ -79,7 +79,7 @@ final class ConfirmBox {
   }
 
   /** Enter confirms and Escape cancels; returns {@link #OK}, {@link #CANCEL}, or 0 for other keys. */
-  int key(UiKeyEvent event) {
+  public int key(UiKeyEvent event) {
     if (!open || event.action() == UiKeyEvent.Action.RELEASE) {
       return 0;
     }

@@ -5,7 +5,6 @@ import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.data.HudFeed;
 import art.arcane.react.client.hud.HudWidgetSpec;
 import art.arcane.react.client.hud.HudWidgetType;
-import art.arcane.react.client.protocol.ScreenClickKind;
 import art.arcane.react.client.screen.ConsoleScreen;
 import art.arcane.react.client.screen.menu.MenuScreen;
 import art.arcane.react.client.screen.menu.ScreenClient;
@@ -252,8 +251,20 @@ final class ClientQa {
             case "screen":
                 screenState(host);
                 break;
-            case "menu-click":
-                menuClick(argument);
+            case "menu-press":
+                menuPress(argument, false);
+                break;
+            case "menu-input":
+                menuPress(argument, true);
+                break;
+            case "menu-role":
+                menuRole(argument);
+                break;
+            case "menu-view":
+                menuView(argument);
+                break;
+            case "menu-answer":
+                menuAnswer(argument);
                 break;
             case "hand":
                 hand(minecraft);
@@ -283,16 +294,41 @@ final class ClientQa {
         }
     }
 
-    private void menuClick(String argument) {
-        String[] parts = argument.split("\\s+");
+    private void menuPress(String argument, boolean typed) {
+        String[] parts = argument.trim().split("\\s+", 3);
         MenuScreen menu = ScreenClient.get().menu();
-        if (menu == null) {
-            log("FAIL menu-click: no menu");
+        if (menu == null || parts.length < 2) {
+            log("FAIL menu-press: no menu");
             return;
         }
-        ScreenClickKind kind = parts.length > 1 ? ScreenClickKind.valueOf(parts[1].toUpperCase(Locale.ROOT)) : ScreenClickKind.LEFT;
-        menu.click(Integer.parseInt(parts[0]), kind);
-        log("ok menu-click #" + menu.screenId() + " " + argument);
+        String text = typed && parts.length > 2 ? parts[2] : null;
+        boolean pressed = menu.press(parts[0], parts[1], text);
+        log((pressed ? "ok" : "FAIL") + " menu-press #" + menu.screenId() + " " + menu.view() + " " + argument);
+    }
+
+    private void menuRole(String argument) {
+        String[] parts = argument.trim().split("\\s+", 4);
+        MenuScreen menu = ScreenClient.get().menu();
+        String key = menu == null || parts.length < 3 ? null : menu.keyOf(parts[0], Integer.parseInt(parts[1]));
+        if (key == null) {
+            log("FAIL menu-role " + argument + ": no such tile");
+            return;
+        }
+        boolean pressed = menu.press(key, parts[2], parts.length > 3 ? parts[3] : null);
+        log((pressed ? "ok" : "FAIL") + " menu-role #" + menu.screenId() + " " + menu.view() + " " + key + " " + argument);
+    }
+
+    private void menuView(String argument) {
+        String[] parts = argument.trim().split("\\s+");
+        MenuScreen menu = ScreenClient.get().menu();
+        boolean pressed = menu != null && menu.pressView(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+        log((pressed ? "ok" : "FAIL") + " menu-view " + argument);
+    }
+
+    private void menuAnswer(String argument) {
+        MenuScreen menu = ScreenClient.get().menu();
+        boolean answered = menu != null && menu.answer(!argument.trim().equals("no"));
+        log((answered ? "ok" : "FAIL") + " menu-answer " + argument);
     }
 
     private void hudState() {

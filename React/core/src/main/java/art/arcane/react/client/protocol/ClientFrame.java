@@ -60,6 +60,13 @@ public sealed interface ClientFrame {
     }
   }
 
+  /** Text the player entered into slot {@code slot} of native screen {@code screenId}: a value, a name or a colour. */
+  record ScreenInput(int screenId, int slot, String text) implements ClientFrame {
+    public ScreenInput {
+      Objects.requireNonNull(text, "text");
+    }
+  }
+
   /** The player closed native screen {@code screenId}. */
   record ScreenClosed(int screenId) implements ClientFrame {
   }

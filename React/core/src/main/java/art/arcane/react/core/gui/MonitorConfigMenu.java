@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -64,6 +65,14 @@ public final class MonitorConfigMenu {
   static final String USE_COLOR = "use-color";
   static final String ADJUST_COLOR = "adjust-color";
   static final String ENTER_HEX = "enter-hex";
+  static final String MOVE_SAMPLER = "move-sampler";
+  static final String BACK_GROUPS = "back-groups";
+  static final String BACK_GROUP = "back-group";
+  static final String VIEW_GROUPS = "monitor.groups";
+  static final String VIEW_GROUP = "monitor.group";
+  static final String VIEW_PICKER = "monitor.picker";
+  static final String VIEW_COLOR = "monitor.color";
+  static final int MAX_NAME_LENGTH = 32;
 
   private static final String BACKGROUND = "black_stained_glass_pane";
   private static final String FALLBACK_ICON = "chest";
@@ -134,22 +143,40 @@ public final class MonitorConfigMenu {
   }
 
   SettingsScreen groupsScreen(MonitorConfiguration configuration) {
+    return groupsScreen(configuration, false);
+  }
+
+  /** The group list; a {@code rich} one carries each group's samplers for a native client screen. */
+  SettingsScreen groupsScreen(MonitorConfiguration configuration, boolean rich) {
     List<SettingsTile> tiles = new ArrayList<>();
     int index = 0;
     for (MonitorGroup group : configuration.getGroups()) {
       List<String> lore = new ArrayList<>();
       lore.add("[" + group.getHeadOrSomething() + "]");
       lore.addAll(group.getSamplers());
+      Map<String, Object> data = new LinkedHashMap<>();
+      data.put("role", "group");
+      data.put("name", group.getName());
+      data.put("color", hex(rgb(group.getColorValue())));
+      data.put("head", group.getHeadOrSomething());
+      data.put("samplers", samplerData(group.getSamplers()));
       tiles.add(new SettingsTile("group-" + group.getName(), position(index), row(index), COLOR_ICON, FALLBACK_ICON, group.getName(),
-          lore, false, Map.of(SettingsClick.LEFT, action(EDIT_GROUP, Integer.toString(index))), rgb(group.getColorValue())));
+          lore, false, Map.of(SettingsClick.LEFT, action(EDIT_GROUP, Integer.toString(index))), rgb(group.getColorValue()), data));
       index++;
     }
-    tiles.add(tile("creategroup", 0, 2, "emerald", plain(GuiMessages.GROUP_CREATE), List.of(plain(GuiMessages.GROUP_CREATE_LORE)),
-        Map.of(SettingsClick.LEFT, action(CREATE_GROUP, ""))));
-    return new SettingsScreen(plain(GuiMessages.MONITOR_TITLE), ROWS, BACKGROUND, tiles);
+    tiles.add(tile("creategroup", rich ? position(index) : 0, rich ? row(index) : 2, "emerald", plain(GuiMessages.GROUP_CREATE),
+        List.of(plain(GuiMessages.GROUP_CREATE_LORE)), Map.of(SettingsClick.LEFT, action(CREATE_GROUP, ""))).withData(Map.of("role", "create")));
+    index++;
+    return new SettingsScreen(plain(GuiMessages.MONITOR_TITLE), rich ? rows(index) : ROWS, BACKGROUND, tiles)
+        .withData(view(VIEW_GROUPS, rich));
   }
 
   SettingsScreen groupScreen(MonitorGroup group) {
+    return groupScreen(group, false);
+  }
+
+  /** The group editor; a {@code rich} one also moves samplers and goes back to the list. */
+  SettingsScreen groupScreen(MonitorGroup group, boolean rich) {
     List<SettingsTile> tiles = new ArrayList<>();
     String head = group.getHeadOrSomething();
     int index = 0;
@@ -157,28 +184,74 @@ public final class MonitorConfigMenu {
       int slot = index++;
       Sampler sampler = lookup.apply(samplerId);
       if (sampler == null) {
+        if (rich) {
+          index--;
+        }
         continue;
       }
       Map<SettingsClick, SettingsAction> actions = new EnumMap<>(SettingsClick.class);
       actions.put(SettingsClick.LEFT, action(SET_HEAD, sampler.getId()));
       actions.put(SettingsClick.SHIFT_RIGHT, action(REMOVE_SAMPLER, sampler.getId()));
+      if (rich) {
+        actions.put(SettingsClick.RIGHT, action(MOVE_SAMPLER, sampler.getId() + ":-1"));
+        actions.put(SettingsClick.SHIFT_LEFT, action(MOVE_SAMPLER, sampler.getId() + ":1"));
+      }
+      Map<String, Object> data = samplerEntry(sampler);
+      data.put("role", "sampler");
+      data.put("head", head.equals(samplerId));
+      data.put("ops", Map.of("header", SettingsClick.LEFT.name(), "remove", SettingsClick.SHIFT_RIGHT.name(),
+          "up", SettingsClick.RIGHT.name(), "down", SettingsClick.SHIFT_LEFT.name()));
       tiles.add(new SettingsTile("sample-" + sampler.getId(), position(slot), row(slot), ReactGuiTaxonomy.iconForId(sampler.getId()), FALLBACK_ICON,
           sampler.getName(), List.of(
               plain(GuiMessages.SAMPLER_GROUP, MessageArgument.untrusted("group", ReactGuiTaxonomy.groupLabel(sampler.getId()))),
               sampler.format(sampler.sample()),
               plain(GuiMessages.SAMPLER_SET_HEADER),
               plain(GuiMessages.SAMPLER_REMOVE)
-          ), head.equals(samplerId), actions, null));
+          ), head.equals(samplerId), actions, null, data));
     }
-    tiles.add(tile("addnew", 0, 2, "emerald", plain(GuiMessages.SAMPLER_ADD), List.of(plain(GuiMessages.SAMPLER_ADD_LORE)),
-        Map.of(SettingsClick.LEFT, action(ADD_SAMPLER, ""))));
-    tiles.add(tile("renamegroup", -1, 2, "writable_book", plain(GuiMessages.GROUP_RENAME), List.of(plain(GuiMessages.GROUP_RENAME_LORE)),
-        Map.of(SettingsClick.LEFT, action(RENAME_GROUP, ""))));
-    tiles.add(colorTile("recolorgroup", -2, 2, rgb(group.getColorValue()), plain(GuiMessages.GROUP_COLOR), List.of(plain(GuiMessages.GROUP_COLOR_LORE)),
-        Map.of(SettingsClick.LEFT, action(RECOLOR_GROUP, ""))));
-    tiles.add(tile("deletegroup", 1, 2, "barrier", plain(GuiMessages.GROUP_DELETE), List.of(plain(GuiMessages.GROUP_DELETE_LORE)),
-        Map.of(SettingsClick.SHIFT_LEFT, action(DELETE_GROUP, ""))));
-    return new SettingsScreen(plain(GuiMessages.MONITOR_GROUP_TITLE, MessageArgument.untrusted("group", group.getName())), ROWS, BACKGROUND, tiles);
+    int controls = rich ? rows(index) : 2;
+    tiles.add(tile("addnew", 0, controls, "emerald", plain(GuiMessages.SAMPLER_ADD), List.of(plain(GuiMessages.SAMPLER_ADD_LORE)),
+        Map.of(SettingsClick.LEFT, action(ADD_SAMPLER, ""))).withData(Map.of("role", "add")));
+    tiles.add(tile("renamegroup", -1, controls, "writable_book", plain(GuiMessages.GROUP_RENAME), List.of(plain(GuiMessages.GROUP_RENAME_LORE)),
+        Map.of(SettingsClick.LEFT, action(RENAME_GROUP, ""))).withData(Map.of("role", "rename", "value", group.getName())));
+    tiles.add(colorTile("recolorgroup", -2, controls, rgb(group.getColorValue()), plain(GuiMessages.GROUP_COLOR), List.of(plain(GuiMessages.GROUP_COLOR_LORE)),
+        Map.of(SettingsClick.LEFT, action(RECOLOR_GROUP, ""))).withData(Map.of("role", "color", "color", hex(rgb(group.getColorValue())))));
+    tiles.add(tile("deletegroup", 1, controls, "barrier", plain(GuiMessages.GROUP_DELETE), List.of(plain(GuiMessages.GROUP_DELETE_LORE)),
+        Map.of(SettingsClick.SHIFT_LEFT, action(DELETE_GROUP, ""))).withData(Map.of("role", "delete")));
+    if (rich) {
+      tiles.add(tile("back", 2, controls, "arrow", plain(GuiMessages.BACK), List.of(),
+          Map.of(SettingsClick.LEFT, action(BACK_GROUPS, ""))).withData(Map.of("role", "back")));
+    }
+    Map<String, Object> data = view(VIEW_GROUP, rich);
+    data.put("group", group.getName());
+    data.put("color", hex(rgb(group.getColorValue())));
+    return new SettingsScreen(plain(GuiMessages.MONITOR_GROUP_TITLE, MessageArgument.untrusted("group", group.getName())),
+        rich ? controls + 1 : ROWS, BACKGROUND, tiles).withData(data);
+  }
+
+  /**
+   * Every sampler the group can still add, on one screen for a native client: each names its taxonomy group, which
+   * the screen filters by.
+   */
+  SettingsScreen samplerPickerScreen(MonitorGroup group) {
+    List<SettingsTile> tiles = new ArrayList<>();
+    int index = 0;
+    for (Sampler sampler : listedSamplers(group.getSamplers())) {
+      Map<String, Object> data = samplerEntry(sampler);
+      data.put("role", "sampler");
+      data.put("order", ReactGuiTaxonomy.groupOrder(sampler.getId()));
+      tiles.add(tile("sample-" + sampler.getId(), position(index), row(index), ReactGuiTaxonomy.iconForId(sampler.getId()),
+          MapMessages.localizedSamplerName(sampler.getId(), sampler.getName()), List.of(),
+          Map.of(SettingsClick.LEFT, action(PICK_SAMPLER, sampler.getId()))).withData(data));
+      index++;
+    }
+    tiles.add(tile("back", position(index), row(index), "arrow", plain(GuiMessages.BACK), List.of(),
+        Map.of(SettingsClick.LEFT, action(BACK_GROUP, ""))).withData(Map.of("role", "back")));
+    index++;
+    Map<String, Object> data = view(VIEW_PICKER, true);
+    data.put("group", group.getName());
+    data.put("color", hex(rgb(group.getColorValue())));
+    return new SettingsScreen(plain(GuiMessages.SAMPLER_TITLE), rows(index), BACKGROUND, tiles).withData(data);
   }
 
   SettingsScreen samplerHubScreen(List<String> without) {
@@ -264,6 +337,43 @@ public final class MonitorConfigMenu {
     tiles.add(tile("custom", 0, 2, "writable_book", plain(GuiMessages.COLOR_CUSTOM), List.of(plain(GuiMessages.CLICK_CUSTOM)),
         Map.of(SettingsClick.LEFT, action(CUSTOM_COLOR, ""))));
     return new SettingsScreen(plain(GuiMessages.COLOR_TITLE), ROWS, BACKGROUND, tiles);
+  }
+
+  /**
+   * The colour page for a native client: the preset swatches, the colour being mixed with its adjustments and hex
+   * code, and the group the colour is for.
+   */
+  SettingsScreen colorScreen(MonitorGroup group, int initial, int custom) {
+    List<SettingsTile> tiles = new ArrayList<>();
+    int index = 0;
+    for (int color : PRESET_COLORS) {
+      tiles.add(colorTile("color-" + index, position(index), row(index), color, hex(color), List.of(),
+          Map.of(SettingsClick.LEFT, action(PICK_COLOR, Integer.toString(color)))).withData(Map.of("role", "swatch", "color", hex(color))));
+      index++;
+    }
+    tiles.add(colorTile("buf", position(index), row(index), custom, plain(GuiMessages.COLOR_CURRENT), List.of(),
+        Map.of(SettingsClick.LEFT, action(USE_COLOR, ""))).withData(Map.of("role", "use", "color", hex(custom))));
+    index++;
+    for (String kind : new String[]{"darken", "brighten", "desaturate", "saturate", "spin-left", "spin-right"}) {
+      String value = kind.startsWith("spin") ? "spin:" + (kind.endsWith("left") ? -15 : 15) : kind + ":10";
+      int preview = kind.startsWith("spin") ? adjust(custom, "spin", kind.endsWith("left") ? -15 : 15) : adjust(custom, kind, 10);
+      tiles.add(colorTile(kind, position(index), row(index), preview, kind, List.of(),
+          Map.of(SettingsClick.LEFT, action(ADJUST_COLOR, value))).withData(Map.of("role", "adjust", "adjust", kind, "color", hex(preview))));
+      index++;
+    }
+    tiles.add(tile("hexcode", position(index), row(index), "writable_book", plain(GuiMessages.COLOR_ENTER_HEX), List.of(),
+        Map.of(SettingsClick.LEFT, action(ENTER_HEX, ""))).withData(Map.of("role", "hex", "value", hex(custom))));
+    index++;
+    tiles.add(tile("back", position(index), row(index), "arrow", plain(GuiMessages.BACK), List.of(),
+        Map.of(SettingsClick.LEFT, action(BACK_GROUP, ""))).withData(Map.of("role", "back")));
+    index++;
+    Map<String, Object> data = view(VIEW_COLOR, true);
+    data.put("group", group.getName());
+    data.put("color", hex(initial));
+    data.put("custom", hex(custom));
+    data.put("head", group.getHeadOrSomething());
+    data.put("samplers", samplerData(group.getSamplers()));
+    return new SettingsScreen(plain(GuiMessages.COLOR_TITLE), rows(index), BACKGROUND, tiles).withData(data);
   }
 
   SettingsScreen customColorScreen(int color) {
@@ -395,9 +505,79 @@ public final class MonitorConfigMenu {
         }
       }
       case ENTER_HEX -> promptHex(viewerId, session);
+      case MOVE_SAMPLER -> {
+        int split = value.lastIndexOf(':');
+        if (group != null && split > 0) {
+          move(group.getSamplers(), value.substring(0, split), parseInt(value.substring(split + 1), 0));
+          save(session);
+          showGroup(viewerId, session, group);
+        }
+      }
+      case BACK_GROUPS -> {
+        save(session);
+        showGroups(viewerId, session);
+      }
+      case BACK_GROUP -> {
+        if (group != null) {
+          showGroup(viewerId, session, group);
+        }
+      }
       default -> {
       }
     }
+  }
+
+  /** Text typed into a native screen: a new group's name, a group's new name or a hex colour. */
+  void handleInput(UUID viewerId, SettingsAction action, String text) {
+    Session session = viewerId == null ? null : sessions.get(viewerId);
+    if (session == null || !(action instanceof SettingsAction.Custom custom)) {
+      return;
+    }
+    String trimmed = text == null ? "" : text.strip();
+    MonitorGroup group = session.group;
+    switch (custom.kind()) {
+      case CREATE_GROUP -> {
+        if (trimmed.isEmpty() || trimmed.length() > MAX_NAME_LENGTH) {
+          showGroups(viewerId, session);
+          return;
+        }
+        MonitorGroup created = MonitorGroup.builder()
+            .name(trimmed)
+            .color(hex(PRESET_COLORS.get(random.nextInt(PRESET_COLORS.size()))))
+            .build();
+        session.configuration.getGroups().add(created);
+        save(session);
+        showGroup(viewerId, session, created);
+      }
+      case RENAME_GROUP -> {
+        if (group != null) {
+          if (!trimmed.isEmpty() && trimmed.length() <= MAX_NAME_LENGTH) {
+            group.setName(trimmed);
+            save(session);
+          }
+          showGroup(viewerId, session, group);
+        }
+      }
+      case ENTER_HEX -> {
+        Integer parsed = parseHex(trimmed);
+        if (parsed != null) {
+          session.customColor = parsed;
+        }
+        showCustomColor(viewerId, session);
+      }
+      default -> {
+      }
+    }
+  }
+
+  static void move(List<String> samplers, String id, int direction) {
+    int from = samplers.indexOf(id);
+    int to = from + Integer.signum(direction);
+    if (from < 0 || to < 0 || to >= samplers.size()) {
+      return;
+    }
+    samplers.set(from, samplers.get(to));
+    samplers.set(to, id);
   }
 
   private void closed(UUID viewerId, Session session, View view) {
@@ -412,22 +592,34 @@ public final class MonitorConfigMenu {
       }
       case COLORS -> applyColor(viewerId, session, session.initialColor);
       case CUSTOM_COLOR -> applyColor(viewerId, session, session.customColor);
+      case PICKER -> {
+        if (session.group != null) {
+          showGroup(viewerId, session, session.group);
+        }
+      }
       default -> sessions.remove(viewerId, session);
     }
   }
 
   private void showGroups(UUID viewerId, Session session) {
     session.group = null;
-    show(viewerId, session, View.GROUPS, () -> groupsScreen(session.configuration));
+    boolean rich = host.rich(viewerId);
+    show(viewerId, session, View.GROUPS, () -> groupsScreen(session.configuration, rich));
   }
 
   private void showGroup(UUID viewerId, Session session, MonitorGroup group) {
     group.setSamplers(new ArrayList<>(group.getSamplers()));
     session.group = group;
-    show(viewerId, session, View.GROUP, () -> groupScreen(group));
+    boolean rich = host.rich(viewerId);
+    show(viewerId, session, View.GROUP, () -> groupScreen(group, rich));
   }
 
   private void showSamplerHub(UUID viewerId, Session session) {
+    if (host.rich(viewerId)) {
+      MonitorGroup group = session.group;
+      show(viewerId, session, View.PICKER, () -> samplerPickerScreen(group));
+      return;
+    }
     List<String> without = new ArrayList<>(session.group.getSamplers());
     show(viewerId, session, View.SAMPLER_HUB, () -> samplerHubScreen(without));
   }
@@ -442,11 +634,30 @@ public final class MonitorConfigMenu {
   }
 
   private void showColors(UUID viewerId, Session session) {
+    if (host.rich(viewerId)) {
+      session.customColor = session.initialColor;
+      showColorPage(viewerId, session);
+      return;
+    }
     show(viewerId, session, View.COLORS, this::colorsScreen);
   }
 
   private void showCustomColor(UUID viewerId, Session session) {
+    if (host.rich(viewerId)) {
+      showColorPage(viewerId, session);
+      return;
+    }
     show(viewerId, session, View.CUSTOM_COLOR, () -> customColorScreen(session.customColor));
+  }
+
+  private void showColorPage(UUID viewerId, Session session) {
+    MonitorGroup group = session.group;
+    if (group == null) {
+      return;
+    }
+    int initial = session.initialColor;
+    int custom = session.customColor;
+    show(viewerId, session, View.COLORS, () -> colorScreen(group, initial, custom));
   }
 
   private void show(UUID viewerId, Session session, View view, Supplier<SettingsScreen> screen) {
@@ -582,6 +793,39 @@ public final class MonitorConfigMenu {
     return argb & 0xFFFFFF;
   }
 
+  private static int rows(int tiles) {
+    return Math.max(1, (tiles + 8) / 9);
+  }
+
+  private static Map<String, Object> view(String view, boolean rich) {
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("view", view);
+    if (rich) {
+      data.put("rich", true);
+    }
+    return data;
+  }
+
+  private Map<String, Object> samplerEntry(Sampler sampler) {
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("id", sampler.getId());
+    data.put("name", MapMessages.localizedSamplerName(sampler.getId(), sampler.getName()));
+    data.put("group", ReactGuiTaxonomy.groupLabel(sampler.getId()));
+    data.put("value", sampler.format(sampler.sample()));
+    return data;
+  }
+
+  private List<Map<String, Object>> samplerData(List<String> ids) {
+    List<Map<String, Object>> out = new ArrayList<>();
+    for (String id : ids) {
+      Sampler sampler = lookup.apply(id);
+      if (sampler != null) {
+        out.add(samplerEntry(sampler));
+      }
+    }
+    return out;
+  }
+
   private static int row(int index) {
     return index / 9;
   }
@@ -634,6 +878,7 @@ public final class MonitorConfigMenu {
     SAMPLER_GROUP,
     COLORS,
     CUSTOM_COLOR,
+    PICKER,
     PROMPT
   }
 
@@ -665,6 +910,11 @@ public final class MonitorConfigMenu {
     @Override
     public void onClick(UUID viewerId, SettingsTile tile, SettingsClick click, SettingsAction action) {
       handleClick(viewerId, action);
+    }
+
+    @Override
+    public void onInput(UUID viewerId, SettingsTile tile, String text) {
+      handleInput(viewerId, tile.actionFor(SettingsClick.LEFT), text);
     }
 
     @Override

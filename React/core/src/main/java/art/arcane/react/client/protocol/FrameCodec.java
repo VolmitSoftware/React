@@ -22,6 +22,7 @@ public final class FrameCodec {
   public static final int C2S_SCREEN_CLICK = 0x0A;
   public static final int C2S_SCREEN_CLOSED = 0x0B;
   public static final int C2S_MAP_CREATE = 0x0C;
+  public static final int C2S_SCREEN_INPUT = 0x0D;
   public static final int S2C_OFFER = 0x40;
   public static final int S2C_ACCEPT = 0x41;
   public static final int S2C_CATALOG = 0x42;
@@ -152,6 +153,12 @@ public final class FrameCodec {
     } else if (frame instanceof ClientFrame.ScreenClosed) {
       out.u8(C2S_SCREEN_CLOSED);
       out.varInt(((ClientFrame.ScreenClosed) frame).screenId());
+    } else if (frame instanceof ClientFrame.ScreenInput) {
+      ClientFrame.ScreenInput input = (ClientFrame.ScreenInput) frame;
+      out.u8(C2S_SCREEN_INPUT);
+      out.varInt(input.screenId());
+      out.varInt(input.slot());
+      out.string(input.text(), ID);
     } else if (frame instanceof ClientFrame.MapCreate) {
       ClientFrame.MapCreate create = (ClientFrame.MapCreate) frame;
       grid(create.gridW());
@@ -323,6 +330,11 @@ public final class FrameCodec {
       }
       case C2S_SCREEN_CLOSED:
         return new ClientFrame.ScreenClosed(in.varInt());
+      case C2S_SCREEN_INPUT: {
+        int screenId = in.varInt();
+        int slot = in.varInt();
+        return new ClientFrame.ScreenInput(screenId, slot, in.string(ID));
+      }
       case C2S_MAP_CREATE: {
         String renderer = in.string(ID);
         int gridW = grid(in.varInt());

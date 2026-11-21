@@ -145,10 +145,12 @@ public final class NativeScreens {
     return playerId != null && menus.containsKey(playerId);
   }
 
-  /** A {@code ScreenClick} or {@code ScreenClosed} of the player; other frames are ignored. Any thread. */
+  /** A {@code ScreenClick}, {@code ScreenInput} or {@code ScreenClosed} of the player; other frames are ignored. Any thread. */
   public void received(UUID playerId, ClientFrame frame) {
     if (frame instanceof ClientFrame.ScreenClick) {
       click(playerId, (ClientFrame.ScreenClick) frame);
+    } else if (frame instanceof ClientFrame.ScreenInput) {
+      input(playerId, (ClientFrame.ScreenInput) frame);
     } else if (frame instanceof ClientFrame.ScreenClosed) {
       OpenMenu menu = menus.get(playerId);
       if (menu != null && menu.id() == ((ClientFrame.ScreenClosed) frame).screenId() && menus.remove(playerId, menu)) {
@@ -184,6 +186,25 @@ public final class NativeScreens {
         });
       }
       return;
+    }
+  }
+
+  private void input(UUID playerId, ClientFrame.ScreenInput input) {
+    OpenMenu menu = menus.get(playerId);
+    if (menu == null || menu.id() != input.screenId() || menu.handler() == null) {
+      return;
+    }
+    for (SettingsTile tile : menu.screen().tiles()) {
+      if (tile.slot(menu.screen().columns()) == input.slot()) {
+        if (!tile.actions().isEmpty()) {
+          ownerThread.accept(playerId, () -> {
+            if (menus.get(playerId) == menu) {
+              menu.handler().onInput(playerId, tile, input.text());
+            }
+          });
+        }
+        return;
+      }
     }
   }
 

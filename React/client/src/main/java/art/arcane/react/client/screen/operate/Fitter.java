@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Ellipsizes text to a width, remembering results until the width, font or style changes. */
-final class Fitter {
+public final class Fitter {
   private static final String ELLIPSIS = "...";
   private static final int MAX_ENTRIES = 512;
 
@@ -17,7 +17,7 @@ final class Fitter {
   private boolean strong;
   private Object style;
 
-  String fit(UiDraw draw, String text, int maxWidth, UiFont textFont, boolean textStrong, Object textStyle) {
+  public String fit(UiDraw draw, String text, int maxWidth, UiFont textFont, boolean textStrong, Object textStyle) {
     if (maxWidth != width || textFont != font || textStrong != strong || textStyle != style
         || fitted.size() > MAX_ENTRIES) {
       fitted.clear();
@@ -34,7 +34,7 @@ final class Fitter {
     return result;
   }
 
-  static String ellipsize(UiDraw draw, String text, int maxWidth, UiFont font, boolean strong) {
+  public static String ellipsize(UiDraw draw, String text, int maxWidth, UiFont font, boolean strong) {
     if (maxWidth <= 0) {
       return "";
     }
