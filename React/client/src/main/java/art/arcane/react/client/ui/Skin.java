@@ -15,8 +15,18 @@ public interface Skin {
   void header(UiDraw draw, int x, int y, int w, int h, Theme theme, String title);
 
   default void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, UiState state) {
+    tab(draw, x, y, w, h, theme, label, glyph, state, UiFont.BODY);
+  }
+
+  default void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, UiState state,
+      UiFont font) {
     tab(draw, x, y, w, h, theme, label, glyph, state == UiState.HOVER ? 1.0F : 0.0F,
-        state == UiState.SELECTED ? 1.0F : 0.0F, state == UiState.DISABLED);
+        state == UiState.SELECTED ? 1.0F : 0.0F, state == UiState.DISABLED, font);
+  }
+
+  default void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, float hover,
+      float selected, boolean disabled) {
+    tab(draw, x, y, w, h, theme, label, glyph, hover, selected, disabled, UiFont.BODY);
   }
 
   /**
@@ -24,7 +34,7 @@ public interface Skin {
    * glyph-only tab.
    */
   void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, float hover, float selected,
-      boolean disabled);
+      boolean disabled, UiFont font);
 
   /** The line under a row of tabs. */
   void tabRule(UiDraw draw, int x0, int x1, int y, Theme theme);

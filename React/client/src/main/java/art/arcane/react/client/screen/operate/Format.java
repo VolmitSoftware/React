@@ -6,12 +6,32 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Value formatting for the operate tabs. Call it when data arrives, never per frame. */
 final class Format {
+  private static final Pattern GENERATED_LEAD = Pattern.compile("^Configuration for [^.:]+[.:]\\s*");
+  private static final String STOCK_FEATURE_LINE =
+      "This feature continuously monitors server behavior and applies guardrails during runtime.";
   private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT);
 
   private Format() {
+  }
+
+  /**
+   * A server description without the generated lead ("Configuration for the X feature.") or the stock feature line;
+   * empty when nothing else is left.
+   */
+  static String description(String text) {
+    if (text == null) {
+      return "";
+    }
+    String rest = GENERATED_LEAD.matcher(text.strip()).replaceFirst("");
+    rest = rest.replace(STOCK_FEATURE_LINE, "").strip();
+    if (rest.isEmpty()) {
+      return "";
+    }
+    return Character.toUpperCase(rest.charAt(0)) + rest.substring(1);
   }
 
   static String percent(double value) {

@@ -7,6 +7,7 @@ import art.arcane.react.client.maps.MapEntry;
 import art.arcane.react.client.maps.MapView;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.screen.ConsoleTab;
+import art.arcane.react.client.screen.Loading;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Theme;
@@ -33,7 +34,7 @@ public final class MapsTab implements ConsoleTab {
   static final int THUMB = 64;
   static final int LABEL = 11;
   static final int GAP = Tokens.GUTTER;
-  static final int BAR = Tokens.ROW + 4;
+  static final int BAR = Tokens.ROW;
   static final int MAX_ZOOM_STEPS = 8;
   static final int MAX_WALL_TILES = 32;
 
@@ -108,6 +109,11 @@ public final class MapsTab implements ConsoleTab {
   @Override
   public void closed() {
     closeDetail();
+    thumbnails.pause();
+  }
+
+  @Override
+  public void dispose() {
     thumbnails.close();
   }
 
@@ -239,7 +245,7 @@ public final class MapsTab implements ConsoleTab {
       if (picture != null) {
         draw.blit(picture, left, top, THUMB, THUMB, 1.0F);
       } else {
-        drawMissing(draw, theme, left, top, THUMB, THUMB);
+        Loading.pulse(draw, left, top + THUMB / 2, THUMB, theme, context.nowMs());
       }
       if (index == hovered) {
         outline(draw, left, top, THUMB, THUMB, theme.line());
@@ -279,12 +285,12 @@ public final class MapsTab implements ConsoleTab {
         draw.text(reason, x + (w - draw.textWidth(reason, UiFont.CAPTION)) / 2, bodyY + bodyH / 2 - 4, Tokens.WARN,
             UiFont.CAPTION);
       } else {
-        drawMissing(draw, theme, x, bodyY, w, bodyH);
+        Loading.pulse(draw, x, bodyY, w, theme, context.nowMs());
       }
       return;
     }
     double gui = Math.max(0.0001, draw.guiScale());
-    int factor = zoomFactor(surface.pixelWidth(), surface.pixelHeight(), w, bodyH, gui);
+    int factor = zoomFactor(surface.pixelWidth(), surface.pixelHeight(), w, bodyH, gui, zoomSteps);
     if (factor != lastZoomFactor) {
       lastZoomFactor = factor;
       zoomLabel = factor > 0 ? factor + "×" : "1/" + (-factor) + "×";
@@ -399,21 +405,22 @@ public final class MapsTab implements ConsoleTab {
     }
     gridW = nextW;
     gridH = nextH;
+    zoomSteps = 0;
     reopen();
   }
 
   private void zoom(int delta) {
-    zoomSteps = Math.max(0, Math.min(MAX_ZOOM_STEPS, zoomSteps + delta));
+    zoomSteps = Math.max(-MAX_ZOOM_STEPS, Math.min(MAX_ZOOM_STEPS, zoomSteps + delta));
   }
 
-  /** Physical pixels per map pixel: the largest whole multiple that fits, plus the zoom steps; negative divides. */
-  int zoomFactor(int pixelW, int pixelH, int areaW, int areaH, double gui) {
+  /**
+   * Physical pixels per map pixel: the largest whole multiple that fits the area, moved by the zoom steps; a negative
+   * factor divides instead.
+   */
+  static int zoomFactor(int pixelW, int pixelH, int areaW, int areaH, double gui, int steps) {
     double fit = Math.min(areaW * gui / pixelW, areaH * gui / pixelH);
-    if (fit >= 1.0) {
-      return (int) Math.floor(fit) + zoomSteps;
-    }
-    int remaining = (int) Math.ceil(1.0 / fit) - zoomSteps;
-    return remaining >= 2 ? -remaining : 2 - remaining;
+    int level = (fit >= 1.0 ? (int) Math.floor(fit) : 2 - (int) Math.ceil(1.0 / fit)) + steps;
+    return level >= 1 ? level : -(2 - Math.max(-MAX_ZOOM_STEPS, level));
   }
 
   private int spareHandles() {
@@ -446,12 +453,6 @@ public final class MapsTab implements ConsoleTab {
 
   private static double clampPan(double pan, double drawn, int area) {
     return drawn <= area ? 0.0 : Math.max(0.0, Math.min(drawn - area, pan));
-  }
-
-  private static void drawMissing(UiDraw draw, Theme theme, int left, int top, int width, int height) {
-    int textW = draw.textWidth(Tokens.MISSING, UiFont.CAPTION);
-    draw.text(Tokens.MISSING, left + (width - textW) / 2, top + (height - draw.lineHeight(UiFont.CAPTION)) / 2,
-        theme.dim(), UiFont.CAPTION);
   }
 
   private static void outline(UiDraw draw, int left, int top, int width, int height, int argb) {

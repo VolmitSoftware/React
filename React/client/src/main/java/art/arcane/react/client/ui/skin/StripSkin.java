@@ -46,7 +46,7 @@ public final class StripSkin implements Skin {
 
   @Override
   public void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, float hover,
-      float selected, boolean disabled) {
+      float selected, boolean disabled, UiFont font) {
     float tint = Tokens.STATUS_TINT * selected + 0.06F * hover * (1.0F - selected);
     if (tint > 0.0F) {
       draw.fill(x, y, x + w, y + h, Tokens.alpha(theme.lineRgb(), tint));
@@ -54,7 +54,7 @@ public final class StripSkin implements Skin {
     Chrome.lineLeftOf(draw, x + w, y, y + h, 1, theme.dim());
     int ink = disabled ? Chrome.fade(theme.sub(), 0.5F)
         : Motion.mix(Motion.mix(theme.sub(), theme.text(), hover), theme.line(), selected);
-    SkinText.centered(draw, x, y, w, h, label, glyph, ink, UiFont.BODY, true);
+    SkinText.centered(draw, x, y, w, h, label, glyph, ink, font, true);
   }
 
   @Override

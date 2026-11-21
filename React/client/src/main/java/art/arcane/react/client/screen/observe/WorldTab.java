@@ -34,9 +34,9 @@ public final class WorldTab extends ObserveTab {
       new Kind("entities-animals", "animals", Icon.entity("minecraft:cow")),
       new Kind("entities-hostile", "hostile", Icon.entity("minecraft:zombie")),
       new Kind("villagers", "villagers", Icon.entity("minecraft:villager")),
-      new Kind("projectiles", "projectiles", Icon.entity("minecraft:arrow")),
-      new Kind("ground-items", "items", Icon.entity("minecraft:item")),
-      new Kind("physics-entities", "physics", Icon.entity("minecraft:falling_block")));
+      new Kind("projectiles", "projectiles", Icon.item("minecraft:arrow")),
+      new Kind("ground-items", "items", Icon.item("minecraft:bundle")),
+      new Kind("physics-entities", "physics", Icon.block("minecraft:sand")));
   /** Chunk and block entity rows: sampler id, label key, and the block whose icon stands for the kind. */
   static final List<Kind> BLOCKS = List.of(
       new Kind("chunks", "chunks", Icon.glyph(Glyph.CHUNK)),

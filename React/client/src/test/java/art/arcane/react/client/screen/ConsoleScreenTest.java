@@ -11,6 +11,7 @@ import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
+import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiMouseEvent;
@@ -101,6 +102,24 @@ class ConsoleScreenTest {
     accept(ClientRole.VIEWER);
     screen.render(draw, 0, 0, 0L);
     assertEquals(List.of("a"), rendered);
+  }
+
+  @Test
+  void tabRowTightensThenShrinksThenLabelsOnlyTheSelectedTab() {
+    List<String> titles = List.of("Overview", "Timings", "Memory");
+    int body = 3 * (ConsoleScreen.GLYPH + 4) + 21 * 5;
+    assertEquals(new ConsoleScreen.RowFit(UiFont.BODY, Tokens.GRID, false),
+        ConsoleScreen.fitRow(draw, titles, body + 6 * Tokens.GRID, 0));
+    assertEquals(new ConsoleScreen.RowFit(UiFont.BODY, ConsoleScreen.TIGHT_PAD, false),
+        ConsoleScreen.fitRow(draw, titles, body + 6 * ConsoleScreen.TIGHT_PAD, 0));
+    assertEquals(new ConsoleScreen.RowFit(UiFont.CAPTION, Tokens.GRID, false),
+        ConsoleScreen.fitRow(draw, titles, body - 21 + 6 * Tokens.GRID, 0));
+    assertEquals(new ConsoleScreen.RowFit(UiFont.CAPTION, ConsoleScreen.TIGHT_PAD, false),
+        ConsoleScreen.fitRow(draw, titles, body - 21 + 6 * ConsoleScreen.TIGHT_PAD, 0));
+    assertEquals(new ConsoleScreen.RowFit(UiFont.BODY, ConsoleScreen.TIGHT_PAD, true),
+        ConsoleScreen.fitRow(draw, titles, 3 * (ConsoleScreen.GLYPH + 4) + 4 + 8 * 5, 0));
+    assertEquals(new ConsoleScreen.RowFit(UiFont.CAPTION, ConsoleScreen.TIGHT_PAD, true),
+        ConsoleScreen.fitRow(draw, titles, 3 * (ConsoleScreen.GLYPH + 4) + 4 + 8 * 4, 0));
   }
 
   private ConsoleScreen screen() {

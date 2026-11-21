@@ -55,12 +55,12 @@ public final class SlabSkin implements Skin {
 
   @Override
   public void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, float hover,
-      float selected, boolean disabled) {
+      float selected, boolean disabled, UiFont font) {
     if (selected > 0.0F) {
       Chrome.lineAbove(draw, x, x + w, y + h, Chrome.emphasis(draw), Chrome.fade(theme.line(), selected));
     }
     int ink = disabled ? Chrome.fade(theme.sub(), 0.5F) : Motion.mix(theme.sub(), theme.text(), Math.max(selected, hover));
-    SkinText.centered(draw, x, y, w, h, label, glyph, ink, UiFont.BODY, true);
+    SkinText.centered(draw, x, y, w, h, label, glyph, ink, font, true);
   }
 
   @Override

@@ -6,14 +6,15 @@ import art.arcane.react.client.ui.UiSurface;
 import art.arcane.react.client.ui.UiSurfaces;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Live gallery thumbnails within the server's handle limit: visible renderers take turns on a few one-tile views, each
- * kept open until its first frame lands in the renderer's thumbnail surface, then refreshed in rotation.
+ * kept open until its first frame lands in the renderer's thumbnail surface, then refreshed in rotation. Pictures stay
+ * cached, least recently shown evicted first, so scrolling back shows them at once.
  */
 final class MapThumbnails {
   static final long REFRESH_MS = 4_000L;
@@ -24,7 +25,7 @@ final class MapThumbnails {
 
   private final MapClient client;
   private final UiSurfaces surfaces;
-  private final Map<String, Thumb> thumbs = new HashMap<>();
+  private final Map<String, Thumb> thumbs = new LinkedHashMap<>(16, 0.75F, true);
   private final List<Thumb> live = new ArrayList<>(MapClient.MAX_HANDLES);
   private long openedAtMs = Long.MIN_VALUE;
 

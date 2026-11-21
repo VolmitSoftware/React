@@ -57,11 +57,11 @@ public final class WireSkin implements Skin {
 
   @Override
   public void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, float hover,
-      float selected, boolean disabled) {
+      float selected, boolean disabled, UiFont font) {
     int rule = Motion.mix(Motion.mix(theme.dim(), theme.sub(), hover * 0.6F), theme.line(), selected);
     Chrome.lineAbove(draw, x, x + w, y + h, Chrome.emphasis(draw), rule);
     int ink = disabled ? Chrome.fade(theme.sub(), 0.5F) : Motion.mix(theme.sub(), theme.text(), Math.max(selected, hover));
-    SkinText.centered(draw, x, y, w, h - 1, label, glyph, ink, UiFont.BODY, selected > 0.5F);
+    SkinText.centered(draw, x, y, w, h - 1, label, glyph, ink, font, selected > 0.5F);
   }
 
   @Override

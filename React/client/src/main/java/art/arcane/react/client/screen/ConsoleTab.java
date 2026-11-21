@@ -25,6 +25,10 @@ public interface ConsoleTab {
   default void closed() {
   }
 
+  /** The console closed for good; releases what {@link #closed()} kept for the tab's return. */
+  default void dispose() {
+  }
+
   /** Lets the tab open another tab; called once before {@link #opened()}. */
   default void navigator(ConsoleNavigator navigator) {
   }

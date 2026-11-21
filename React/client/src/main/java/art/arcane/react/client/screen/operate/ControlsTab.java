@@ -71,6 +71,8 @@ public final class ControlsTab implements ConsoleTab {
   private int listW;
   private int listH;
   private Object formSource;
+  private Object descriptionSource;
+  private String descriptionText = "";
   private String formId;
   private OperateApi.Resource<?> pending;
   private Section pendingSection;
@@ -307,9 +309,12 @@ public final class ControlsTab implements ConsoleTab {
     }
     draw.text(names.fit(draw, item.name == null ? item.id : item.name, pw, UiFont.TITLE, true, context.style()), px, py,
         theme.text(), UiFont.TITLE, true);
-    draw.text(details.fit(draw, item.description == null ? "" : item.description, pw, UiFont.CAPTION, false,
-        context.style()), px, py + 15, theme.sub(), UiFont.CAPTION);
-    int formY = py + 28;
+    String description = description(item, item.description);
+    if (!description.isEmpty()) {
+      draw.text(details.fit(draw, description, pw, UiFont.CAPTION, false, context.style()), px, py + 15, theme.sub(),
+          UiFont.CAPTION);
+    }
+    int formY = description.isEmpty() ? py + 18 : py + 28;
     int footerY = py + ph - Paint.BUTTON_H;
     Form form = formView.form();
     if (form.size() == 0) {
@@ -330,6 +335,15 @@ public final class ControlsTab implements ConsoleTab {
         Glyph.RESET, dirty, false, REVERT, 0);
   }
 
+  /** The shown description of {@code source}, worked out once per item. */
+  private String description(Object source, String raw) {
+    if (source != descriptionSource) {
+      descriptionSource = source;
+      descriptionText = Format.description(raw);
+    }
+    return descriptionText;
+  }
+
   private void renderActionPane(UiDraw draw, RenderContext context, ActionDescriptorDto action, int px, int py, int pw,
                                 int ph) {
     Theme theme = context.theme();
@@ -346,9 +360,12 @@ public final class ControlsTab implements ConsoleTab {
       draw.text(destructiveLabel, px + 10, detailY, Tokens.WARN, UiFont.CAPTION, true);
       detailY += 10;
     }
-    draw.text(details.fit(draw, action.description == null ? "" : action.description, pw, UiFont.CAPTION, false,
-        context.style()), px, detailY, theme.sub(), UiFont.CAPTION);
-    int formY = detailY + 13;
+    String description = description(action, action.description);
+    if (!description.isEmpty()) {
+      draw.text(details.fit(draw, description, pw, UiFont.CAPTION, false, context.style()), px, detailY, theme.sub(),
+          UiFont.CAPTION);
+    }
+    int formY = description.isEmpty() ? detailY + 3 : detailY + 13;
     int footerY = py + ph - Paint.BUTTON_H;
     boolean allowed = Access.run(role.get(), action);
     Form form = formView.form();
@@ -502,7 +519,7 @@ public final class ControlsTab implements ConsoleTab {
     }
     if (action.destructive && !confirmed) {
       confirm.open(Lang.get("react.client.operate.controls.run.confirm", action.name == null ? action.id : action.name),
-          action.description, runLabel, RUN, 0);
+          description(action, action.description), runLabel, RUN, 0);
       return;
     }
     Map<String, Object> body = new LinkedHashMap<>();

@@ -28,8 +28,15 @@ import art.arcane.volmlib.util.format.Form;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class SamplerIncidentScore extends ReactCachedSampler {
+  private static final Pattern TAGGED_RATE = Pattern.compile("^([A-Z]+)(/[a-z]+)$");
+  private static final Pattern TAG = Pattern.compile("^[a-z]?[A-Z][A-Z0-9]+$");
+  private static final Set<String> BYTE_UNITS = Set.of("B", "KB", "MB", "GB", "TB", "PB");
+
   public static final String ID = "incident-score";
   private static final List<MetricSpec> METRICS = List.of(
       new MetricSpec(SamplerTickMsP95.ID, 0.30D, 50D, 150D),
@@ -142,8 +149,42 @@ public class SamplerIncidentScore extends ReactCachedSampler {
     if (sampler == null) {
       return Form.f(value, 2);
     }
-    String suffix = sampler.formattedSuffix(value);
-    return sampler.formattedValue(value) + (suffix == null || suffix.isBlank() ? "" : " " + suffix);
+    return withUnit(sampler.formattedValue(value), unit(sampler.formattedSuffix(value)));
+  }
+
+  /**
+   * The measure in a chat-bar suffix, as the web panel reads it: in-game tags go ("ms P95" is "ms", "SPIKE/m" is
+   * "/min", "BACKLOG" is nothing) and byte units stay.
+   */
+  static String unit(String suffix) {
+    String trimmed = suffix == null ? "" : suffix.strip();
+    if (trimmed.isEmpty()) {
+      return "";
+    }
+    String first = trimmed.split("\\s+")[0];
+    Matcher rate = TAGGED_RATE.matcher(first);
+    if (rate.matches()) {
+      return BYTE_UNITS.contains(rate.group(1)) ? first : spelledOut(rate.group(2));
+    }
+    if (TAG.matcher(first).matches() && !BYTE_UNITS.contains(first)) {
+      return "";
+    }
+    return spelledOut(first);
+  }
+
+  static String withUnit(String value, String unit) {
+    if (unit.isEmpty()) {
+      return value;
+    }
+    return "%".equals(unit) ? value + unit : value + " " + unit;
+  }
+
+  private static String spelledOut(String unit) {
+    return switch (unit) {
+      case "/t" -> "/tick";
+      case "/m" -> "/min";
+      default -> unit;
+    };
   }
 
   private String title(String id) {

@@ -39,6 +39,10 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
   static final int RAIL_W = 86;
   static final int RAIL_ROW = 20;
   static final int GLYPH = 8;
+  static final int TIGHT_PAD = 2;
+  private static final List<RowFit> ROW_FITS = List.of(new RowFit(UiFont.BODY, Tokens.GRID, false),
+      new RowFit(UiFont.BODY, TIGHT_PAD, false), new RowFit(UiFont.CAPTION, Tokens.GRID, false),
+      new RowFit(UiFont.CAPTION, TIGHT_PAD, false));
 
   private final ClientSession session;
   private final List<ConsoleTab> tabs = new ArrayList<>();
@@ -54,7 +58,8 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
   private int[] tabY = new int[0];
   private int[] tabW = new int[0];
   private int[] tabH = new int[0];
-  private boolean[] glyphOnly = new boolean[0];
+  private UiFont tabFont = UiFont.BODY;
+  private boolean iconsOnly;
   private int width;
   private int height;
   private int contentX;
@@ -186,6 +191,9 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
     if (selected != null) {
       selected.closed();
     }
+    for (ConsoleTab tab : tabs) {
+      tab.dispose();
+    }
     frame.close();
     header.close();
   }
@@ -213,6 +221,7 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
     }
     selected = tab;
     tabChangedAtMs = Motion.now();
+    layoutDirty |= iconsOnly;
     tab.bounds(contentX, contentY, contentW, contentH);
     tab.opened();
   }
@@ -266,7 +275,6 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
     tabY = new int[count];
     tabW = new int[count];
     tabH = new int[count];
-    glyphOnly = new boolean[count];
     int innerX = frame.contentX();
     int innerW = frame.contentW();
     int top = frame.contentY();
@@ -292,32 +300,24 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
     }
   }
 
-  /** Tabs in one row; labels drop to glyphs, widest first, until the row fits. */
+  /**
+   * Tabs in one row, every one with glyph and label. When they do not fit the padding tightens, then the labels drop to
+   * the caption font; only then do all tabs show glyphs alone, with the selected tab still labelled.
+   */
   private void layoutRow(UiDraw draw, Style style, int x, int y, int w) {
     int count = visible.size();
     if (count == 0) {
       return;
     }
+    RowFit fit = fitRow(draw, titles, w, visible.indexOf(selected));
+    tabFont = fit.font();
+    iconsOnly = fit.iconsOnly();
     int[] natural = new int[count];
     int total = 0;
     for (int index = 0; index < count; index++) {
-      natural[index] = GLYPH + 4 + draw.textWidth(titles.get(index), UiFont.BODY, true) + 2 * Tokens.GRID;
+      boolean labelled = !iconsOnly || visible.get(index) == selected;
+      natural[index] = tabWidth(draw, labelled ? titles.get(index) : null, fit.font(), fit.pad());
       total += natural[index];
-    }
-    int iconW = GLYPH + 2 * Tokens.GRID;
-    while (total > w) {
-      int widest = -1;
-      for (int index = 0; index < count; index++) {
-        if (!glyphOnly[index] && (widest < 0 || natural[index] > natural[widest])) {
-          widest = index;
-        }
-      }
-      if (widest < 0) {
-        break;
-      }
-      glyphOnly[widest] = true;
-      total += iconW - natural[widest];
-      natural[widest] = iconW;
     }
     if (style == Style.STRIP) {
       int cursor = x;
@@ -341,13 +341,40 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
     }
   }
 
+  /** The first of body, tight body, caption, tight caption that fits {@code w}; otherwise glyphs with one label. */
+  static RowFit fitRow(UiDraw draw, List<String> titles, int w, int selectedIndex) {
+    for (RowFit candidate : ROW_FITS) {
+      int total = 0;
+      for (String title : titles) {
+        total += tabWidth(draw, title, candidate.font(), candidate.pad());
+      }
+      if (total <= w) {
+        return candidate;
+      }
+    }
+    UiFont font = UiFont.BODY;
+    if (selectedIndex >= 0) {
+      int glyphs = (titles.size() - 1) * tabWidth(draw, null, UiFont.BODY, TIGHT_PAD);
+      String label = titles.get(selectedIndex);
+      font = glyphs + tabWidth(draw, label, UiFont.BODY, TIGHT_PAD) <= w ? UiFont.BODY : UiFont.CAPTION;
+    }
+    return new RowFit(font, TIGHT_PAD, true);
+  }
+
+  private static int tabWidth(UiDraw draw, String label, UiFont font, int pad) {
+    return GLYPH + 2 * pad + (label == null ? 0 : 4 + draw.textWidth(label, font, true));
+  }
+
+  record RowFit(UiFont font, int pad, boolean iconsOnly) {
+  }
+
   private void renderTabs(UiDraw draw, Skin skin, Theme theme, int mouseX, int mouseY) {
     for (int index = 0; index < visible.size() && index < tabX.length; index++) {
       ConsoleTab tab = visible.get(index);
       UiState state = tab == selected ? UiState.SELECTED
           : inside(mouseX, mouseY, tabX[index], tabY[index], tabW[index], tabH[index]) ? UiState.HOVER : UiState.IDLE;
-      String label = glyphOnly[index] ? "" : titles.get(index);
-      skin.tab(draw, tabX[index], tabY[index], tabW[index], tabH[index], theme, label, tab.glyph(), state);
+      String label = iconsOnly && tab != selected ? "" : titles.get(index);
+      skin.tab(draw, tabX[index], tabY[index], tabW[index], tabH[index], theme, label, tab.glyph(), state, tabFont);
     }
   }
 
