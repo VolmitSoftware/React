@@ -25,6 +25,14 @@ public interface ConsoleTab {
   default void closed() {
   }
 
+  /** Lets the tab open another tab; called once before {@link #opened()}. */
+  default void navigator(ConsoleNavigator navigator) {
+  }
+
+  /** Narrows the tab to {@code argument}, as another tab asked through {@link ConsoleNavigator#open}. */
+  default void focus(String argument) {
+  }
+
   /** The tab's content rectangle in GUI units. */
   void bounds(int x, int y, int w, int h);
 

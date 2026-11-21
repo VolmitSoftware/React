@@ -1,0 +1,162 @@
+{
+ "/api/v1/summary": {
+  "file": "00-summary.json",
+  "status": 200
+ },
+ "/api/v1/incidents": {
+  "file": "01-incidents.json",
+  "status": 200
+ },
+ "/api/v1/environment": {
+  "file": "02-environment.json",
+  "status": 200
+ },
+ "/api/v1/worlds": {
+  "file": "03-worlds.json",
+  "status": 200
+ },
+ "/api/v1/players": {
+  "file": "04-players.json",
+  "status": 200
+ },
+ "/api/v1/owners/cost": {
+  "file": "05-owners-cost.json",
+  "status": 200
+ },
+ "/api/v1/metrics/catalog": {
+  "file": "06-metrics-catalog.json",
+  "status": 200
+ },
+ "/api/v1/metrics/range?range=1h&ids=tick-time,tick-ms-p95,tick-ms-p99": {
+  "file": "08-metrics-range-range-1h-ids-tick-time-tick-ms-p95-tick-ms-p99.json",
+  "status": 200
+ },
+ "/api/v1/metrics/range?range=6h&ids=tick-time,tick-ms-p95,tick-ms-p99": {
+  "file": "09-metrics-range-range-6h-ids-tick-time-tick-ms-p95-tick-ms-p99.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps": {
+  "file": "10-heatmaps.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/adapt-runtime-pressure-overlay?radius=8&world=minecraft%3Aoverworld": {
+  "file": "11-heatmaps-adapt-runtime-pressure-overlay-radius-8-world-minec.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/adapt-runtime-pressure-overlay?radius=16&world=minecraft%3Aoverworld": {
+  "file": "12-heatmaps-adapt-runtime-pressure-overlay-radius-16-world-mine.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/animus-runtime-pressure-overlay?radius=8&world=minecraft%3Aoverworld": {
+  "file": "13-heatmaps-animus-runtime-pressure-overlay-radius-8-world-mine.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/animus-runtime-pressure-overlay?radius=16&world=minecraft%3Aoverworld": {
+  "file": "14-heatmaps-animus-runtime-pressure-overlay-radius-16-world-min.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/chunk-load-gen-cost-map?radius=8&world=minecraft%3Aoverworld": {
+  "file": "15-heatmaps-chunk-load-gen-cost-map-radius-8-world-minecraft-3A.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/chunk-load-gen-cost-map?radius=16&world=minecraft%3Aoverworld": {
+  "file": "16-heatmaps-chunk-load-gen-cost-map-radius-16-world-minecraft-3.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/chunk-sampler-map?radius=8&world=minecraft%3Aoverworld": {
+  "file": "17-heatmaps-chunk-sampler-map-radius-8-world-minecraft-3Aoverwo.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/chunk-sampler-map?radius=16&world=minecraft%3Aoverworld": {
+  "file": "18-heatmaps-chunk-sampler-map-radius-16-world-minecraft-3Aoverw.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/entity-pressure-heatmap?radius=8&world=minecraft%3Aoverworld": {
+  "file": "19-heatmaps-entity-pressure-heatmap-radius-8-world-minecraft-3A.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/entity-pressure-heatmap?radius=16&world=minecraft%3Aoverworld": {
+  "file": "20-heatmaps-entity-pressure-heatmap-radius-16-world-minecraft-3.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/hopper-container-throughput-map?radius=8&world=minecraft%3Aoverworld": {
+  "file": "21-heatmaps-hopper-container-throughput-map-radius-8-world-mine.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/hopper-container-throughput-map?radius=16&world=minecraft%3Aoverworld": {
+  "file": "22-heatmaps-hopper-container-throughput-map-radius-16-world-min.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/iris-generation-pressure-overlay?radius=8&world=minecraft%3Aoverworld": {
+  "file": "23-heatmaps-iris-generation-pressure-overlay-radius-8-world-min.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/iris-generation-pressure-overlay?radius=16&world=minecraft%3Aoverworld": {
+  "file": "24-heatmaps-iris-generation-pressure-overlay-radius-16-world-mi.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/player-impact-overlay?radius=8&world=minecraft%3Aoverworld": {
+  "file": "25-heatmaps-player-impact-overlay-radius-8-world-minecraft-3Aov.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/player-impact-overlay?radius=16&world=minecraft%3Aoverworld": {
+  "file": "26-heatmaps-player-impact-overlay-radius-16-world-minecraft-3Ao.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/redstone-activity-heatmap?radius=8&world=minecraft%3Aoverworld": {
+  "file": "27-heatmaps-redstone-activity-heatmap-radius-8-world-minecraft-.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/redstone-activity-heatmap?radius=16&world=minecraft%3Aoverworld": {
+  "file": "28-heatmaps-redstone-activity-heatmap-radius-16-world-minecraft.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/tick-spike-origin-replay-map?radius=8&world=minecraft%3Aoverworld": {
+  "file": "29-heatmaps-tick-spike-origin-replay-map-radius-8-world-minecra.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/tick-spike-origin-replay-map?radius=16&world=minecraft%3Aoverworld": {
+  "file": "30-heatmaps-tick-spike-origin-replay-map-radius-16-world-minecr.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/adapt-runtime-pressure-overlay": {
+  "file": "40-heatmaps-adapt-runtime-pressure-overlay.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/animus-runtime-pressure-overlay": {
+  "file": "40-heatmaps-animus-runtime-pressure-overlay.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/chunk-load-gen-cost-map": {
+  "file": "40-heatmaps-chunk-load-gen-cost-map.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/chunk-sampler-map": {
+  "file": "40-heatmaps-chunk-sampler-map.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/entity-pressure-heatmap": {
+  "file": "40-heatmaps-entity-pressure-heatmap.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/hopper-container-throughput-map": {
+  "file": "40-heatmaps-hopper-container-throughput-map.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/iris-generation-pressure-overlay": {
+  "file": "40-heatmaps-iris-generation-pressure-overlay.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/player-impact-overlay": {
+  "file": "40-heatmaps-player-impact-overlay.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/redstone-activity-heatmap": {
+  "file": "40-heatmaps-redstone-activity-heatmap.json",
+  "status": 200
+ },
+ "/api/v1/heatmaps/tick-spike-origin-replay-map": {
+  "file": "40-heatmaps-tick-spike-origin-replay-map.json",
+  "status": 200
+ }
+}

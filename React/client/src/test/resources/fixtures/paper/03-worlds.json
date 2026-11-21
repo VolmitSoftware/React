@@ -1,0 +1,1 @@
+{"data":[{"key":"minecraft:overworld","name":"world","pressureMode":"NORMAL","budgetMs":35.0,"panicMs":50.0,"releaseMs":28.0},{"key":"minecraft:the_nether","name":"world_nether","pressureMode":"NORMAL","budgetMs":35.0,"panicMs":50.0,"releaseMs":28.0},{"key":"minecraft:the_end","name":"world_the_end","pressureMode":"NORMAL","budgetMs":35.0,"panicMs":50.0,"releaseMs":28.0}]}
