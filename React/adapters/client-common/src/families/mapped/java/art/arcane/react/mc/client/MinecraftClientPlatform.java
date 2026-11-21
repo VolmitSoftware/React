@@ -1,0 +1,173 @@
+package art.arcane.react.mc.client;
+
+import art.arcane.react.client.ClientKey;
+import art.arcane.react.client.ClientKeyBind;
+import art.arcane.react.client.ClientPlatform;
+import art.arcane.react.client.ClientTransport;
+import art.arcane.react.client.ReactClient;
+import art.arcane.react.client.data.ClientSession;
+import art.arcane.react.client.ui.UiHost;
+import art.arcane.react.client.ui.UiKeys;
+import art.arcane.react.client.ui.UiSurfaces;
+import art.arcane.react.mod.network.UiClientInbound;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The Minecraft side of {@link ReactClient}: key mappings, the HUD layer, the screen host and the {@code react:ui}
+ * inbound hop to the client thread. Loader client entry points call {@link #start} once, then forward their events.
+ */
+public final class MinecraftClientPlatform implements ClientPlatform {
+    private static final Logger LOGGER = LoggerFactory.getLogger("React");
+    private static final ResourceLocation HUD_LAYER = ResourceLocation.tryBuild("react", "hud");
+    private static volatile MinecraftClientPlatform platform;
+
+    private final String loader;
+    private final ClientTransport transport;
+    private final KeyFactory keys;
+    private final List<KeyMapping> mappings = new ArrayList<>();
+    private final MinecraftUiHost host;
+    private final MinecraftUiSurfaces surfaces;
+    private final MinecraftUiDraw hud;
+    private final ClientQa qa;
+
+    private MinecraftClientPlatform(String loader, Path configDirectory, ClientTransport transport, KeyFactory keys, OwnerLogos logos) {
+        this.loader = loader;
+        this.transport = transport;
+        this.keys = keys;
+        GameIcons icons = new GameIcons(logos, this::warn);
+        this.host = new MinecraftUiHost(configDirectory, icons);
+        this.surfaces = new MinecraftUiSurfaces(this::warn);
+        this.hud = new MinecraftUiDraw(icons);
+        this.qa = ClientQa.fromSystemProperty(configDirectory.resolveSibling("react-qa"));
+    }
+
+    /** Creates the client once, from the loader's client entry point, before its key registration event. */
+    public static synchronized void start(String loader, Path configDirectory, ClientTransport transport, KeyFactory keys,
+            OwnerLogos logos) {
+        if (platform != null) {
+            return;
+        }
+        MinecraftClientPlatform created = new MinecraftClientPlatform(loader, configDirectory, transport, keys, logos);
+        platform = created;
+        UiClientInbound.handler((byte[] payload) -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft.isSameThread()) {
+                ReactClient.received(payload);
+            } else {
+                minecraft.execute(() -> ReactClient.received(payload));
+            }
+        });
+        ReactClient.init(created);
+        if (created.qa != null) {
+            ReactClient.onSession((ClientSession session) -> created.qa.session(session));
+        }
+    }
+
+    /** The mappings {@link ReactClient#init} registered, for the loader's registration event. */
+    public static List<KeyMapping> keyMappings() {
+        MinecraftClientPlatform current = platform;
+        return current == null ? List.of() : List.copyOf(current.mappings);
+    }
+
+    public static ResourceLocation hudLayer() {
+        return HUD_LAYER;
+    }
+
+    public static void renderHud(GuiGraphics graphics) {
+        MinecraftClientPlatform current = platform;
+        if (current != null && !McCompat.hudHidden()) {
+            ReactClient.renderHud(current.hud.bind(graphics), System.currentTimeMillis());
+        }
+    }
+
+    /** End of every client tick. */
+    public static void tick() {
+        MinecraftClientPlatform current = platform;
+        if (current == null) {
+            return;
+        }
+        ReactClient.tick(System.currentTimeMillis());
+        if (current.qa != null) {
+            current.qa.tick(current.host);
+        }
+    }
+
+    /** The player entered play on a server or in singleplayer. */
+    public static void joined() {
+        if (platform != null) {
+            ReactClient.joined();
+        }
+    }
+
+    /** The server announced {@code react:ui} after the join; says hello unless a session already started. */
+    public static void channelOpened() {
+        if (platform != null && ReactClient.session().state() == ClientSession.State.OFFLINE) {
+            ReactClient.joined();
+        }
+    }
+
+    public static void left() {
+        if (platform != null) {
+            ReactClient.left();
+        }
+    }
+
+    @Override
+    public UiHost host() {
+        return host;
+    }
+
+    @Override
+    public ClientTransport transport() {
+        return transport;
+    }
+
+    @Override
+    public UiSurfaces surfaces() {
+        return surfaces;
+    }
+
+    @Override
+    public ClientKey registerKey(ClientKeyBind bind) {
+        boolean alt = bind.modifierKey() != UiKeys.UNBOUND;
+        KeyMapping mapping = keys.create(bind.translationKey(), McInput.binding(bind.defaultKey()), alt, ClientKeyBind.CATEGORY);
+        mappings.add(mapping);
+        if (!alt || keys.nativeModifiers()) {
+            return mapping::consumeClick;
+        }
+        int modifier = bind.modifierKey();
+        return () -> {
+            while (mapping.consumeClick()) {
+                if (!mapping.isDefault() || McInput.down(modifier)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+    }
+
+    @Override
+    public String loader() {
+        return loader;
+    }
+
+    @Override
+    public String minecraftVersion() {
+        return SharedConstants.getCurrentVersion().getName();
+    }
+
+    @Override
+    public void warn(String message) {
+        LOGGER.warn(message);
+    }
+}

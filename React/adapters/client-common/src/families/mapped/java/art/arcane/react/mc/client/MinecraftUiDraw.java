@@ -1,0 +1,277 @@
+package art.arcane.react.mc.client;
+
+import art.arcane.react.client.ui.Glyph;
+import art.arcane.react.client.ui.Style;
+import art.arcane.react.client.ui.Theme;
+import art.arcane.react.client.ui.Tokens;
+import art.arcane.react.client.ui.UiDraw;
+import art.arcane.react.client.ui.UiFont;
+import art.arcane.react.client.ui.UiSurface;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * {@link UiDraw} over the frame's {@link GuiGraphics}, render thread only. Text uses the active style's font
+ * providers; styled text and its width are cached per font so steady frames allocate nothing.
+ */
+final class MinecraftUiDraw implements UiDraw {
+    private static final int TEXT_CACHE_LIMIT = 2048;
+    private static final float REGULAR_EM = 9.0F;
+    private static final float HERO_EM = 18.0F;
+    private static final int ITEM_PIXELS = 16;
+    private static final int WEIGHTS = 3;
+
+    private final ResourceLocation[] fonts = new ResourceLocation[Style.values().length * WEIGHTS];
+    @SuppressWarnings("unchecked")
+    private final Map<String, Line>[] lines = new Map[Style.values().length * WEIGHTS];
+    private final GameIcons icons;
+    private GuiGraphics graphics;
+
+    MinecraftUiDraw(GameIcons icons) {
+        this.icons = icons;
+    }
+
+    MinecraftUiDraw bind(GuiGraphics frame) {
+        graphics = frame;
+        return this;
+    }
+
+    @Override
+    public int width() {
+        return graphics.guiWidth();
+    }
+
+    @Override
+    public int height() {
+        return graphics.guiHeight();
+    }
+
+    @Override
+    public double guiScale() {
+        return Minecraft.getInstance().getWindow().getGuiScale();
+    }
+
+    @Override
+    public void fill(int left, int top, int right, int bottom, int argb) {
+        if ((argb >>> 24) != 0) {
+            graphics.fill(left, top, right, bottom, argb);
+        }
+    }
+
+    @Override
+    public void hairlineH(int x0, int x1, int y, int argb) {
+        int scale = physical();
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.scale(1.0F / scale, 1.0F / scale, 1.0F);
+        graphics.fill(Math.min(x0, x1) * scale, y * scale, Math.max(x0, x1) * scale, y * scale + 1, argb);
+        pose.popPose();
+    }
+
+    @Override
+    public void hairlineV(int x, int y0, int y1, int argb) {
+        int scale = physical();
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.scale(1.0F / scale, 1.0F / scale, 1.0F);
+        graphics.fill(x * scale, Math.min(y0, y1) * scale, x * scale + 1, Math.max(y0, y1) * scale, argb);
+        pose.popPose();
+    }
+
+    @Override
+    public void text(String text, int x, int y, int argb, UiFont font, boolean strong) {
+        // The font renderer draws an alpha under 4 as opaque.
+        if ((argb >>> 24) < 4 || text.isEmpty()) {
+            return;
+        }
+        Line line = line(text, font, strong);
+        float scale = scale(font);
+        if (scale == 1.0F) {
+            graphics.drawString(mcFont(), line.text, x, y, argb, false);
+            return;
+        }
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate((float) x, (float) y, 0.0F);
+        pose.scale(scale, scale, 1.0F);
+        graphics.drawString(mcFont(), line.text, 0, 0, argb, false);
+        pose.popPose();
+    }
+
+    @Override
+    public int textWidth(String text, UiFont font, boolean strong) {
+        return text.isEmpty() ? 0 : (int) Math.ceil(line(text, font, strong).width * scale(font));
+    }
+
+    @Override
+    public int lineHeight(UiFont font) {
+        return font.size();
+    }
+
+    @Override
+    public void blit(UiSurface surface, int x, int y, int w, int h, float alpha) {
+        if (!(surface instanceof MinecraftUiSurfaces.Surface) || alpha <= 0.0F) {
+            return;
+        }
+        ResourceLocation texture = ((MinecraftUiSurfaces.Surface) surface).prepare();
+        if (texture == null) {
+            return;
+        }
+        int pixelWidth = surface.pixelWidth();
+        int pixelHeight = surface.pixelHeight();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, Math.min(1.0F, alpha));
+        graphics.blit(texture, x, y, w, h, 0.0F, 0.0F, pixelWidth, pixelHeight, pixelWidth, pixelHeight);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+    }
+
+    @Override
+    public void pushScissor(int left, int top, int right, int bottom) {
+        graphics.enableScissor(left, top, right, bottom);
+    }
+
+    @Override
+    public void popScissor() {
+        graphics.disableScissor();
+    }
+
+    @Override
+    public void pushPose() {
+        graphics.pose().pushPose();
+    }
+
+    @Override
+    public void popPose() {
+        graphics.pose().popPose();
+    }
+
+    @Override
+    public void translate(float x, float y) {
+        graphics.pose().translate(x, y, 0.0F);
+    }
+
+    @Override
+    public void scale(float factor) {
+        graphics.pose().scale(factor, factor, 1.0F);
+    }
+
+    @Override
+    public void item(String itemId, int x, int y, int size) {
+        if (!stack(icons.item(itemId), x, y, size)) {
+            glyph(Glyph.CHUNK, x, y, size, Tokens.current().theme().sub());
+        }
+    }
+
+    @Override
+    public void entity(String entityTypeId, int x, int y, int size) {
+        if (!stack(icons.entity(entityTypeId), x, y, size)) {
+            glyph(Glyph.ENTITY, x, y, size, Tokens.current().theme().sub());
+        }
+    }
+
+    @Override
+    public void block(String blockId, int x, int y, int size) {
+        if (!stack(icons.block(blockId), x, y, size)) {
+            glyph(Glyph.CHUNK, x, y, size, Tokens.current().theme().sub());
+        }
+    }
+
+    @Override
+    public void ownerIcon(String ownerId, int x, int y, int size) {
+        GameIcons.Owner owner = icons.owner(ownerId);
+        if (owner.texture() != null) {
+            int longEdge = Math.max(owner.width(), owner.height());
+            int drawWidth = Math.max(1, size * owner.width() / longEdge);
+            int drawHeight = Math.max(1, size * owner.height() / longEdge);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            graphics.blit(owner.texture(), x + (size - drawWidth) / 2, y + (size - drawHeight) / 2, drawWidth, drawHeight, 0.0F, 0.0F,
+                    owner.width(), owner.height(), owner.width(), owner.height());
+            RenderSystem.disableBlend();
+            return;
+        }
+        Theme theme = Tokens.current().theme();
+        fill(x, y, x + size, y + size, theme.dim());
+        hairlineH(x, x + size, y, theme.line());
+        hairlineH(x, x + size, y + size, theme.line());
+        hairlineV(x, y, y + size, theme.line());
+        hairlineV(x + size, y, y + size, theme.line());
+        String monogram = owner.monogram();
+        UiFont font = size >= 14 ? UiFont.BODY : UiFont.CAPTION;
+        text(monogram, x + (size - textWidth(monogram, font, true)) / 2, y + (size - font.size()) / 2, theme.text(), font, true);
+    }
+
+    private boolean stack(ItemStack stack, int x, int y, int size) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (size == ITEM_PIXELS) {
+            graphics.renderItem(stack, x, y);
+            return true;
+        }
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate((float) x, (float) y, 0.0F);
+        pose.scale(size / (float) ITEM_PIXELS, size / (float) ITEM_PIXELS, 1.0F);
+        graphics.renderItem(stack, 0, 0);
+        pose.popPose();
+        return true;
+    }
+
+    private Line line(String text, UiFont font, boolean strong) {
+        Style style = Tokens.current().style();
+        int weight = font == UiFont.HERO ? 2 : strong ? 1 : 0;
+        int slot = style.ordinal() * WEIGHTS + weight;
+        Map<String, Line> cache = lines[slot];
+        if (cache == null) {
+            cache = new HashMap<>();
+            lines[slot] = cache;
+            fonts[slot] = ResourceLocation.tryParse(style.font(font, strong));
+        }
+        Line line = cache.get(text);
+        if (line == null) {
+            if (cache.size() >= TEXT_CACHE_LIMIT) {
+                cache.clear();
+            }
+            FormattedCharSequence sequence = Component.literal(text)
+                    .withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(fonts[slot])).getVisualOrderText();
+            line = new Line(sequence, mcFont().width(sequence));
+            cache.put(text, line);
+        }
+        return line;
+    }
+
+    private static float scale(UiFont font) {
+        return font == UiFont.HERO ? font.size() / HERO_EM : font.size() / REGULAR_EM;
+    }
+
+    private static int physical() {
+        return Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
+    }
+
+    private static Font mcFont() {
+        return Minecraft.getInstance().font;
+    }
+
+    private static final class Line {
+        private final FormattedCharSequence text;
+        private final int width;
+
+        private Line(FormattedCharSequence text, int width) {
+            this.text = text;
+            this.width = width;
+        }
+    }
+}

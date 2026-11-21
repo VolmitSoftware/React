@@ -26,6 +26,7 @@ public final class ReactForge {
         ChannelBuilder.named(ReactMapsPayload.TYPE.id()).optional().payloadChannel().play()
                 .bidirectional().add(ReactMapsPayload.TYPE, ReactMapsPayload.CODEC.cast(), ReactForge::mapsPayload)
                 .build();
+        ForgeUiChannel.register();
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> runtime.registerCommands(event.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> runtime.start(event.getServer()));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent.Post event) -> runtime.tick());

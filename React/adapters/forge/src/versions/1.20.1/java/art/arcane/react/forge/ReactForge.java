@@ -30,6 +30,7 @@ public final class ReactForge {
                 .clientAcceptedVersions(NetworkRegistry.acceptMissingOr(CHANNEL_VERSION))
                 .serverAcceptedVersions(NetworkRegistry.acceptMissingOr(CHANNEL_VERSION))
                 .eventNetworkChannel();
+        ForgeUiChannel.register();
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> runtime.registerCommands(event.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> runtime.start(event.getServer()));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent event) -> {
