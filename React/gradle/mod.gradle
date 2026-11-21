@@ -137,6 +137,7 @@ tasks.named('processResources').configure {
     inputs.property('excludedMixins', excludedMixins)
     inputs.property('addedMixins', addedMixins)
     inputs.property('mixinLevel', mixinLevel)
+    inputs.property('stbFonts', targetProperties.stbFonts == true)
     inputs.property('fabricModules', new TreeMap<String, Object>((Map<String, Object>) (targetProperties.fabricModules ?: [:])))
     doLast {
         fileTree(destinationDir) { include('*.mixins.json') }.each { File config ->
@@ -154,6 +155,34 @@ tasks.named('processResources').configure {
                 }
             }
             config.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)) + '\n'
+        }
+        // STB (1.20.1) sizes a TrueType font by ascent minus descent and puts its baseline at the ascent less 3 units;
+        // FreeType sizes by the em. Rescale each font and shift its baseline to where FreeType's lands.
+        if (targetProperties.stbFonts) {
+            fileTree(new File(destinationDir, 'assets/react/font')) { include('*.json') }.each { File font ->
+                Map<String, Object> parsed = (Map<String, Object>) new groovy.json.JsonSlurper().parse(font)
+                for (Map<String, Object> provider : (List<Map<String, Object>>) parsed.providers) {
+                    if (provider.type != 'ttf') {
+                        continue
+                    }
+                    java.nio.ByteBuffer ttf = java.nio.ByteBuffer.wrap(new File(destinationDir,
+                            'assets/react/font/' + ((String) provider.file).substring('react:'.length())).bytes)
+                    Map<String, Integer> tables = [:]
+                    for (int table = 0; table < (ttf.getShort(4) & 0xFFFF); table++) {
+                        tables[new String(Arrays.copyOfRange(ttf.array(), 12 + 16 * table, 16 + 16 * table), 'US-ASCII')] = ttf.getInt(20 + 16 * table)
+                    }
+                    double em = ttf.getShort(tables.head + 18) & 0xFFFF
+                    double ascent = ttf.getShort(tables.hhea + 4)
+                    double descent = ttf.getShort(tables.hhea + 6)
+                    double size = ((Number) provider.size).doubleValue()
+                    double oversample = ((Number) provider.oversample).doubleValue()
+                    double baseline = Math.round(size * 7.0 / 9.0)
+                    provider.size = size * (ascent - descent) / em
+                    // STB applies the vertical shift twice: once to the bitmap box and again to the bearing.
+                    provider.shift = [0.0, (Math.round((baseline + 3.0) * oversample) - size * oversample * ascent / em) / (2.0 * oversample)]
+                }
+                font.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(parsed)) + '\n'
+            }
         }
         // Fabric loads the nested API modules targets.json lists for this version, and only those.
         File fabricMetadata = new File(destinationDir, 'fabric.mod.json')

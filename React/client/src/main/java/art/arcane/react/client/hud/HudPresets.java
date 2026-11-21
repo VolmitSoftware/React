@@ -12,6 +12,8 @@ public final class HudPresets {
   private static final String TPS = "ticks-per-second";
   private static final String MSPT = "tick-time";
   private static final String MEMORY = "memory-used-after-gc";
+  /** Below the STRIP monitor bar, which spans the top centre at common GUI scales. */
+  private static final double ALERTS_Y = 40;
 
   private HudPresets() {
   }
@@ -33,13 +35,13 @@ public final class HudPresets {
   public static HudLayout minimal() {
     return new HudLayout(MINIMAL, List.of(
         widget("monitor-1", HudWidgetType.MONITOR, "", HudAnchor.TOP_LEFT, 6, 6, 0),
-        widget("alerts-1", HudWidgetType.ALERTS, "", HudAnchor.TOP, 0, 6, 0)));
+        widget("alerts-1", HudWidgetType.ALERTS, "", HudAnchor.TOP, 0, ALERTS_Y, 0)));
   }
 
   public static HudLayout operator() {
     return new HudLayout(OPERATOR, List.of(
         widget("monitor-1", HudWidgetType.MONITOR, "", HudAnchor.TOP_LEFT, 6, 6, 0),
-        widget("alerts-1", HudWidgetType.ALERTS, "", HudAnchor.TOP, 0, 6, 0),
+        widget("alerts-1", HudWidgetType.ALERTS, "", HudAnchor.TOP, 0, ALERTS_Y, 0),
         widget("owners-1", HudWidgetType.OWNERS, "", HudAnchor.TOP_RIGHT, -6, 6, 0),
         widget("graph-1", HudWidgetType.GRAPH, MSPT, HudAnchor.BOTTOM_RIGHT, -6, -6, 0)));
   }
@@ -47,7 +49,7 @@ public final class HudPresets {
   public static HudLayout diagnostics() {
     return new HudLayout(DIAGNOSTICS, List.of(
         widget("monitor-1", HudWidgetType.MONITOR, "", HudAnchor.TOP_LEFT, 6, 6, 0),
-        widget("alerts-1", HudWidgetType.ALERTS, "", HudAnchor.TOP, 0, 6, 0),
+        widget("alerts-1", HudWidgetType.ALERTS, "", HudAnchor.TOP, 0, ALERTS_Y, 0),
         widget("owners-1", HudWidgetType.OWNERS, "", HudAnchor.TOP_RIGHT, -6, 6, 0),
         widget("gauge-1", HudWidgetType.GAUGE, TPS, HudAnchor.TOP_RIGHT, -6, 110, 0),
         widget("graph-1", HudWidgetType.GRAPH, MSPT, HudAnchor.TOP_LEFT, 6, 148, 0),

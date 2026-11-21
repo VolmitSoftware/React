@@ -1,5 +1,6 @@
 package art.arcane.react.mc.client;
 
+import art.arcane.react.client.ui.UiFont;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,5 +26,10 @@ final class McCompat {
 
     static RenderTarget mainTarget() {
         return Minecraft.getInstance().getMainRenderTarget();
+    }
+
+    /** Moves text down so its baseline sits where a {@code size}-unit line expects it; FreeType puts every baseline 7 units down. */
+    static int textDrop(UiFont font) {
+        return Math.round(font.size() * 7 / 9.0F) - 7;
     }
 }

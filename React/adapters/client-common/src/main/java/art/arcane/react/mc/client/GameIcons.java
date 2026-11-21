@@ -110,6 +110,9 @@ final class GameIcons {
             return new Owner(null, 0, 0, monogram, vanilla);
         }
         try (NativeImage source = NativeImage.read(bytes)) {
+            if (banner(source)) {
+                return new Owner(null, 0, 0, monogram, vanilla);
+            }
             NativeImage scaled = shrink(source);
             Identifier id = Identifier.fromNamespaceAndPath("react", "owner/" + sanitize(modId));
             Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, scaled));
@@ -118,6 +121,11 @@ final class GameIcons {
             warn.accept("Could not read the logo of " + modId + ": " + failure.getMessage());
             return new Owner(null, 0, 0, monogram, vanilla);
         }
+    }
+
+    /** A wordmark logo, such as Forge's, shrinks to an unreadable sliver in a square slot; its monogram reads better. */
+    private static boolean banner(NativeImage source) {
+        return Math.max(source.getWidth(), source.getHeight()) > 2 * Math.min(source.getWidth(), source.getHeight());
     }
 
     /** Area-averages the logo down to at most {@link OwnerLogos#MAX_PIXELS} on its long edge, keeping its aspect. */

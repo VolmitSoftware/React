@@ -22,20 +22,22 @@ import java.util.Map;
 
 /**
  * {@link UiDraw} over the frame's {@link GuiGraphics}, render thread only. Text uses the active style's font
- * providers; styled text and its width are cached per font so steady frames allocate nothing.
+ * providers, one per weight and size so glyphs are never scaled; styled text and its width are cached per font
+ * so steady frames allocate nothing.
  */
 final class MinecraftUiDraw implements UiDraw {
     private static final int TEXT_CACHE_LIMIT = 2048;
-    private static final float REGULAR_EM = 9.0F;
-    private static final float HERO_EM = 18.0F;
     private static final int ITEM_PIXELS = 16;
     /** Minecraft declares no logo; its owner rows show a grass block. */
     private static final String VANILLA_ICON = "minecraft:grass_block";
-    private static final int WEIGHTS = 3;
+    private static final int SLOTS_PER_STYLE = 2 * UiFont.values().length;
+    /** Glyphs are rasterised at the GUI scale (capped) so each texel lands on one screen pixel and thin strokes survive. */
+    private static final int MAX_OVERSAMPLE = 4;
+    private static final int SLOTS_PER_SCALE = Style.values().length * SLOTS_PER_STYLE;
 
-    private final ResourceLocation[] fonts = new ResourceLocation[Style.values().length * WEIGHTS];
+    private final ResourceLocation[] fonts = new ResourceLocation[MAX_OVERSAMPLE * SLOTS_PER_SCALE];
     @SuppressWarnings("unchecked")
-    private final Map<String, Line>[] lines = new Map[Style.values().length * WEIGHTS];
+    private final Map<String, Line>[] lines = new Map[MAX_OVERSAMPLE * SLOTS_PER_SCALE];
     private final GameIcons icons;
     private GuiGraphics graphics;
 
@@ -96,23 +98,12 @@ final class MinecraftUiDraw implements UiDraw {
         if ((argb >>> 24) < 4 || text.isEmpty()) {
             return;
         }
-        Line line = line(text, font, strong);
-        float scale = scale(font);
-        if (scale == 1.0F) {
-            graphics.drawString(mcFont(), line.text, x, y, argb, false);
-            return;
-        }
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate((float) x, (float) y, 0.0F);
-        pose.scale(scale, scale, 1.0F);
-        graphics.drawString(mcFont(), line.text, 0, 0, argb, false);
-        pose.popPose();
+        graphics.drawString(mcFont(), line(text, font, strong).text, x, y + McCompat.textDrop(font), argb, false);
     }
 
     @Override
     public int textWidth(String text, UiFont font, boolean strong) {
-        return text.isEmpty() ? 0 : (int) Math.ceil(line(text, font, strong).width * scale(font));
+        return text.isEmpty() ? 0 : line(text, font, strong).width;
     }
 
     @Override
@@ -237,13 +228,14 @@ final class MinecraftUiDraw implements UiDraw {
 
     private Line line(String text, UiFont font, boolean strong) {
         Style style = Tokens.current().style();
-        int weight = font == UiFont.HERO ? 2 : strong ? 1 : 0;
-        int slot = style.ordinal() * WEIGHTS + weight;
+        int oversample = Math.min(MAX_OVERSAMPLE, physical());
+        int slot = (oversample - 1) * SLOTS_PER_SCALE + style.ordinal() * SLOTS_PER_STYLE
+                + (strong && font != UiFont.HERO ? UiFont.values().length : 0) + font.ordinal();
         Map<String, Line> cache = lines[slot];
         if (cache == null) {
             cache = new HashMap<>();
             lines[slot] = cache;
-            fonts[slot] = ResourceLocation.tryParse(style.font(font, strong));
+            fonts[slot] = ResourceLocation.tryParse(fontId(style, font, strong, oversample));
         }
         Line line = cache.get(text);
         if (line == null) {
@@ -258,8 +250,11 @@ final class MinecraftUiDraw implements UiDraw {
         return line;
     }
 
-    private static float scale(UiFont font) {
-        return font == UiFont.HERO ? font.size() / HERO_EM : font.size() / REGULAR_EM;
+    /** The style's font for this size and oversample: body and hero fonts plus caption and title sizes beside them. */
+    static String fontId(Style style, UiFont font, boolean strong, int oversample) {
+        String base = style.font(font, strong);
+        String sized = font == UiFont.CAPTION || font == UiFont.TITLE ? base + "_" + font.size() : base;
+        return sized + "_x" + oversample;
     }
 
     private static int physical() {

@@ -1,5 +1,6 @@
 package art.arcane.react.mc.client;
 
+import art.arcane.react.client.ui.UiFont;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,5 +26,10 @@ final class McCompat {
 
     static RenderTarget mainTarget() {
         return Minecraft.getInstance().getMainRenderTarget();
+    }
+
+    /** The build shifts this version's fonts so each baseline already sits where its size expects it. */
+    static int textDrop(UiFont font) {
+        return 0;
     }
 }

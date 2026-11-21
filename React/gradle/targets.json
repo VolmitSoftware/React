@@ -2,6 +2,7 @@
   "1.20.1": {
     "javaVersion": 17,
     "sourceFamily": "mapped",
+    "stbFonts": true,
     "obfuscated": true,
     "dataPackFormat": 15,
     "fabricLoader": "0.19.5",
