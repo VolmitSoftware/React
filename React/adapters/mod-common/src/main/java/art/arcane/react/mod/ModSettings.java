@@ -1,5 +1,7 @@
 package art.arcane.react.mod;
 
+import art.arcane.react.client.server.screens.NativeScreens;
+import art.arcane.react.platform.SettingsScreenHost;
 import art.arcane.react.core.controller.SampleController;
 import art.arcane.react.core.gui.MonitorConfigMenu;
 import art.arcane.react.core.gui.ReactSettingsMenu;
@@ -47,7 +49,7 @@ public final class ModSettings implements SettingsSource {
         this.maps = maps;
         this.samples = samples;
         this.languageCommand = new ModLanguageCommand(ticks::later);
-        ModSettingsScreenHost screens = new ModSettingsScreenHost(server, ticks);
+        SettingsScreenHost screens = NativeScreens.settings(new ModSettingsScreenHost(server, ticks));
         this.menu = new ReactSettingsMenu(this, screens);
         this.monitor = new MonitorConfigMenu(screens, (sampler) -> true);
         this.inputs = new SettingsInputSessions(() -> menu, () -> INPUT_TIMEOUT_SECONDS);

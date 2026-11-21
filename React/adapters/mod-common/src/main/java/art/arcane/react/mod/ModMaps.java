@@ -1,5 +1,7 @@
 package art.arcane.react.mod;
 
+import art.arcane.react.client.server.screens.NativeScreens;
+import art.arcane.react.platform.MapHubScreenHost;
 import art.arcane.react.api.web.heatmap.ChunkGridExporter;
 import art.arcane.react.api.web.heatmap.HeatmapChunkSampler;
 import art.arcane.react.api.rendering.MapHubModel;
@@ -50,7 +52,7 @@ final class ModMaps implements MapRuntimeConfig {
     private volatile ModReactPlatform activePlatform;
     private final ModTicks ticks;
     private final ModMapHost host;
-    private final ModMapHubScreenHost hub;
+    private final MapHubScreenHost hub;
     private final Supplier<SampleController> samples;
     private volatile MapRendererRegistry registry;
     private volatile MapRuntime<ItemStack> runtime;
@@ -61,7 +63,7 @@ final class ModMaps implements MapRuntimeConfig {
         this.settingsFile = new File(new File(dataFolder, "core"), "map.toml");
         this.ticks = ticks;
         this.host = new ModMapHost(server, ticks);
-        this.hub = new ModMapHubScreenHost(server, ticks);
+        this.hub = NativeScreens.mapHub(new ModMapHubScreenHost(server, ticks));
         this.samples = samples;
     }
 

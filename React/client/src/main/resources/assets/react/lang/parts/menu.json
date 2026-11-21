@@ -1,0 +1,6 @@
+{
+  "react.client.menu.click.left": "Click",
+  "react.client.menu.click.right": "Right",
+  "react.client.menu.click.shift_left": "Shift",
+  "react.client.menu.click.shift_right": "Shift right"
+}

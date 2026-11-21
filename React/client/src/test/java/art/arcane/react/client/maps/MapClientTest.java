@@ -104,4 +104,14 @@ class MapClientTest {
     client.accept(new ServerFrame.MapListing("not json".getBytes(StandardCharsets.UTF_8)));
     Assertions.assertTrue(client.listing().isEmpty());
   }
+
+  @Test
+  void createSendsTheChosenRendererAndGridOnlyWhileMapsAreReady() {
+    org.junit.jupiter.api.Assertions.assertFalse(client.create("react:tps", 2, 2, false));
+    client.session(true);
+    sent.clear();
+    org.junit.jupiter.api.Assertions.assertTrue(client.create("react:tps", 3, 99, true));
+    org.junit.jupiter.api.Assertions.assertEquals(
+        new ClientFrame.MapCreate("react:tps", 3, MapClient.MAX_GRID, true), sent.get(sent.size() - 1));
+  }
 }

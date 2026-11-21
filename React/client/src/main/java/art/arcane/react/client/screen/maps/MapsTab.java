@@ -8,7 +8,9 @@ import art.arcane.react.client.maps.MapView;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.screen.ConsoleTab;
 import art.arcane.react.client.screen.Loading;
+import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.Glyph;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -20,6 +22,7 @@ import art.arcane.react.client.ui.UiMouseEvent;
 import art.arcane.react.client.ui.UiState;
 import art.arcane.react.client.ui.UiSurface;
 import art.arcane.react.client.ui.UiSurfaces;
+import art.arcane.react.client.ui.kit.TextField;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +40,8 @@ public final class MapsTab implements ConsoleTab {
   static final int BAR = Tokens.ROW;
   static final int MAX_ZOOM_STEPS = 8;
   static final int MAX_WALL_TILES = 32;
+  static final int SEARCH_W = 180;
+  static final long CREATED_MS = 1500L;
 
   private final MapClient client;
   private final MapThumbnails thumbnails;
@@ -69,6 +74,19 @@ public final class MapsTab implements ConsoleTab {
   private String backLabel = "";
   private String noneLabel = "";
   private int lastZoomFactor = -1;
+  private final TextField search = new TextField("", (String value) -> {
+  });
+  private final List<MapEntry> filtered = new ArrayList<>();
+  private String layoutQuery = "";
+  private String pendingRenderer;
+  private String createLabel = "";
+  private String inventoryLabel = "";
+  private String createdLabel = "";
+  private int createX;
+  private int inventoryX;
+  private int createW;
+  private int inventoryW;
+  private long createdAtMs = Long.MIN_VALUE;
 
   public MapsTab() {
     this(MapClient.get(), ReactClient::surfaces);
@@ -103,6 +121,11 @@ public final class MapsTab implements ConsoleTab {
   public void opened() {
     backLabel = Lang.get("react.client.maps.back");
     noneLabel = Lang.get("react.client.maps.none");
+    createLabel = Lang.get("react.client.maps.create");
+    inventoryLabel = Lang.get("react.client.maps.to_inventory");
+    createdLabel = Lang.get("react.client.maps.created");
+    search.placeholder(Lang.get("react.client.maps.search"));
+    search.maxLength(64);
     listingRequested = false;
   }
 
@@ -123,6 +146,13 @@ public final class MapsTab implements ConsoleTab {
     this.y = y;
     this.w = w;
     this.h = h;
+  }
+
+  @Override
+  public void focus(String argument) {
+    if (argument != null && !select(argument)) {
+      pendingRenderer = argument;
+    }
   }
 
   /** Shows {@code rendererId} large, as the gallery does on a click; false when the listing has no such renderer. */
@@ -156,6 +186,12 @@ public final class MapsTab implements ConsoleTab {
     if (selected != null) {
       return detailMouse(event);
     }
+    if (event.action() == UiMouseEvent.Action.PRESS) {
+      search.focused(search.contains(event.x(), event.y()));
+    }
+    if (search.mouse(event)) {
+      return true;
+    }
     int index = cellAt(event.x(), event.y());
     if (event.action() == UiMouseEvent.Action.MOVE) {
       hovered = index;
@@ -183,6 +219,13 @@ public final class MapsTab implements ConsoleTab {
 
   @Override
   public boolean key(UiKeyEvent event) {
+    if (selected == null && search.focused()) {
+      if (event.action() != UiKeyEvent.Action.RELEASE && event.key() == UiKeys.ESCAPE) {
+        search.focused(false);
+        return true;
+      }
+      return search.key(event);
+    }
     if (selected == null || event.action() == UiKeyEvent.Action.RELEASE) {
       return false;
     }
@@ -202,6 +245,17 @@ public final class MapsTab implements ConsoleTab {
     }
   }
 
+  @Override
+  public boolean character(int codePoint, int modifiers) {
+    if (selected != null) {
+      return false;
+    }
+    if (!search.focused() && !Character.isWhitespace(codePoint)) {
+      search.focused(true);
+    }
+    return search.focused() && search.character(codePoint, modifiers);
+  }
+
   private void renderGallery(UiDraw draw, RenderContext context) {
     Theme theme = context.theme();
     if (client.ready() != listingRequested) {
@@ -210,22 +264,32 @@ public final class MapsTab implements ConsoleTab {
         client.requestListing();
       }
     }
-    if (layoutRevision != client.listingRevision() || layoutWidth != w) {
-      gallery.layout(draw, client.listing(), w);
+    search.bounds(x, y, Math.min(w, SEARCH_W), Tokens.ROW);
+    search.render(draw, context);
+    String query = search.value().trim().toLowerCase(Locale.ROOT);
+    if (layoutRevision != client.listingRevision() || layoutWidth != w || !query.equals(layoutQuery)) {
+      filter(client.listing(), query);
+      gallery.layout(draw, filtered, w);
       layoutRevision = client.listingRevision();
       layoutWidth = w;
+      layoutQuery = query;
       scroll = clampScroll(scroll);
+      if (pendingRenderer != null && select(pendingRenderer)) {
+        pendingRenderer = null;
+        return;
+      }
     }
     if (gallery.cells.isEmpty()) {
       if (client.ready() && client.listingRevision() > 0) {
-        draw.text(noneLabel, x, y, theme.sub(), UiFont.CAPTION);
+        draw.text(noneLabel, x, y + BAR, theme.sub(), UiFont.CAPTION);
       }
       return;
     }
-    draw.pushScissor(x, y, x + w, y + h);
+    int areaY = y + BAR;
+    draw.pushScissor(x, areaY, x + w, y + h);
     for (Gallery.Header header : gallery.headers) {
-      int top = y + header.y - scroll;
-      if (top + Tokens.ROW < y || top > y + h) {
+      int top = areaY + header.y - scroll;
+      if (top + Tokens.ROW < areaY || top > y + h) {
         continue;
       }
       draw.text(header.text, x, top + 2, theme.sub(), UiFont.CAPTION, true);
@@ -235,8 +299,8 @@ public final class MapsTab implements ConsoleTab {
     for (int index = 0; index < gallery.cells.size(); index++) {
       Gallery.Cell cell = gallery.cells.get(index);
       int left = x + cell.x;
-      int top = y + cell.y - scroll;
-      if (top + THUMB + LABEL < y || top > y + h) {
+      int top = areaY + cell.y - scroll;
+      if (top + THUMB + LABEL < areaY || top > y + h) {
         continue;
       }
       visible.add(cell.entry.id());
@@ -275,7 +339,8 @@ public final class MapsTab implements ConsoleTab {
     draw.text(zoomLabel, bar.zoomX, y + 3, theme.sub(), UiFont.CAPTION);
 
     int bodyY = y + BAR;
-    int bodyH = Math.max(0, h - BAR);
+    int bodyH = Math.max(0, h - 2 * BAR);
+    renderCreate(draw, context, y + h - Tokens.ROW);
     context.skin().tile(draw, x, bodyY, w, bodyH, theme, 0);
     MapView current = view;
     UiSurface surface = current == null ? null : current.surface();
@@ -329,6 +394,16 @@ public final class MapsTab implements ConsoleTab {
       return false;
     }
     Layout bar = lastBar;
+    if (event.y() >= y + h - Tokens.ROW && event.y() < y + h) {
+      if (event.x() >= createX && event.x() < createX + createW) {
+        create(false);
+        return true;
+      }
+      if (event.x() >= inventoryX && event.x() < inventoryX + inventoryW) {
+        create(true);
+        return true;
+      }
+    }
     if (event.y() >= y && event.y() < y + Tokens.ROW) {
       if (event.x() >= bar.backX && event.x() < bar.backX + bar.backW) {
         closeDetail();
@@ -349,6 +424,43 @@ public final class MapsTab implements ConsoleTab {
       return true;
     }
     return false;
+  }
+
+  private void renderCreate(UiDraw draw, RenderContext context, int top) {
+    Theme theme = context.theme();
+    createW = draw.textWidth(createLabel, UiFont.CAPTION, true) + Tokens.ROW + Tokens.PAD;
+    inventoryW = draw.textWidth(inventoryLabel, UiFont.CAPTION, true) + Tokens.ROW + Tokens.PAD;
+    inventoryX = x + w - inventoryW;
+    createX = inventoryX - Tokens.GRID - createW;
+    int mx = context.mouseX();
+    int my = context.mouseY();
+    boolean row = my >= top && my < top + Tokens.ROW;
+    context.skin().button(draw, createX, top, createW, Tokens.ROW, theme, createLabel, Glyph.MAP,
+        row && mx >= createX && mx < createX + createW ? UiState.HOVER : UiState.IDLE, 0.0F, true);
+    context.skin().button(draw, inventoryX, top, inventoryW, Tokens.ROW, theme, inventoryLabel, Glyph.PLUS,
+        row && mx >= inventoryX && mx < inventoryX + inventoryW ? UiState.HOVER : UiState.IDLE);
+    if (context.nowMs() - createdAtMs < CREATED_MS) {
+      int labelW = draw.textWidth(createdLabel, UiFont.CAPTION);
+      draw.text(createdLabel, createX - Tokens.PAD - labelW, Chrome.middle(draw, top, Tokens.ROW, UiFont.CAPTION),
+          Tokens.GOOD, UiFont.CAPTION);
+    }
+  }
+
+  private void create(boolean inventory) {
+    if (selected != null && client.create(selected.id(), gridW, gridH, inventory)) {
+      createdAtMs = Motion.now();
+    }
+  }
+
+  private void filter(List<MapEntry> entries, String query) {
+    filtered.clear();
+    for (MapEntry entry : entries) {
+      if (query.isEmpty() || entry.name().toLowerCase(Locale.ROOT).contains(query)
+          || entry.id().toLowerCase(Locale.ROOT).contains(query)
+          || entry.category().toLowerCase(Locale.ROOT).contains(query)) {
+        filtered.add(entry);
+      }
+    }
   }
 
   private Layout detailBar(UiDraw draw) {
@@ -391,6 +503,8 @@ public final class MapsTab implements ConsoleTab {
     }
     view = client.openView(selected.id(), gridW, gridH);
     gridLabel = gridW + "×" + gridH;
+    createLabel = gridW * gridH > 1 ? Lang.get("react.client.maps.create_wall", gridW, gridH)
+        : Lang.get("react.client.maps.create");
   }
 
   private boolean wall() {
@@ -435,7 +549,7 @@ public final class MapsTab implements ConsoleTab {
     for (int index = 0; index < gallery.cells.size(); index++) {
       Gallery.Cell cell = gallery.cells.get(index);
       int left = x + cell.x;
-      int top = y + cell.y - scroll;
+      int top = y + BAR + cell.y - scroll;
       if (px >= left && px < left + THUMB && py >= top && py < top + THUMB + LABEL) {
         return index;
       }
@@ -448,7 +562,7 @@ public final class MapsTab implements ConsoleTab {
   }
 
   private int clampScroll(int value) {
-    return Math.max(0, Math.min(Math.max(0, gallery.height - h), value));
+    return Math.max(0, Math.min(Math.max(0, gallery.height - (h - BAR)), value));
   }
 
   private static double clampPan(double pan, double drawn, int area) {

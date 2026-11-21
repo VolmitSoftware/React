@@ -198,4 +198,37 @@ class HudRendererTest {
   private static void release(HudEditScreen screen, double x, double y) {
     screen.mouse(new UiMouseEvent(UiMouseEvent.Action.RELEASE, x, y, UiKeys.MOUSE_LEFT, 0));
   }
+
+  @Test
+  void theMonitorCommandShowsAndHidesTheMonitorWidget() {
+    renderer.monitor(false);
+    for (HudWidgetSpec spec : renderer.config().activeLayout().widgets()) {
+      if (spec.type() == HudWidgetType.MONITOR) {
+        assertFalse(spec.placement().visible());
+      }
+    }
+    assertFalse(renderer.subscription().contains(MonitorWidget.MONITOR_SET));
+
+    renderer.monitor(true);
+    assertTrue(renderer.config().replaceVanilla());
+    assertTrue(renderer.visible());
+    assertTrue(renderer.subscription().contains(MonitorWidget.MONITOR_SET));
+  }
+
+  @Test
+  void showingTheMonitorAddsOneWhenTheLayoutHasNone() {
+    HudLayout layout = renderer.config().activeLayout();
+    for (HudWidgetSpec spec : layout.widgets()) {
+      if (spec.type() == HudWidgetType.MONITOR) {
+        layout = layout.removed(spec.key());
+      }
+    }
+    renderer.applyLayout(layout);
+
+    renderer.monitor(true);
+
+    long monitors = renderer.config().activeLayout().widgets().stream()
+        .filter((HudWidgetSpec spec) -> spec.type() == HudWidgetType.MONITOR).count();
+    assertEquals(1L, monitors);
+  }
 }

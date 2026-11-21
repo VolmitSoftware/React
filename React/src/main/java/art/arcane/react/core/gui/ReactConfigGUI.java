@@ -18,6 +18,8 @@
  */
 package art.arcane.react.core.gui;
 
+import art.arcane.react.client.server.screens.NativeScreens;
+import art.arcane.react.platform.SettingsScreenHost;
 import art.arcane.react.React;
 import art.arcane.react.api.monitor.configuration.MonitorConfiguration;
 import art.arcane.react.api.sampler.Sampler;
@@ -32,8 +34,9 @@ import java.util.function.Consumer;
  * {@link MonitorConfigMenu}.
  */
 public final class ReactConfigGUI {
-  private static final ReactSettingsMenu MENU = new ReactSettingsMenu(new BukkitSettingsSource(), BukkitSettingsScreenHost.INSTANCE);
-  private static final MonitorConfigMenu MONITOR = new MonitorConfigMenu(BukkitSettingsScreenHost.INSTANCE, ReactConfigGUI::samplerListed);
+  private static final SettingsScreenHost HOST = NativeScreens.settings(BukkitSettingsScreenHost.INSTANCE);
+  private static final ReactSettingsMenu MENU = new ReactSettingsMenu(new BukkitSettingsSource(), HOST);
+  private static final MonitorConfigMenu MONITOR = new MonitorConfigMenu(HOST, ReactConfigGUI::samplerListed);
 
   private ReactConfigGUI() {
   }

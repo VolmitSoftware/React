@@ -19,6 +19,7 @@
 
 package art.arcane.react.core.gui;
 
+import art.arcane.react.client.server.screens.NativeScreens;
 import art.arcane.react.React;
 import art.arcane.react.api.rendering.MapHubModel;
 import art.arcane.react.api.rendering.MegamapStatus;
@@ -46,7 +47,7 @@ import java.util.Map;
 
 public final class ReactMapGUI {
   private static final MapHubModel MODEL = new MapHubModel(renderer -> SamplerRenderer.samplerOf(renderer) instanceof Sampler sampler ? sampler.getName() : null);
-  private static final MapHubScreenHost HOST = BukkitMapHubScreenHost.INSTANCE;
+  private static final MapHubScreenHost HOST = NativeScreens.mapHub(BukkitMapHubScreenHost.INSTANCE);
 
   private ReactMapGUI() {
   }

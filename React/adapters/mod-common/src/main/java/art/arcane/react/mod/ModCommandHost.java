@@ -1,5 +1,6 @@
 package art.arcane.react.mod;
 
+import art.arcane.react.client.server.screens.NativeScreens;
 import art.arcane.react.api.monitor.configuration.MonitorConfiguration;
 import art.arcane.react.api.benchmark.BenchmarkRunner;
 import art.arcane.react.api.benchmark.BenchmarkTarget;
@@ -95,6 +96,7 @@ final class ModCommandHost implements CommandHost {
         }
         Boolean enabled = monitors.get().toggle(player);
         if (enabled != null) {
+            NativeScreens.shared().monitor(player.getUUID(), enabled);
             ReactLanguage.sendPrefixed(sender, enabled ? RuntimeMessages.MONITOR_ENABLED : RuntimeMessages.MONITOR_DISABLED);
         }
     }

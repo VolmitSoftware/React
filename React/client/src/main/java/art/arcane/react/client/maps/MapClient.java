@@ -63,6 +63,16 @@ public final class MapClient {
     });
   }
 
+  /**
+   * Asks the server for {@code gridW * gridH} map items of {@code rendererId}, into the main hand or every copy into the
+   * inventory; false when no channel is open.
+   */
+  public boolean create(String rendererId, int gridW, int gridH, boolean inventory) {
+    int w = Math.max(1, Math.min(MAX_GRID, gridW));
+    int h = Math.max(1, Math.min(MAX_GRID, gridH));
+    return ready && sender.test(new ClientFrame.MapCreate(rendererId, w, h, inventory));
+  }
+
   public static MapView open(String rendererId, int gridW, int gridH) {
     return DEFAULT.openView(rendererId, gridW, gridH);
   }

@@ -1,0 +1,84 @@
+package art.arcane.react.client.server.screens;
+
+import art.arcane.react.platform.SettingsAction;
+import art.arcane.react.platform.SettingsClick;
+import art.arcane.react.platform.SettingsScreen;
+import art.arcane.react.platform.SettingsTile;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The {@code MENU} screen JSON: {@code {"title","rows","columns","background","tiles":[{"slot","key","icon",
+ * "fallback","name","lore","enchanted","dye","actions":{"LEFT":"open",...}}]}}. Text keeps its section-sign colour
+ * codes; the client maps them onto its status colours.
+ */
+final class MenuJson {
+  private static final ObjectMapper JSON = JsonMapper.builder().build();
+
+  private MenuJson() {
+  }
+
+  static byte[] encode(SettingsScreen screen) {
+    Map<String, Object> root = new LinkedHashMap<>();
+    root.put("title", screen.title() == null ? "" : screen.title());
+    root.put("rows", screen.rows());
+    root.put("columns", screen.columns());
+    root.put("background", screen.background() == null ? "" : screen.background());
+    List<Map<String, Object>> tiles = new ArrayList<>();
+    for (SettingsTile tile : screen.tiles()) {
+      Map<String, Object> entry = new LinkedHashMap<>();
+      entry.put("slot", tile.slot(screen.columns()));
+      entry.put("key", tile.key() == null ? "" : tile.key());
+      entry.put("icon", tile.icon() == null ? "" : tile.icon());
+      entry.put("fallback", tile.fallbackIcon() == null ? "" : tile.fallbackIcon());
+      entry.put("name", tile.name() == null ? "" : tile.name());
+      entry.put("lore", tile.lore());
+      entry.put("enchanted", tile.enchanted());
+      entry.put("dye", tile.dyeColor());
+      Map<String, String> actions = new LinkedHashMap<>();
+      for (SettingsClick click : SettingsClick.values()) {
+        SettingsAction action = tile.actionFor(click);
+        if (action != null) {
+          actions.put(click.name(), kind(action));
+        }
+      }
+      entry.put("actions", actions);
+      tiles.add(entry);
+    }
+    root.put("tiles", tiles);
+    try {
+      return JSON.writeValueAsBytes(root);
+    } catch (JsonProcessingException exception) {
+      return "{\"title\":\"\",\"rows\":1,\"columns\":9,\"tiles\":[]}".getBytes(StandardCharsets.UTF_8);
+    }
+  }
+
+  static String kind(SettingsAction action) {
+    if (action instanceof SettingsAction.Open) {
+      return "open";
+    }
+    if (action instanceof SettingsAction.Apply) {
+      return "apply";
+    }
+    if (action instanceof SettingsAction.Preset) {
+      return "preset";
+    }
+    if (action instanceof SettingsAction.Input) {
+      return "input";
+    }
+    if (action instanceof SettingsAction.ServerLanguage) {
+      return "language";
+    }
+    if (action instanceof SettingsAction.NullSection) {
+      return "none";
+    }
+    return "custom";
+  }
+}

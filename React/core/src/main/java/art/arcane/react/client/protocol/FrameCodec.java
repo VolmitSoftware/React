@@ -19,6 +19,9 @@ public final class FrameCodec {
   public static final int C2S_MAP_OPEN = 0x07;
   public static final int C2S_MAP_CLOSE = 0x08;
   public static final int C2S_MAP_INPUT = 0x09;
+  public static final int C2S_SCREEN_CLICK = 0x0A;
+  public static final int C2S_SCREEN_CLOSED = 0x0B;
+  public static final int C2S_MAP_CREATE = 0x0C;
   public static final int S2C_OFFER = 0x40;
   public static final int S2C_ACCEPT = 0x41;
   public static final int S2C_CATALOG = 0x42;
@@ -31,6 +34,7 @@ public final class FrameCodec {
   public static final int S2C_MAP_LISTING = 0x49;
   public static final int S2C_MAP_FRAME = 0x4A;
   public static final int S2C_MAP_CLOSED = 0x4B;
+  public static final int S2C_SCREEN = 0x4C;
   /** Wrapper for one slice of a frame too large for one payload; see {@link FrameFragments}. */
   public static final int FRAGMENT = 0x7F;
 
@@ -139,6 +143,24 @@ public final class FrameCodec {
       out.f32(input.u());
       out.f32(input.v());
       out.varInt(input.button());
+    } else if (frame instanceof ClientFrame.ScreenClick) {
+      ClientFrame.ScreenClick click = (ClientFrame.ScreenClick) frame;
+      out.u8(C2S_SCREEN_CLICK);
+      out.varInt(click.screenId());
+      out.varInt(click.slot());
+      out.u8(click.click().ordinal());
+    } else if (frame instanceof ClientFrame.ScreenClosed) {
+      out.u8(C2S_SCREEN_CLOSED);
+      out.varInt(((ClientFrame.ScreenClosed) frame).screenId());
+    } else if (frame instanceof ClientFrame.MapCreate) {
+      ClientFrame.MapCreate create = (ClientFrame.MapCreate) frame;
+      grid(create.gridW());
+      grid(create.gridH());
+      out.u8(C2S_MAP_CREATE);
+      out.string(create.rendererId(), ID);
+      out.varInt(create.gridW());
+      out.varInt(create.gridH());
+      out.bool(create.inventory());
     } else {
       throw new IllegalArgumentException("unknown client frame " + frame);
     }
@@ -240,6 +262,12 @@ public final class FrameCodec {
       out.u8(S2C_MAP_CLOSED);
       out.varInt(closed.handle());
       out.string(closed.reason(), TEXT);
+    } else if (frame instanceof ServerFrame.Screen) {
+      ServerFrame.Screen screen = (ServerFrame.Screen) frame;
+      out.u8(S2C_SCREEN);
+      out.varInt(screen.screenId());
+      out.u8(screen.kind().ordinal());
+      out.bytes(screen.json(), FrameLimits.MAX_S2C_FRAME_BYTES);
     } else {
       throw new IllegalArgumentException("unknown server frame " + frame);
     }
@@ -287,6 +315,19 @@ public final class FrameCodec {
         float u = unit(in.f32());
         float v = unit(in.f32());
         return new ClientFrame.MapInput(handle, kind, u, v, in.varInt());
+      }
+      case C2S_SCREEN_CLICK: {
+        int screenId = in.varInt();
+        int slot = in.varInt();
+        return new ClientFrame.ScreenClick(screenId, slot, ordinal(ScreenClickKind.values(), in.u8(), "screen click"));
+      }
+      case C2S_SCREEN_CLOSED:
+        return new ClientFrame.ScreenClosed(in.varInt());
+      case C2S_MAP_CREATE: {
+        String renderer = in.string(ID);
+        int gridW = grid(in.varInt());
+        int gridH = grid(in.varInt());
+        return new ClientFrame.MapCreate(renderer, gridW, gridH, in.bool());
       }
       default:
         throw new IllegalArgumentException("unknown client frame type " + type);
@@ -371,6 +412,11 @@ public final class FrameCodec {
       }
       case S2C_MAP_CLOSED:
         return new ServerFrame.MapClosed(in.varInt(), in.string(TEXT));
+      case S2C_SCREEN: {
+        int screenId = in.varInt();
+        ScreenKind kind = ordinal(ScreenKind.values(), in.u8(), "screen kind");
+        return new ServerFrame.Screen(screenId, kind, in.bytes(FrameLimits.MAX_S2C_FRAME_BYTES));
+      }
       default:
         throw new IllegalArgumentException("unknown server frame type " + type);
     }

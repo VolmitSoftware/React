@@ -1,5 +1,6 @@
 package art.arcane.react.platform.bukkit.command;
 
+import art.arcane.react.client.server.screens.NativeScreens;
 import art.arcane.react.React;
 import art.arcane.react.api.rendering.ReactRenderer;
 import art.arcane.react.core.controller.FeatureController;
@@ -22,6 +23,7 @@ public final class BukkitCommandReact {
   public void monitor(VolmitSender sender) {
     React.controller(PlayerController.class).getPlayer(BukkitCommandSender.player(sender)).toggleActionBar();
     boolean enabled = React.controller(PlayerController.class).getPlayer(BukkitCommandSender.player(sender)).isActionBarMonitoring();
+    NativeScreens.shared().monitor(BukkitCommandSender.player(sender).getUniqueId(), enabled);
     ReactLanguage.sendPrefixed(sender, enabled ? RuntimeMessages.MONITOR_ENABLED : RuntimeMessages.MONITOR_DISABLED);
   }
   public void map(VolmitSender sender, String rendererId) {

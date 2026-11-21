@@ -100,6 +100,38 @@ public final class HudRenderer {
     subscriptionDirty = true;
   }
 
+  /**
+   * Shows or hides every monitor widget of the active layout, as the server's monitor command asks. Showing adds one
+   * at the top left when the layout has none, shows the HUD, and replaces the action bar monitor.
+   */
+  public void monitor(boolean show) {
+    HudLayout layout = config.activeLayout();
+    HudLayout next = layout;
+    boolean found = false;
+    for (HudWidgetSpec spec : layout.widgets()) {
+      if (spec.type() == HudWidgetType.MONITOR) {
+        found = true;
+        if (spec.placement().visible() != show) {
+          next = next.replaced(spec.placed(spec.placement().shown(show)));
+        }
+      }
+    }
+    if (!found && show) {
+      next = next.added(new HudWidgetSpec(next.freshKey(HudWidgetType.MONITOR), HudWidgetType.MONITOR, "", "",
+          new HudPlacement(HudAnchor.TOP_LEFT, 6, 6, config.defaultScale(), config.defaultOpacity(), true, 0)));
+    }
+    if (show && !visible) {
+      toggle();
+    }
+    HudConfig updated = next == layout ? config : config.withLayout(next).withActive(next.name());
+    if (show && !updated.replaceVanilla()) {
+      updated = updated.withReplaceVanilla(true);
+    }
+    if (updated != config) {
+      apply(updated);
+    }
+  }
+
   public void openEditor() {
     ReactClient.host().open(new HudEditScreen(this));
   }

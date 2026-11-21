@@ -75,6 +75,8 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
   private boolean layoutDirty = true;
   private long tabChangedAtMs = Long.MIN_VALUE;
   private long openedAtMs = Long.MIN_VALUE;
+  private String pendingTab;
+  private String pendingArgument;
 
   public ConsoleScreen() {
     this(ReactClient.session(), ConsoleTabs.ALL);
@@ -92,6 +94,14 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
 
   public static void open() {
     ReactClient.host().open(new ConsoleScreen());
+  }
+
+  /** Opens the console on tab {@code tabId}, focused on {@code argument} when it is not null. */
+  public static void openTab(String tabId, String argument) {
+    ConsoleScreen screen = new ConsoleScreen();
+    screen.pendingTab = tabId;
+    screen.pendingArgument = argument;
+    ReactClient.host().open(screen);
   }
 
   /** The tabs the player's role sees, in order. */
@@ -255,6 +265,12 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
     if (keep != null && !visible.contains(keep)) {
       keep.closed();
       selected = null;
+    }
+    if (pendingTab != null && state == ClientSession.State.READY) {
+      String tabId = pendingTab;
+      pendingTab = null;
+      open(tabId, pendingArgument);
+      pendingArgument = null;
     }
     if (selected == null && !visible.isEmpty()) {
       select(visible.get(0));

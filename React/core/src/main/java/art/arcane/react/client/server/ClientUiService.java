@@ -11,6 +11,8 @@ import art.arcane.react.api.web.WebRevisions;
 import art.arcane.react.api.web.dto.IncidentSummaryDto;
 import art.arcane.react.api.web.profiler.ProfileDtos;
 import art.arcane.react.client.server.maps.ClientMapsHandler;
+import art.arcane.react.client.server.maps.MapCreation;
+import art.arcane.react.client.server.screens.NativeScreens;
 import art.arcane.react.client.link.ApiResponse;
 import art.arcane.react.client.link.ClientInbound;
 import art.arcane.react.client.link.ClientLink;
@@ -26,10 +28,12 @@ import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.protocol.EventKind;
 import art.arcane.react.client.protocol.FrameLimits;
 import art.arcane.react.client.protocol.RequestMethod;
+import art.arcane.react.client.protocol.ScreenKind;
 import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.platform.ReactPlayer;
 import art.arcane.react.platform.Subscription;
 import art.arcane.react.platform.WebMetricsSource;
+import art.arcane.react.util.common.scheduling.J;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
@@ -79,6 +83,26 @@ public final class ClientUiService implements ClientInbound {
   private final ScheduledExecutorService scheduler;
   private final ClientMapsHandler maps;
   private final Map<UUID, ClientSession> sessions = new ConcurrentHashMap<>();
+  private final NativeScreens screens;
+  private final NativeScreens.Gateway gateway = new NativeScreens.Gateway() {
+    @Override
+    public boolean ready(UUID playerId, int capability) {
+      ClientSession session = sessions.get(playerId);
+      return running && session != null && session.has(capability);
+    }
+
+    @Override
+    public boolean send(UUID playerId, ServerFrame frame) {
+      ClientSession session = sessions.get(playerId);
+      if (!running || session == null) {
+        return false;
+      }
+      if (frame instanceof ServerFrame.Screen && ((ServerFrame.Screen) frame).kind() == ScreenKind.MONITOR) {
+        replaceVanilla(session, true);
+      }
+      return ClientUiService.this.send(session, frame) >= 0;
+    }
+  };
   private final ByteRate rate = new ByteRate();
   private final AtomicLong requestCount = new AtomicLong();
   private HudCatalog catalog = HudCatalog.EMPTY;
@@ -92,12 +116,18 @@ public final class ClientUiService implements ClientInbound {
   /** A service on its own thread and request pool, sending through {@link ClientLinks#link()}. */
   public ClientUiService(ClientServerHost host) {
     this(host, ClientLinks::link, System::currentTimeMillis, null, newRequestPool(),
-        ClientMapsHandler.create(() -> host.config().getMapsMaxBytesPerSecond()));
+        ClientMapsHandler.create(() -> host.config().getMapsMaxBytesPerSecond()), NativeScreens.shared());
   }
 
   ClientUiService(ClientServerHost host, Supplier<ClientLink> link, LongSupplier clock, Executor serial,
                   ExecutorService requests, ClientMapsHandler maps) {
+    this(host, link, clock, serial, requests, maps, new NativeScreens((UUID id, Runnable task) -> task.run()));
+  }
+
+  ClientUiService(ClientServerHost host, Supplier<ClientLink> link, LongSupplier clock, Executor serial,
+                  ExecutorService requests, ClientMapsHandler maps, NativeScreens screens) {
     this.host = Objects.requireNonNull(host, "host");
+    this.screens = Objects.requireNonNull(screens, "screens");
     this.maps = Objects.requireNonNull(maps, "maps");
     this.wire = new ClientWire(link, clock);
     this.clock = Objects.requireNonNull(clock, "clock");
@@ -125,6 +155,7 @@ public final class ClientUiService implements ClientInbound {
     running = true;
     current = this;
     ClientLinks.inbound(this);
+    screens.install(gateway);
     quits = host.quits(this::left);
     if (scheduler != null) {
       scheduler.scheduleAtFixedRate(this::safeTick, TICK_MILLIS, TICK_MILLIS, TimeUnit.MILLISECONDS);
@@ -142,6 +173,7 @@ public final class ClientUiService implements ClientInbound {
     if (current == this) {
       current = null;
     }
+    screens.uninstall(gateway);
     Runnable shutdown = () -> {
       for (ClientSession session : new ArrayList<>(sessions.values())) {
         wire.send(session.id, new ServerFrame.Reset("stopped"));
@@ -321,6 +353,12 @@ public final class ClientUiService implements ClientInbound {
       session.cancelled.add(((ClientFrame.Cancel) frame).id());
     } else if (frame instanceof ClientFrame.HudMode) {
       replaceVanilla(session, ((ClientFrame.HudMode) frame).replaceVanilla());
+    } else if (frame instanceof ClientFrame.ScreenClick || frame instanceof ClientFrame.ScreenClosed) {
+      if (session.has(ClientCapabilities.SCREENS)) {
+        screens.received(playerId, frame);
+      }
+    } else if (frame instanceof ClientFrame.MapCreate) {
+      createMap(session, (ClientFrame.MapCreate) frame);
     } else {
       maps(session, frame);
     }
@@ -386,6 +424,16 @@ public final class ClientUiService implements ClientInbound {
   private void replaceVanilla(ClientSession session, boolean replace) {
     session.replaceVanilla = replace;
     MonitorSuppression.suppress(session.id, replace && session.has(ClientCapabilities.HUD) && host.config().isHud());
+  }
+
+  private void createMap(ClientSession session, ClientFrame.MapCreate create) {
+    if (!session.has(ClientCapabilities.MAPS)) {
+      return;
+    }
+    Object handle = host.player(session.id).map(ReactPlayer::handle).orElse(null);
+    if (handle != null) {
+      J.runEntity(handle, () -> MapCreation.create(session.id, handle, create));
+    }
   }
 
   private void maps(ClientSession session, ClientFrame frame) {
@@ -610,6 +658,7 @@ public final class ClientUiService implements ClientInbound {
   private void end(UUID playerId) {
     ClientSession session = sessions.remove(playerId);
     MonitorSuppression.suppress(playerId, false);
+    screens.left(playerId);
     if (session == null) {
       return;
     }

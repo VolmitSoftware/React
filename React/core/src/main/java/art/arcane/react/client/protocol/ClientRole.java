@@ -4,7 +4,8 @@ import java.util.Set;
 
 /** What a negotiated player may do. The code is the {@code u8 role} of {@code Accept}. */
 public enum ClientRole {
-  VIEWER(0, ClientCapabilities.HUD | ClientCapabilities.API | ClientCapabilities.EVENTS | ClientCapabilities.MAPS,
+  VIEWER(0, ClientCapabilities.HUD | ClientCapabilities.API | ClientCapabilities.EVENTS | ClientCapabilities.MAPS
+      | ClientCapabilities.SCREENS,
       Set.of("read")),
   OPERATOR(1, VIEWER.mask | ClientCapabilities.OPERATE, Set.of("read", "op:execute")),
   ADMIN(2, OPERATOR.mask | ClientCapabilities.ADMIN, Set.of("read", "op:execute", "admin"));

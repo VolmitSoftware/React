@@ -2,7 +2,13 @@ package art.arcane.react.mc.client;
 
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
+import art.arcane.react.client.data.HudFeed;
+import art.arcane.react.client.hud.HudWidgetSpec;
+import art.arcane.react.client.hud.HudWidgetType;
+import art.arcane.react.client.protocol.ScreenClickKind;
 import art.arcane.react.client.screen.ConsoleScreen;
+import art.arcane.react.client.screen.menu.MenuScreen;
+import art.arcane.react.client.screen.menu.ScreenClient;
 import art.arcane.react.client.screen.observe.HeatmapTab;
 import art.arcane.react.client.screen.operate.OperateSweep;
 import art.arcane.react.client.settings.ClientSettingsScreen;
@@ -17,6 +23,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -233,6 +241,26 @@ final class ClientQa {
             case "shot":
                 shot(argument);
                 break;
+            case "cmd":
+                minecraft.player.connection.sendCommand(argument);
+                log("ok cmd " + argument);
+                break;
+            case "chat":
+                minecraft.player.connection.sendChat(argument);
+                log("ok chat " + argument);
+                break;
+            case "screen":
+                screenState(host);
+                break;
+            case "menu-click":
+                menuClick(argument);
+                break;
+            case "hand":
+                hand(minecraft);
+                break;
+            case "hud-state":
+                hudState();
+                break;
             case "quit":
                 log("ok quit");
                 minecraft.stop();
@@ -241,6 +269,56 @@ final class ClientQa {
                 log("FAIL unknown command " + command);
                 break;
         }
+    }
+
+    private void screenState(MinecraftUiHost host) {
+        UiScreen screen = host.current();
+        log("ok screen mc=" + screenName() + " react=" + (screen == null ? "none" : screen.getClass().getSimpleName()));
+        if (screen instanceof MenuScreen menu) {
+            for (String line : menu.summary()) {
+                log("menu " + line);
+            }
+        } else if (screen instanceof ConsoleScreen console) {
+            log("console tab=" + (console.selected() == null ? "none" : console.selected().id()));
+        }
+    }
+
+    private void menuClick(String argument) {
+        String[] parts = argument.split("\\s+");
+        MenuScreen menu = ScreenClient.get().menu();
+        if (menu == null) {
+            log("FAIL menu-click: no menu");
+            return;
+        }
+        ScreenClickKind kind = parts.length > 1 ? ScreenClickKind.valueOf(parts[1].toUpperCase(Locale.ROOT)) : ScreenClickKind.LEFT;
+        menu.click(Integer.parseInt(parts[0]), kind);
+        log("ok menu-click #" + menu.screenId() + " " + argument);
+    }
+
+    private void hudState() {
+        StringBuilder monitors = new StringBuilder();
+        for (HudWidgetSpec spec : ReactClient.hud().config().activeLayout().widgets()) {
+            if (spec.type() == HudWidgetType.MONITOR) {
+                monitors.append(spec.key()).append('=').append(spec.placement().visible()).append(' ');
+            }
+        }
+        log("ok hud-state visible=" + ReactClient.hud().visible() + " replaceVanilla=" + ReactClient.hud().config().replaceVanilla()
+                + " monitors=" + monitors.toString().trim());
+        for (HudFeed.Group group : ReactClient.feed().monitorGroups()) {
+            log("monitor-group " + group.name() + " #" + Integer.toHexString(group.argb() & 0xFFFFFF) + " " + group.samplerIds());
+        }
+    }
+
+    private void hand(Minecraft minecraft) {
+        int maps = 0;
+        for (int slot = 0; slot < minecraft.player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = minecraft.player.getInventory().getItem(slot);
+            if (stack.getItem() == Items.FILLED_MAP) {
+                maps += stack.getCount();
+            }
+        }
+        ItemStack held = minecraft.player.getMainHandItem();
+        log("ok hand " + held + " name=" + held.getHoverName().getString() + " maps=" + maps);
     }
 
     private void tab(MinecraftUiHost host, String id) {

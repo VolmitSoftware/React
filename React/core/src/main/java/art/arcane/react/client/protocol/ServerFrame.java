@@ -121,4 +121,15 @@ public sealed interface ServerFrame {
       Objects.requireNonNull(reason, "reason");
     }
   }
+
+  /**
+   * Opens, replaces or closes a native screen; {@code json} depends on {@code kind}. A screen id names one opened menu
+   * so a late click on a replaced screen is dropped.
+   */
+  record Screen(int screenId, ScreenKind kind, byte[] json) implements ServerFrame {
+    public Screen {
+      Objects.requireNonNull(kind, "kind");
+      Objects.requireNonNull(json, "json");
+    }
+  }
 }

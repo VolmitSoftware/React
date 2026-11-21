@@ -1,5 +1,6 @@
 package art.arcane.react.client;
 
+import art.arcane.react.client.screen.menu.ScreenClient;
 import art.arcane.react.client.data.ApiClient;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.data.HudFeed;
@@ -71,6 +72,7 @@ public final class ReactClient {
     API.install();
     HUD.install();
     MapClient.install();
+    ScreenClient.install();
   }
 
   public static ClientPlatform platform() {

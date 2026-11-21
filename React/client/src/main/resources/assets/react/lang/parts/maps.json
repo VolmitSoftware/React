@@ -5,5 +5,10 @@
   "react.client.maps.closed.unknown": "Map not found",
   "react.client.maps.closed.limit": "Too many open maps",
   "react.client.maps.closed.grid": "Grid too large",
-  "react.client.maps.closed.stopped": "Maps stopped"
+  "react.client.maps.closed.stopped": "Maps stopped",
+  "react.client.maps.create": "Create map",
+  "react.client.maps.to_inventory": "To inventory",
+  "react.client.maps.created": "Sent",
+  "react.client.maps.search": "Search",
+  "react.client.maps.create_wall": "Create %s×%s"
 }

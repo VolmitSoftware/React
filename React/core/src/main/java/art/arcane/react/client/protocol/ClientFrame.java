@@ -52,4 +52,25 @@ public sealed interface ClientFrame {
       Objects.requireNonNull(kind, "kind");
     }
   }
+
+  /** A click on slot {@code slot} of native screen {@code screenId}. */
+  record ScreenClick(int screenId, int slot, ScreenClickKind click) implements ClientFrame {
+    public ScreenClick {
+      Objects.requireNonNull(click, "click");
+    }
+  }
+
+  /** The player closed native screen {@code screenId}. */
+  record ScreenClosed(int screenId) implements ClientFrame {
+  }
+
+  /**
+   * Gives the player {@code gridW * gridH} map items of a renderer: one into the main hand, or every copy into the
+   * inventory when {@code inventory}, laid out as a wall by placing them in item frames.
+   */
+  record MapCreate(String rendererId, int gridW, int gridH, boolean inventory) implements ClientFrame {
+    public MapCreate {
+      Objects.requireNonNull(rendererId, "rendererId");
+    }
+  }
 }

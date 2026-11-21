@@ -292,6 +292,30 @@ class ClientUiServiceTest {
   }
 
   @Test
+  void nativeScreensFollowTheSessionAndItsScreensCapability() {
+    service.stop();
+    art.arcane.react.client.server.screens.NativeScreens screens =
+        new art.arcane.react.client.server.screens.NativeScreens((UUID id, Runnable task) -> task.run());
+    service = new ClientUiService(new Host(), () -> new Link(), () -> now, Runnable::run, new DirectExecutor(), maps, screens);
+    service.start();
+    Assertions.assertFalse(screens.ready(PLAYER, 0));
+
+    grant(ClientRoles.VIEWER_PERMISSION);
+    hello(false);
+    Assertions.assertTrue(screens.ready(PLAYER, 0));
+    Assertions.assertTrue(screens.ready(PLAYER, ClientCapabilities.HUD));
+    Assertions.assertTrue(screens.monitor(PLAYER, true));
+    Assertions.assertEquals(art.arcane.react.client.protocol.ScreenKind.MONITOR, last(ServerFrame.Screen.class).kind());
+    Assertions.assertTrue(MonitorSuppression.suppressed(PLAYER));
+
+    send(new ClientFrame.Hello(ClientProtocol.VERSION, ClientCapabilities.ALL & ~ClientCapabilities.SCREENS, false));
+    Assertions.assertFalse(screens.ready(PLAYER, 0));
+
+    send(new ClientFrame.Hello(ClientProtocol.WITHDRAW, 0, false));
+    Assertions.assertFalse(screens.ready(PLAYER, 0));
+  }
+
+  @Test
   void disablingTheClientResetsSessions() {
     grant(ClientRoles.VIEWER_PERMISSION);
     hello(true);
