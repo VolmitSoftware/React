@@ -1,0 +1,44 @@
+plugins {
+    id 'java-library'
+    id 'java-test-fixtures'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    api(project(':core'))
+    compileOnly('com.fasterxml.jackson.core:jackson-databind:2.17.2')
+    compileOnly('com.fasterxml.jackson.core:jackson-annotations:2.17.2')
+    testImplementation('com.fasterxml.jackson.core:jackson-databind:2.17.2')
+    testImplementation('org.junit.jupiter:junit-jupiter:5.11.4')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher:1.11.4')
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// The 1.20.1 targets compile these sources for Java 17.
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-parameters')
+    options.release.set(17)
+}
+
+apply from: '../gradle/client-lang.gradle'
+mergeReactLang(tasks.named('processResources', ProcessResources), file('src/main/resources/assets/react/lang/parts'))
+
+// Offscreen shots land in build/shots unless -PreactShots=<dir> names another directory.
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    systemProperty('java.awt.headless', 'true')
+    systemProperty('react.shots', providers.gradleProperty('reactShots').getOrElse(layout.buildDirectory.dir('shots').get().asFile.absolutePath))
+    testLogging {
+        events('skipped', 'failed')
+        exceptionFormat = 'full'
+    }
+}

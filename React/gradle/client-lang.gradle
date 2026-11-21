@@ -1,0 +1,31 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+// Each client area writes assets/react/lang/parts/<area>.json; the jar carries only the merged en_us.json.
+ext.mergeReactLang = { TaskProvider<ProcessResources> task, File parts ->
+    task.configure {
+        exclude('assets/react/lang/parts/**')
+        inputs.dir(parts).withPropertyName('reactLangParts')
+        doLast {
+            Map<String, String> merged = new TreeMap<>()
+            Map<String, String> sources = [:]
+            List<File> files = (parts.listFiles() ?: new File[0]).findAll { File file -> file.name.endsWith('.json') }.sort { File file -> file.name }
+            files.each { File file ->
+                Map<String, Object> strings = (Map<String, Object>) new JsonSlurper().parse(file, 'UTF-8')
+                strings.each { String key, Object value ->
+                    if (!(value instanceof String)) {
+                        throw new GradleException("${file.name}: ${key} is not a string")
+                    }
+                    if (merged.containsKey(key)) {
+                        throw new GradleException("${file.name}: ${key} is already defined by ${sources[key]}")
+                    }
+                    merged[key] = (String) value
+                    sources[key] = file.name
+                }
+            }
+            File output = new File(destinationDir, 'assets/react/lang/en_us.json')
+            output.parentFile.mkdirs()
+            output.setText(JsonOutput.prettyPrint(JsonOutput.toJson(merged)) + '\n', 'UTF-8')
+        }
+    }
+}

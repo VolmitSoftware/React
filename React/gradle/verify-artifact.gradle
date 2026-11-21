@@ -61,10 +61,24 @@ TaskProvider verification = tasks.register('verifyArtifact') {
                 internal + 'javalin/Javalin.class', internal + 'jetty/server/Server.class', internal + 'kotlin/Unit.class',
                 internal + 'jackson/databind/ObjectMapper.class', internal + 'caffeine/cache/Caffeine.class',
                 internal + 'toml/Toml.class', internal + 'kyori/adventure/text/minimessage/MiniMessage.class',
-                internal + 'volmlib/util/director/runtime/DirectorRuntimeEngine.class', 'react-language-source.properties']
+                internal + 'volmlib/util/director/runtime/DirectorRuntimeEngine.class', 'react-language-source.properties',
+                namespace + 'client/ReactClient.class', namespace + 'client/protocol/FrameCodec.class', namespace + 'mod/network/ModClientLink.class',
+                'assets/react/lang/en_us.json', 'assets/react/font/wire.json', 'assets/react/font/strip.json', 'assets/react/font/slab.json',
+                'META-INF/licenses/ChakraPetch-OFL.txt', 'META-INF/licenses/SairaSemiCondensed-OFL.txt', 'META-INF/licenses/Rajdhani-OFL.txt']
             required.each { String path -> require(archive.getEntry(path) != null, "missing ${path}") }
             (metadataPaths.values() + ['plugin.yml', 'paper-plugin.yml', 'velocity-plugin.json']).findAll { String path -> path != metadataPath }.each { String path ->
                 require(archive.getEntry(path) == null, "contains foreign platform metadata ${path}")
+            }
+            require(!archive.entries().any { JarEntry entry -> entry.name.startsWith('assets/react/lang/parts/') }, 'ships unmerged lang parts')
+            // A dedicated server must never load client code, so only client classes may name it: the client packages except
+            // the protocol, link and server packages the server shares, Minecraft-bound client code, and the loaders' client
+            // entry points.
+            Pattern clientReference = Pattern.compile(Pattern.quote(namespace) + '(?:client/(?!protocol/|link/|server/)|mc/client/)')
+            String loaderClient = (react.projectGroup + '.' + clientNames[platform]).replace('.', '/')
+            Closure<Boolean> clientSide = { String classPath ->
+                (classPath.startsWith(namespace + 'client/') && !(classPath ==~ /.*\/client\/(protocol|link|server)\/.*/)) ||
+                    classPath.startsWith(namespace + 'mc/client/') || classPath.startsWith(namespace + platform + '/client/') ||
+                    classPath == loaderClient + '.class' || classPath.startsWith(loaderClient + '$')
             }
             List<String> relocatedServerNames = [internal + 'gson/', internal.replace('/', '.') + 'gson.']
             Set<String> classes = new HashSet<>()
@@ -95,6 +109,7 @@ TaskProvider verification = tasks.register('verifyArtifact') {
                         int javaVersion = (int) target.javaVersion
                         require(bytes.readUnsignedShort() <= javaVersion + 44, "${entry.name} must target Java ${javaVersion} or older")
                         String constants = new String(bytecode, StandardCharsets.ISO_8859_1)
+                        require(clientSide(classPath) || !clientReference.matcher(constants).find(), "${entry.name} references client code")
                         relocatedLibraries.keySet().each { String source ->
                             require(!constants.contains('L' + source.replace('.', '/') + '/'), "unrelocated ${source} reference in ${entry.name}")
                         }

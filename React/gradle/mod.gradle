@@ -47,6 +47,12 @@ apply from: '../../gradle/language-source.gradle'
 
 sourceSets.main.java.srcDir('../mod-common/src/main/java')
 sourceSets.main.resources.srcDir('../mod-common/src/main/resources')
+// The client ships in every mod jar. Pure client code lives in client/, Minecraft-bound code in client-common; both load
+// only behind the loaders' client entry points.
+sourceSets.main.java.srcDir('../../client/src/main/java')
+sourceSets.main.resources.srcDir('../../client/src/main/resources')
+sourceSets.main.java.srcDir('../client-common/src/main/java')
+sourceSets.main.resources.srcDir('../client-common/src/main/resources')
 sourceSets.test.java.srcDir('../mod-common/src/test/java')
 if (hasCore) {
     TaskProvider<Task> classIndex = tasks.register('reactClassIndex') {
@@ -82,9 +88,11 @@ for (String kind : ['java', 'resources']) {
     List<File> overlays = []
     if (targetProperties.sourceFamily != null) {
         overlays.add(file("../mod-common/src/families/${targetProperties.sourceFamily}/${kind}"))
+        overlays.add(file("../client-common/src/families/${targetProperties.sourceFamily}/${kind}"))
         overlays.add(file("src/families/${targetProperties.sourceFamily}/${kind}"))
     }
     overlays.add(file("../mod-common/src/versions/${target}/${kind}"))
+    overlays.add(file("../client-common/src/versions/${target}/${kind}"))
     overlays.add(file("src/versions/${target}/${kind}"))
     for (File overlay : overlays) {
         directories.srcDir(overlay)
@@ -117,6 +125,8 @@ Map<String, String> metadata = react + [
     javaVersion: targetProperties.javaVersion.toString(),
     dataPackFormat: targetProperties.dataPackFormat.toString()
 ]
+apply from: '../../gradle/client-lang.gradle'
+mergeReactLang(tasks.named('processResources', ProcessResources), new File(reactRoot, 'client/src/main/resources/assets/react/lang/parts'))
 tasks.named('processResources').configure {
     inputs.properties(metadata)
     filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta', 'react.mixins.json',
@@ -124,6 +134,7 @@ tasks.named('processResources').configure {
     inputs.property('excludedMixins', excludedMixins)
     inputs.property('addedMixins', addedMixins)
     inputs.property('mixinLevel', mixinLevel)
+    inputs.property('fabricModules', new TreeMap<String, Object>((Map<String, Object>) (targetProperties.fabricModules ?: [:])))
     doLast {
         fileTree(destinationDir) { include('*.mixins.json') }.each { File config ->
             Map<String, Object> mixins = (Map<String, Object>) new groovy.json.JsonSlurper().parse(config)
@@ -140,6 +151,13 @@ tasks.named('processResources').configure {
                 }
             }
             config.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)) + '\n'
+        }
+        // Fabric loads the nested API modules targets.json lists for this version, and only those.
+        File fabricMetadata = new File(destinationDir, 'fabric.mod.json')
+        if (fabricMetadata.isFile()) {
+            Map<String, Object> parsed = (Map<String, Object>) new groovy.json.JsonSlurper().parse(fabricMetadata, 'UTF-8')
+            parsed.jars = ((Map<String, String>) targetProperties.fabricModules).keySet().collect { String module -> [file: "META-INF/jars/${module}.jar".toString()] }
+            fabricMetadata.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(parsed)) + '\n', 'UTF-8')
         }
     }
 }
