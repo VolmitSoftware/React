@@ -82,6 +82,16 @@ class LookTest {
     }
   }
 
+  @Test
+  void hudVeilKeepsLabelsReadableAgainstADaySky() {
+    for (Theme theme : Theme.ALL) {
+      for (float alpha : new float[] {WireSkin.HUD_VEIL, SlabSkin.HUD_VEIL}) {
+        int backdrop = over(Tokens.alpha(theme.panel(), alpha), 0xFF9EC2FF);
+        assertTrue(contrast(theme.sub(), backdrop) >= 4.5, theme.id() + " at " + alpha);
+      }
+    }
+  }
+
   private static int over(int top, int bottom) {
     float alpha = (top >>> 24) / 255.0F;
     int result = 0xFF000000;

@@ -19,11 +19,14 @@ final class MapThumbnails {
   static final long REFRESH_MS = 4_000L;
   static final long STALL_MS = 3_000L;
   static final int MAX_CACHED = 96;
+  /** Opens are spaced out; each thumbnail costs an open and a close frame. */
+  static final long OPEN_GAP_MS = 250L;
 
   private final MapClient client;
   private final UiSurfaces surfaces;
   private final Map<String, Thumb> thumbs = new HashMap<>();
   private final List<Thumb> live = new ArrayList<>(MapClient.MAX_HANDLES);
+  private long openedAtMs = Long.MIN_VALUE;
 
   MapThumbnails(MapClient client, UiSurfaces surfaces) {
     this.client = client;
@@ -41,19 +44,18 @@ final class MapThumbnails {
     return thumb == null ? Long.MIN_VALUE : thumb.capturedAtMs;
   }
 
-  /** Harvests finished views, then opens the stalest visible renderers while {@code spareHandles} allow. */
+  /** Harvests finished views, then opens the stalest visible renderer when a handle is spare and the gap has passed. */
   void update(List<String> visible, int spareHandles, long nowMs) {
     harvest(nowMs);
-    int free = spareHandles;
-    while (free > 0) {
+    boolean due = openedAtMs == Long.MIN_VALUE || nowMs - openedAtMs >= OPEN_GAP_MS;
+    if (spareHandles > 0 && due) {
       Thumb next = stalest(visible, nowMs);
-      if (next == null) {
-        break;
+      if (next != null) {
+        next.view = client.openView(next.rendererId, 1, 1);
+        next.openedAtMs = nowMs;
+        openedAtMs = nowMs;
+        live.add(next);
       }
-      next.view = client.openView(next.rendererId, 1, 1);
-      next.openedAtMs = nowMs;
-      live.add(next);
-      free--;
     }
     trim(visible);
   }

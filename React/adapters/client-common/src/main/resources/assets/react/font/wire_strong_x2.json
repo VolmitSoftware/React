@@ -1,0 +1,6 @@
+{
+  "providers": [
+    {"type": "ttf", "file": "react:chakra_petch_semibold.ttf", "shift": [0.0, 0.0], "size": 9.0, "oversample": 2.0, "skip": ""},
+    {"type": "reference", "id": "minecraft:default"}
+  ]
+}

@@ -31,11 +31,16 @@ final class MinecraftUiDraw implements UiDraw {
     /** Minecraft puts every font's baseline 7 units below the draw position. */
     private static final int BASELINE = 7;
     private static final int ITEM_PIXELS = 16;
+    /** Minecraft declares no logo; its owner rows show a grass block. */
+    private static final String VANILLA_ICON = "minecraft:grass_block";
     private static final int SLOTS_PER_STYLE = 2 * UiFont.values().length;
+    /** Glyphs are rasterised at the GUI scale (capped) so each texel lands on one screen pixel and thin strokes survive. */
+    private static final int MAX_OVERSAMPLE = 4;
+    private static final int SLOTS_PER_SCALE = Style.values().length * SLOTS_PER_STYLE;
 
-    private final FontDescription[] fonts = new FontDescription[Style.values().length * SLOTS_PER_STYLE];
+    private final FontDescription[] fonts = new FontDescription[MAX_OVERSAMPLE * SLOTS_PER_SCALE];
     @SuppressWarnings("unchecked")
-    private final Map<String, Line>[] lines = new Map[Style.values().length * SLOTS_PER_STYLE];
+    private final Map<String, Line>[] lines = new Map[MAX_OVERSAMPLE * SLOTS_PER_SCALE];
     private final GameIcons icons;
     private GuiGraphicsExtractor graphics;
 
@@ -176,6 +181,9 @@ final class MinecraftUiDraw implements UiDraw {
     @Override
     public void ownerIcon(String ownerId, int x, int y, int size) {
         GameIcons.Owner owner = icons.owner(ownerId);
+        if (owner.vanilla() && stack(icons.block(VANILLA_ICON), x, y, size)) {
+            return;
+        }
         if (owner.texture() != null) {
             int longEdge = Math.max(owner.width(), owner.height());
             int drawWidth = Math.max(1, size * owner.width() / longEdge);
@@ -190,7 +198,7 @@ final class MinecraftUiDraw implements UiDraw {
         hairlineH(x, x + size, y + size, theme.line());
         hairlineV(x, y, y + size, theme.line());
         hairlineV(x + size, y, y + size, theme.line());
-        String monogram = owner.monogram();
+        String monogram = size >= 14 ? owner.monogram() : owner.monogram().substring(0, 1);
         UiFont font = size >= 14 ? UiFont.BODY : UiFont.CAPTION;
         text(monogram, x + (size - textWidth(monogram, font, true)) / 2, y + (size - font.size()) / 2, theme.text(), font, true);
     }
@@ -214,12 +222,14 @@ final class MinecraftUiDraw implements UiDraw {
 
     private Line line(String text, UiFont font, boolean strong) {
         Style style = Tokens.current().style();
-        int slot = style.ordinal() * SLOTS_PER_STYLE + (strong && font != UiFont.HERO ? UiFont.values().length : 0) + font.ordinal();
+        int oversample = Math.min(MAX_OVERSAMPLE, physical());
+        int slot = (oversample - 1) * SLOTS_PER_SCALE + style.ordinal() * SLOTS_PER_STYLE
+                + (strong && font != UiFont.HERO ? UiFont.values().length : 0) + font.ordinal();
         Map<String, Line> cache = lines[slot];
         if (cache == null) {
             cache = new HashMap<>();
             lines[slot] = cache;
-            fonts[slot] = new FontDescription.Resource(Identifier.parse(fontId(style, font, strong)));
+            fonts[slot] = new FontDescription.Resource(Identifier.parse(fontId(style, font, strong, oversample)));
         }
         Line line = cache.get(text);
         if (line == null) {
@@ -234,10 +244,11 @@ final class MinecraftUiDraw implements UiDraw {
         return line;
     }
 
-    /** The style's font for this size: its own body and hero fonts, plus caption and title sizes next to them. */
-    static String fontId(Style style, UiFont font, boolean strong) {
+    /** The style's font for this size and oversample: body and hero fonts plus caption and title sizes beside them. */
+    static String fontId(Style style, UiFont font, boolean strong, int oversample) {
         String base = style.font(font, strong);
-        return font == UiFont.CAPTION || font == UiFont.TITLE ? base + "_" + font.size() : base;
+        String sized = font == UiFont.CAPTION || font == UiFont.TITLE ? base + "_" + font.size() : base;
+        return sized + "_x" + oversample;
     }
 
     /** Moves text down so its baseline sits where a {@code size}-unit line expects it. */

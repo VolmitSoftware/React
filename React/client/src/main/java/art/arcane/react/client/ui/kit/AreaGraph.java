@@ -65,7 +65,7 @@ public final class AreaGraph extends Component {
   }
 
   public void unit(String text) {
-    unit = text;
+    unit = text.isEmpty() || text.startsWith("%") ? text : " " + text;
     rasterTheme = null;
   }
 

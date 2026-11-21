@@ -23,7 +23,7 @@
   "react.client.observe.overview.none": "Nothing open",
   "react.client.observe.overview.state.normal": "Normal",
   "react.client.observe.overview.state.active": "Active",
-  "react.client.observe.overview.uptime": "Up",
+  "react.client.observe.overview.uptime": "Host up",
   "react.client.observe.overview.java": "Java",
   "react.client.observe.overview.cores": "cores",
   "react.client.observe.timings.metrics": "Metrics",

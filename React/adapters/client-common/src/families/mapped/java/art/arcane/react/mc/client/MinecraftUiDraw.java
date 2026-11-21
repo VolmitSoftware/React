@@ -29,6 +29,8 @@ final class MinecraftUiDraw implements UiDraw {
     private static final float REGULAR_EM = 9.0F;
     private static final float HERO_EM = 18.0F;
     private static final int ITEM_PIXELS = 16;
+    /** Minecraft declares no logo; its owner rows show a grass block. */
+    private static final String VANILLA_ICON = "minecraft:grass_block";
     private static final int WEIGHTS = 3;
 
     private final ResourceLocation[] fonts = new ResourceLocation[Style.values().length * WEIGHTS];
@@ -191,6 +193,9 @@ final class MinecraftUiDraw implements UiDraw {
     @Override
     public void ownerIcon(String ownerId, int x, int y, int size) {
         GameIcons.Owner owner = icons.owner(ownerId);
+        if (owner.vanilla() && stack(icons.block(VANILLA_ICON), x, y, size)) {
+            return;
+        }
         if (owner.texture() != null) {
             int longEdge = Math.max(owner.width(), owner.height());
             int drawWidth = Math.max(1, size * owner.width() / longEdge);
@@ -208,7 +213,7 @@ final class MinecraftUiDraw implements UiDraw {
         hairlineH(x, x + size, y + size, theme.line());
         hairlineV(x, y, y + size, theme.line());
         hairlineV(x + size, y, y + size, theme.line());
-        String monogram = owner.monogram();
+        String monogram = size >= 14 ? owner.monogram() : owner.monogram().substring(0, 1);
         UiFont font = size >= 14 ? UiFont.BODY : UiFont.CAPTION;
         text(monogram, x + (size - textWidth(monogram, font, true)) / 2, y + (size - font.size()) / 2, theme.text(), font, true);
     }

@@ -100,17 +100,19 @@ public final class MonitorWidget extends BaseWidget {
   }
 
   /**
-   * The values beside TPS, in order: tick time when the monitor holds it, then each group's head, then the rest of
-   * the groups' samplers. With no monitor yet, tick time, memory, chunks and entities.
+   * The values beside TPS, in order: tick time, memory, chunks and entities when the monitor holds them, then each
+   * group's head, then the rest of the groups' samplers. With no monitor yet, those four.
    */
   static List<String> selectStats(List<HudFeed.Group> groups, int limit) {
     if (groups.isEmpty()) {
       return FALLBACK.subList(0, Math.min(limit, FALLBACK.size()));
     }
     Set<String> chosen = new LinkedHashSet<>();
-    for (HudFeed.Group group : groups) {
-      if (group.samplerIds().contains(HudStatus.MSPT)) {
-        chosen.add(HudStatus.MSPT);
+    for (String preferred : FALLBACK) {
+      for (HudFeed.Group group : groups) {
+        if (group.samplerIds().contains(preferred)) {
+          chosen.add(preferred);
+        }
       }
     }
     for (HudFeed.Group group : groups) {

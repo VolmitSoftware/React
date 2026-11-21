@@ -7,6 +7,7 @@ import art.arcane.react.client.data.ApiHandle;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.protocol.RequestMethod;
 import art.arcane.react.client.screen.ConsoleTab;
+import art.arcane.react.client.screen.Text;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Style;
@@ -42,6 +43,7 @@ public final class ConfigTab implements ConsoleTab {
   private final FormView formView = new FormView();
   private final Map<String, Form> forms = new HashMap<>();
   private final Map<Form, String> counts = new HashMap<>();
+  private final Map<String, String> titles = new HashMap<>();
   private final Fitter names = new Fitter();
   private final Fitter notes = new Fitter();
   private final String[] presetLabels = new String[PRESETS.length];
@@ -185,7 +187,7 @@ public final class ConfigTab implements ConsoleTab {
         draw.fill(x + 2, ry + rowH / 2 - 2, x + 5, ry + rowH / 2 + 1, theme.line());
       }
       int ty = Paint.textY(draw, ry, rowH, UiFont.BODY);
-      draw.text(names.fit(draw, sections[index].name, listW - 30, UiFont.BODY, chosen, style), x + 8, ty, theme.text(),
+      draw.text(names.fit(draw, titles.getOrDefault(sections[index].name, sections[index].name), listW - 30, UiFont.BODY, chosen, style), x + 8, ty, theme.text(),
           UiFont.BODY, chosen);
       Paint.rightText(draw, form == null ? Tokens.MISSING : countText(form), x + listW - 4, ty + 1, theme.sub(),
           UiFont.CAPTION, false);
@@ -211,6 +213,7 @@ public final class ConfigTab implements ConsoleTab {
     }
     shownSections = sections;
     for (ConfigSectionDto dto : sections) {
+      titles.computeIfAbsent(dto.name, Text::title);
       Form form = forms.get(dto.name);
       if (form == null) {
         forms.put(dto.name, Form.nodes(dto.nodes));
@@ -305,6 +308,7 @@ public final class ConfigTab implements ConsoleTab {
     Map<String, Object> changes = new LinkedHashMap<>();
     ConfigSectionDto[] sections = shownSections == null ? NO_SECTIONS : shownSections;
     for (ConfigSectionDto dto : sections) {
+      titles.computeIfAbsent(dto.name, Text::title);
       Form form = forms.get(dto.name);
       if (form != null) {
         changes.putAll(form.changes());

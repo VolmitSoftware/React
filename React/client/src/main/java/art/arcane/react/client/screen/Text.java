@@ -87,4 +87,23 @@ public final class Text {
     }
     return minutes + "m " + seconds % 60L + "s";
   }
+
+  /** {@code key} as a title: words split on dashes, underscores and spaces, each capitalised. */
+  public static String title(String key) {
+    StringBuilder out = new StringBuilder(key.length());
+    boolean start = true;
+    for (int index = 0; index < key.length(); index++) {
+      char character = key.charAt(index);
+      if (character == '-' || character == '_' || character == ' ') {
+        if (out.length() > 0 && !start) {
+          out.append(' ');
+        }
+        start = true;
+      } else {
+        out.append(start ? Character.toUpperCase(character) : character);
+        start = false;
+      }
+    }
+    return out.toString();
+  }
 }

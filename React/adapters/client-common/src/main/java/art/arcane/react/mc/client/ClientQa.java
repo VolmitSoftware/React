@@ -7,6 +7,10 @@ import art.arcane.react.client.settings.ClientSettingsScreen;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
+import art.arcane.react.client.ui.UiKeyEvent;
+import art.arcane.react.client.ui.UiKeys;
+import art.arcane.react.client.ui.UiMouseEvent;
+import art.arcane.react.client.ui.UiScreen;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -29,7 +33,9 @@ import java.util.Locale;
  * hidden, unfocused and silent, then runs one command per line, writing {@code result.log} and PNGs to
  * {@code -Dreact.client.qaOut} (default {@code <game dir>/react-qa}). Commands: {@code wait <ms>},
  * {@code wait-world <s>}, {@code wait-ready <s>}, {@code console}, {@code hud-edit}, {@code settings}, {@code probe},
- * {@code theme <id>}, {@code style <id>}, {@code close}, {@code shot <name>}, {@code quit}.
+ * {@code theme <id>}, {@code style <id>}, {@code tab <id>}, {@code click <x> <y> [button]},
+ * {@code scroll <x> <y> <amount>}, {@code key <glfw code> [mods]}, {@code type <text>}, {@code close}, {@code shot <name>},
+ * {@code quit}. Coordinates are GUI units.
  */
 final class ClientQa {
     private static final Logger LOGGER = LoggerFactory.getLogger("React");
@@ -155,6 +161,21 @@ final class ClientQa {
                 Tokens.style(Style.byId(argument));
                 log("ok style " + Tokens.current().style().id());
                 break;
+            case "tab":
+                tab(host, argument);
+                break;
+            case "click":
+                click(host, argument);
+                break;
+            case "scroll":
+                scroll(host, argument);
+                break;
+            case "key":
+                key(host, argument);
+                break;
+            case "type":
+                type(host, argument);
+                break;
             case "close":
                 host.close();
                 McCompat.show(null);
@@ -171,6 +192,61 @@ final class ClientQa {
                 log("FAIL unknown command " + command);
                 break;
         }
+    }
+
+    private void tab(MinecraftUiHost host, String id) {
+        UiScreen screen = host.current();
+        if (screen instanceof ConsoleScreen console) {
+            console.open(id, null);
+            log("ok tab " + (console.selected() == null ? "none" : console.selected().id()));
+        } else {
+            log("FAIL tab " + id + ": console not open");
+        }
+    }
+
+    private void click(MinecraftUiHost host, String argument) {
+        String[] xy = argument.split("\\s+");
+        double x = Double.parseDouble(xy[0]);
+        double y = Double.parseDouble(xy[1]);
+        int button = xy.length > 2 ? Integer.parseInt(xy[2]) : UiKeys.MOUSE_LEFT;
+        UiScreen screen = host.current();
+        if (screen == null) {
+            log("FAIL click: no screen");
+            return;
+        }
+        boolean pressed = screen.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, x, y, button, 0));
+        boolean released = screen.mouse(new UiMouseEvent(UiMouseEvent.Action.RELEASE, x, y, button, 0));
+        log("ok click " + argument + " handled=" + pressed + "/" + released);
+    }
+
+    private void scroll(MinecraftUiHost host, String argument) {
+        String[] parts = argument.split("\\s+");
+        UiScreen screen = host.current();
+        boolean handled = screen != null && screen.scroll(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]),
+                Double.parseDouble(parts[2]));
+        log("ok scroll " + argument + " handled=" + handled);
+    }
+
+    private void key(MinecraftUiHost host, String argument) {
+        String[] parts = argument.split("\\s+");
+        int code = Integer.parseInt(parts[0]);
+        int modifiers = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+        UiScreen screen = host.current();
+        boolean handled = screen != null && screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, code, 0, modifiers));
+        if (screen != null) {
+            screen.key(new UiKeyEvent(UiKeyEvent.Action.RELEASE, code, 0, modifiers));
+        }
+        log("ok key " + argument + " handled=" + handled);
+    }
+
+    private void type(MinecraftUiHost host, String text) {
+        UiScreen screen = host.current();
+        if (screen == null) {
+            log("FAIL type: no screen");
+            return;
+        }
+        text.codePoints().forEach((int codePoint) -> screen.character(codePoint, 0));
+        log("ok type " + text);
     }
 
     private void shot(String name) {

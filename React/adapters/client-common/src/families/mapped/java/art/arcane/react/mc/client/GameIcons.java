@@ -80,21 +80,22 @@ final class GameIcons {
     private Owner loadOwner(String ownerId) {
         String modId = modId(ownerId);
         String monogram = monogram(modId);
+        boolean vanilla = "minecraft".equals(modId) || "vanilla".equals(modId);
         byte[] bytes = logos.logo(modId);
         if (bytes == null && modId.indexOf('-') >= 0) {
             bytes = logos.logo(modId.replace('-', '_'));
         }
         if (bytes == null) {
-            return new Owner(null, 0, 0, monogram);
+            return new Owner(null, 0, 0, monogram, vanilla);
         }
         try (NativeImage source = NativeImage.read(bytes)) {
             NativeImage scaled = shrink(source);
             ResourceLocation id = ResourceLocation.tryBuild("react", "owner/" + sanitize(modId));
             Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(scaled));
-            return new Owner(id, scaled.getWidth(), scaled.getHeight(), monogram);
+            return new Owner(id, scaled.getWidth(), scaled.getHeight(), monogram, vanilla);
         } catch (IOException | RuntimeException failure) {
             warn.accept("Could not read the logo of " + modId + ": " + failure.getMessage());
-            return new Owner(null, 0, 0, monogram);
+            return new Owner(null, 0, 0, monogram, vanilla);
         }
     }
 
@@ -164,6 +165,6 @@ final class GameIcons {
     }
 
     /** An owner's logo texture, or none, plus the monogram drawn in its place. */
-    record Owner(ResourceLocation texture, int width, int height, String monogram) {
+    record Owner(ResourceLocation texture, int width, int height, String monogram, boolean vanilla) {
     }
 }

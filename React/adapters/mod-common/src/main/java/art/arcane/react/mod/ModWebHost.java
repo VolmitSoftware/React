@@ -36,13 +36,18 @@ import art.arcane.react.api.web.dto.EnvironmentDto;
 import art.arcane.react.core.controller.SampleController;
 import art.arcane.react.core.gui.ReactSettingsMenu;
 import art.arcane.react.core.telemetry.HostTelemetryFeed;
+import art.arcane.react.api.web.PlayerBackend;
+import art.arcane.react.api.web.dto.OnlinePlayerDto;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -98,6 +103,31 @@ final class ModWebHost implements WebHost {
     @Override
     public WorldBackend worlds() {
         return new FeatureWorldBackend();
+    }
+
+    @Override
+    public PlayerBackend players() {
+        return new PlayerBackend() {
+            @Override
+            public List<OnlinePlayerDto> list() {
+                List<OnlinePlayerDto> online = onServerThread(ModWebHost.this::onlinePlayers);
+                return online == null ? List.of() : online;
+            }
+
+            @Override
+            public TeleportResult queueTeleport(UUID playerId, String worldKey, int blockX, int blockZ) {
+                return new TeleportResult(TeleportStatus.PLAYER_OFFLINE, "");
+            }
+        };
+    }
+
+    private List<OnlinePlayerDto> onlinePlayers() {
+        List<OnlinePlayerDto> online = new ArrayList<>();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            online.add(new OnlinePlayerDto(player.getUUID().toString(), player.getScoreboardName()));
+        }
+        online.sort(Comparator.comparing(OnlinePlayerDto::name, String.CASE_INSENSITIVE_ORDER));
+        return List.copyOf(online);
     }
 
     @Override
@@ -239,17 +269,20 @@ final class ModWebHost implements WebHost {
             return null;
         }
         ReactSettingsMenu menu = settings.get().menu();
+        return onServerThread(() -> write.apply(menu));
+    }
+
+    private <T> T onServerThread(Supplier<T> task) {
         if (server.isSameThread()) {
-            return write.apply(menu);
+            return task.get();
         }
-        Supplier<T> task = () -> write.apply(menu);
         try {
             return server.submit(task).get(CONFIG_WAIT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return null;
         } catch (ExecutionException | TimeoutException failure) {
-            ReactPlatforms.get().warn("React Web config write did not finish on the server thread", failure);
+            ReactPlatforms.get().warn("A React Web request did not finish on the server thread", failure);
             return null;
         }
     }

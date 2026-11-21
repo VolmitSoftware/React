@@ -20,6 +20,8 @@ import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiHost;
 import art.arcane.react.client.ui.UiSurfaces;
 
+import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +46,12 @@ public final class ReactClient {
   private static final Map<Class<?>, List<Consumer<Object>>> LISTENERS = new ConcurrentHashMap<>();
   private static final List<Consumer<ClientSession>> SESSION_LISTENERS = new CopyOnWriteArrayList<>();
   private static final Map<ClientKeyBind, ClientKey> KEYS = new EnumMap<>(ClientKeyBind.class);
+  /** Payloads per second kept under the server's limit, so bursts queue here instead of costing a reset. */
+  private static final int SEND_BUDGET = FrameLimits.MAX_FRAMES_PER_SECOND - 8;
+  private static final int MAX_QUEUED = 512;
+  private static final long[] SENT_AT = new long[SEND_BUDGET];
+  private static final ArrayDeque<byte[]> QUEUED = new ArrayDeque<>();
+  private static int sentCursor;
   private static volatile ClientPlatform platform;
   private static volatile boolean replaceVanilla;
 
@@ -145,8 +153,14 @@ public final class ReactClient {
       return false;
     }
     try {
-      for (byte[] payload : FRAGMENTS.split(FrameCodec.encode(frame), current.transport().maxPayloadBytes())) {
-        current.transport().send(payload);
+      List<byte[]> payloads = FRAGMENTS.split(FrameCodec.encode(frame), current.transport().maxPayloadBytes());
+      synchronized (QUEUED) {
+        if (QUEUED.size() + payloads.size() > MAX_QUEUED) {
+          warn("Dropped a React UI frame: the send queue is full");
+          return false;
+        }
+        QUEUED.addAll(payloads);
+        drain(current, System.currentTimeMillis());
       }
       return true;
     } catch (ClientProtocolException exception) {
@@ -194,6 +208,12 @@ public final class ReactClient {
     if (consume(ClientKeyBind.SETTINGS)) {
       ClientSettingsScreen.open();
     }
+    ClientPlatform current = platform;
+    if (current != null && current.transport().open()) {
+      synchronized (QUEUED) {
+        drain(current, System.currentTimeMillis());
+      }
+    }
     FEED.tick(nowMs);
     API.tick(nowMs);
     HUD.tick(nowMs);
@@ -212,12 +232,28 @@ public final class ReactClient {
     return pressed;
   }
 
+  private static void drain(ClientPlatform current, long nowMs) {
+    while (!QUEUED.isEmpty()) {
+      long oldest = SENT_AT[sentCursor];
+      if (oldest != 0L && nowMs - oldest < 1000L) {
+        return;
+      }
+      SENT_AT[sentCursor] = nowMs;
+      sentCursor = (sentCursor + 1) % SENT_AT.length;
+      current.transport().send(QUEUED.poll());
+    }
+  }
+
   private static void sendHello() {
     send(new ClientFrame.Hello(ClientProtocol.VERSION, CLIENT_MASK, replaceVanilla));
   }
 
   private static void resetSession() {
     ASSEMBLER.reset();
+    synchronized (QUEUED) {
+      QUEUED.clear();
+      Arrays.fill(SENT_AT, 0L);
+    }
     boolean changed = SESSION.state() != ClientSession.State.OFFLINE;
     SESSION.reset();
     if (changed) {

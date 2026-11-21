@@ -17,7 +17,7 @@ import art.arcane.react.client.ui.UiState;
  */
 public final class SlabSkin implements Skin {
   /** Panel alpha behind HUD tiles, as {@link WireSkin#HUD_VEIL}. */
-  public static final float HUD_VEIL = 0.56F;
+  public static final float HUD_VEIL = 0.72F;
   public static final float PANEL_VEIL = 0.74F;
   private static final float TILE_TINT = 0.05F;
   private static final float BUTTON_TINT = 0.08F;

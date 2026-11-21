@@ -17,12 +17,13 @@ class HudDataTest {
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
   @Test
-  void statsLeadWithTickTimeThenGroupHeads() {
+  void statsLeadWithTheCoreFourThenGroupHeads() {
     List<HudFeed.Group> groups = List.of(
         new HudFeed.Group("Tick", 0, List.of("ticks-per-second", "tick-time", "processor-process-load")),
         new HudFeed.Group("Memory", 0, List.of("memory-used-after-gc", "memory-pressure")),
-        new HudFeed.Group("World", 0, List.of("chunks", "entities", "players")));
-    assertEquals(List.of("tick-time", "memory-used-after-gc", "chunks", "processor-process-load"),
+        new HudFeed.Group("World", 0, List.of("chunks", "entities", "players")),
+        new HudFeed.Group("Physics", 0, List.of("physics-event-span")));
+    assertEquals(List.of("tick-time", "memory-used-after-gc", "chunks", "entities"),
         MonitorWidget.selectStats(groups, 4));
     assertEquals(List.of("tick-time", "memory-used-after-gc"), MonitorWidget.selectStats(groups, 2));
   }

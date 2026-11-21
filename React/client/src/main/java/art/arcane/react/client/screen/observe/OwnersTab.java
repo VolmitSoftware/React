@@ -92,8 +92,8 @@ public final class OwnersTab extends ObserveTab {
     int top = y + SUMMARY_H + Choice.HEIGHT + Tokens.GUTTER;
     int height = Math.max(0, y + h - top);
     table.bounds(x, top, w, height);
-    int donutW = Math.min(columnW(5), height);
-    donut.bounds(x, top, donutW, donutW);
+    int donutW = Math.min(columnW(5), 2 * height);
+    donut.bounds(x, top, donutW, donutW / 2 + 2);
     listX = x;
     listY = top + BAR_H + Tokens.GUTTER;
     listW = w;

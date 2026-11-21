@@ -30,17 +30,19 @@ class ClientGlueTest {
     }
 
     @Test
-    void everySizeAndWeightHasItsOwnFontProvider() {
-        Assertions.assertEquals("react:wire_7", MinecraftUiDraw.fontId(Style.WIRE, UiFont.CAPTION, false));
-        Assertions.assertEquals("react:strip_strong_12", MinecraftUiDraw.fontId(Style.STRIP, UiFont.TITLE, true));
-        Assertions.assertEquals("react:slab", MinecraftUiDraw.fontId(Style.SLAB, UiFont.BODY, false));
-        Assertions.assertEquals("react:wire_hero", MinecraftUiDraw.fontId(Style.WIRE, UiFont.HERO, true));
+    void everySizeWeightAndScaleHasItsOwnFontProvider() {
+        Assertions.assertEquals("react:wire_7_x2", MinecraftUiDraw.fontId(Style.WIRE, UiFont.CAPTION, false, 2));
+        Assertions.assertEquals("react:strip_strong_12_x3", MinecraftUiDraw.fontId(Style.STRIP, UiFont.TITLE, true, 3));
+        Assertions.assertEquals("react:slab_x1", MinecraftUiDraw.fontId(Style.SLAB, UiFont.BODY, false, 1));
+        Assertions.assertEquals("react:wire_hero_x4", MinecraftUiDraw.fontId(Style.WIRE, UiFont.HERO, true, 4));
         for (Style style : Style.values()) {
             for (UiFont font : UiFont.values()) {
                 for (boolean strong : new boolean[] {false, true}) {
-                    String id = MinecraftUiDraw.fontId(style, font, strong);
-                    String resource = "assets/react/font/" + id.substring(id.indexOf(':') + 1) + ".json";
-                    Assertions.assertNotNull(ClientGlueTest.class.getClassLoader().getResource(resource), resource);
+                    for (int oversample = 1; oversample <= 4; oversample++) {
+                        String id = MinecraftUiDraw.fontId(style, font, strong, oversample);
+                        String resource = "assets/react/font/" + id.substring(id.indexOf(':') + 1) + ".json";
+                        Assertions.assertNotNull(ClientGlueTest.class.getClassLoader().getResource(resource), resource);
+                    }
                 }
             }
         }

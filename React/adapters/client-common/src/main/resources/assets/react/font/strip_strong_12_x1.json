@@ -1,0 +1,6 @@
+{
+  "providers": [
+    {"type": "ttf", "file": "react:saira_semi_condensed_semibold.ttf", "shift": [0.0, 0.0], "size": 12.0, "oversample": 1.0, "skip": ""},
+    {"type": "reference", "id": "minecraft:default"}
+  ]
+}

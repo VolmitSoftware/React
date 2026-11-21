@@ -13,9 +13,9 @@ import art.arcane.react.client.ui.UiState;
 
 /** A dark veil held by four corner brackets; hairline tabs and outlined buttons. */
 public final class WireSkin implements Skin {
-  /** Veil alpha behind HUD widgets: the lowest that keeps sub text at 4.5:1 over a mid-grey world. */
-  public static final float HUD_VEIL = 0.56F;
-  public static final float PANEL_VEIL = 0.66F;
+  /** Veil alpha behind HUD widgets: the lowest that keeps sub text at 4.5:1 over a clear day sky. */
+  public static final float HUD_VEIL = 0.72F;
+  public static final float PANEL_VEIL = 0.74F;
   static final int ARM_SMALL = 7;
   static final int ARM_LARGE = 11;
   private static final int PULSE_LENGTH = 24;

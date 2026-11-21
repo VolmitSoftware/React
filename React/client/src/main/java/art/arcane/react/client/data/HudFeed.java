@@ -223,7 +223,7 @@ public final class HudFeed {
       }
       sample.value = entry.value();
       sample.display = entry.available() ? entry.display() : Tokens.MISSING;
-      sample.suffix = entry.available() ? entry.suffix() : "";
+      sample.suffix = entry.available() ? Units.shown(entry.suffix(), unit(id)) : "";
       sample.available = entry.available();
       sample.atMs = frame.capturedAtMs();
     }

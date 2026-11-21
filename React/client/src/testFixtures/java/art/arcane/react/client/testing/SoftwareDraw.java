@@ -38,7 +38,7 @@ public final class SoftwareDraw implements UiDraw {
       "wire", "chakra_petch_regular", "wire_strong", "chakra_petch_semibold", "wire_hero", "chakra_petch_semibold",
       "strip", "saira_semi_condensed_regular", "strip_strong", "saira_semi_condensed_semibold",
       "strip_hero", "saira_semi_condensed_semibold",
-      "slab", "rajdhani_regular", "slab_strong", "rajdhani_semibold", "slab_hero", "rajdhani_light");
+      "slab", "rajdhani_medium", "slab_strong", "rajdhani_semibold", "slab_hero", "rajdhani_regular");
   private static final Map<String, Font> FONTS = new HashMap<>();
 
   private final int width;

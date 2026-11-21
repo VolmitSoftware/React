@@ -30,7 +30,8 @@ import java.util.function.Supplier;
 
 /**
  * The single console frame: header, tabs, and the selected tab. WIRE and STRIP put the tabs in a row under the header
- * (WIRE at label width, STRIP in equal segments); SLAB puts them in a rail of tiles down the left.
+ * (WIRE at label width, STRIP in segments that share the row by label width); SLAB puts them in a rail of tiles down
+ * the left.
  */
 public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
   static final int MARGIN = 16;
@@ -300,7 +301,7 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
     int[] natural = new int[count];
     int total = 0;
     for (int index = 0; index < count; index++) {
-      natural[index] = GLYPH + 4 + draw.textWidth(titles.get(index), UiFont.CAPTION, true) + 2 * Tokens.GRID;
+      natural[index] = GLYPH + 4 + draw.textWidth(titles.get(index), UiFont.BODY, true) + 2 * Tokens.GRID;
       total += natural[index];
     }
     int iconW = GLYPH + 2 * Tokens.GRID;
@@ -319,11 +320,11 @@ public final class ConsoleScreen implements UiScreen, ConsoleNavigator {
       natural[widest] = iconW;
     }
     if (style == Style.STRIP) {
-      int cell = w / count;
+      int cursor = x;
       for (int index = 0; index < count; index++) {
-        tabX[index] = x + index * cell;
-        tabW[index] = index == count - 1 ? w - index * cell : cell;
-        glyphOnly[index] = glyphOnly[index] && cell < natural[index] + 1;
+        tabX[index] = cursor;
+        tabW[index] = index == count - 1 ? x + w - cursor : (int) ((long) natural[index] * w / Math.max(1, total));
+        cursor += tabW[index];
       }
     } else {
       int cursor = x;
