@@ -7,6 +7,7 @@ public enum UiFont {
   TITLE(12),
   HERO(18);
 
+  private static final UiFont[] VALUES = values();
   private final int size;
 
   UiFont(int size) {
@@ -19,6 +20,6 @@ public enum UiFont {
 
   /** One size down, for units beside a value. */
   public UiFont smaller() {
-    return this == CAPTION ? CAPTION : values()[ordinal() - 1];
+    return this == CAPTION ? CAPTION : VALUES[ordinal() - 1];
   }
 }

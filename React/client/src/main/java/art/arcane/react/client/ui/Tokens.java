@@ -26,6 +26,12 @@ public final class Tokens {
   public static final int GOOD = 0xFF4ADE80;
   public static final int WARN = 0xFFFFB547;
   public static final int BAD = 0xFFFF5468;
+  /** Dark text on a filled line-colour block. */
+  public static final int INK = 0xFF050A0E;
+  /** The dimming behind a modal dialog. */
+  public static final int SCRIM = 0x99000000;
+  /** A status fill behind a value, at this alpha. */
+  public static final float STATUS_TINT = 0.14F;
 
   /** Shown in place of a missing value. */
   public static final String MISSING = "--";

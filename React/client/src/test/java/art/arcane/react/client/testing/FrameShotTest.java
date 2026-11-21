@@ -2,6 +2,7 @@ package art.arcane.react.client.testing;
 
 import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Glyph;
+import art.arcane.react.client.ui.LookReset;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -9,6 +10,7 @@ import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.UiScreen;
 import art.arcane.react.client.ui.kit.Frame;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -22,6 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FrameShotTest {
+  @BeforeEach
+  void settledLook() {
+    LookReset.reset();
+  }
+
   @Test
   void stubFrameRendersToPng() throws IOException {
     Path out = Shots.png(new StubScreen(), 240, 120, 2.0, Shots.directory().resolve("frame-stub.png"));
