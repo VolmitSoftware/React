@@ -54,6 +54,9 @@ sourceSets.main.resources.srcDir('../../client/src/main/resources')
 sourceSets.main.java.srcDir('../client-common/src/main/java')
 sourceSets.main.resources.srcDir('../client-common/src/main/resources')
 sourceSets.test.java.srcDir('../mod-common/src/test/java')
+if (targetProperties.sourceFamily != 'mapped') {
+    sourceSets.test.java.srcDir('../client-common/src/test/java')
+}
 if (hasCore) {
     TaskProvider<Task> classIndex = tasks.register('reactClassIndex') {
         File output = layout.buildDirectory.dir('generated/react-class-index').get().asFile

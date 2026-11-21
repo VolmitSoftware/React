@@ -17,6 +17,7 @@ public final class ReactFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         FabricMapsChannel.register();
+        FabricUiChannel.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> runtime.registerCommands(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(runtime::start);
         ServerTickEvents.END_SERVER_TICK.register(server -> runtime.tick());

@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 @Mod(ReactModRuntime.ID)
 public final class ReactNeoForge {
@@ -22,6 +23,7 @@ public final class ReactNeoForge {
 
     public ReactNeoForge(IEventBus modBus) {
         modBus.addListener(this::registerPayloads);
+        NeoForgeUiChannel.install();
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> runtime.registerCommands(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> runtime.start(event.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> runtime.tick());
@@ -40,7 +42,8 @@ public final class ReactNeoForge {
     }
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional()
-                .playBidirectional(ReactMapsPayload.TYPE, ReactMapsPayload.CODEC, (payload, context) -> { });
+        PayloadRegistrar registrar = event.registrar("1").optional();
+        registrar.playBidirectional(ReactMapsPayload.TYPE, ReactMapsPayload.CODEC, (payload, context) -> { });
+        NeoForgeUiChannel.register(registrar);
     }
 }
