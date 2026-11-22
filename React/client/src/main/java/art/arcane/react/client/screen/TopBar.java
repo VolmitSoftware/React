@@ -214,7 +214,7 @@ public final class TopBar extends Component {
       boolean isSelected = index == selected;
       float lift = hover[index].update(now, !isLocked && inside(context.mouseX(), context.mouseY(), index));
       skin.place(draw, placeX[index], y, placeW[index], h, theme, lift, isSelected ? 1.0F : 0.0F, isLocked);
-      int ink = isLocked ? theme.dim() : isSelected || lift > 0.5F ? theme.text() : theme.sub();
+      int ink = skin.placeInk(theme, lift, isSelected ? 1.0F : 0.0F, isLocked);
       if (compact) {
         Glyph glyph = isLocked ? Glyph.LOCK : glyphs[index];
         draw.glyph(glyph, placeX[index] + (Tokens.TARGET - GLYPH) / 2, y + (h - GLYPH) / 2, GLYPH, ink);
