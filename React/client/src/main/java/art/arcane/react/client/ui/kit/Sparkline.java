@@ -124,7 +124,6 @@ public final class Sparkline extends Component {
       Raster.dashH(surface, 0, pixelW, limitY, dash, dash + dash / 2, theme.dim());
     }
     int colour = Tokens.series(theme, rank);
-    Raster.glow(surface, points, n, width * 3.0F, Tokens.alpha(colour, 0.22F * (colour >>> 24) / 255.0F));
     Raster.polyline(surface, points, n, width, colour);
     if (peak >= 0) {
       Raster.disc(surface, points[peak * 2], points[peak * 2 + 1], (float) Math.max(2.0, 1.25 * scale), Tokens.BAD);

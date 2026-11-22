@@ -1,8 +1,6 @@
 package art.arcane.react.client.ui;
 
 import art.arcane.react.client.ui.kit.Header;
-import art.arcane.react.client.ui.skin.SlabSkin;
-import art.arcane.react.client.ui.skin.WireSkin;
 import art.arcane.react.client.ui.kit.Frame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,22 +71,26 @@ class LookTest {
   }
 
   @Test
-  void wireVeilKeepsLabelsReadable() {
+  void hudPanelKeepsSubLabelsReadableWhereTheyAreUsed() {
     for (Theme theme : Theme.ALL) {
-      for (float alpha : new float[] {WireSkin.HUD_VEIL, SlabSkin.HUD_VEIL, (theme.panel() >>> 24) / 255.0F}) {
-        int backdrop = over(Tokens.alpha(theme.panel(), alpha), 0xFF808080);
-        assertTrue(contrast(theme.sub(), backdrop) >= 4.5, theme.id() + " at " + alpha);
+      for (float alpha : new float[] {Tokens.HUD_LABEL_ALPHA, Tokens.PANEL_HUD}) {
+        for (int backdrop : new int[] {0xFF808080, 0xFF9EC2FF}) {
+          int panel = over(Tokens.alpha(theme.panel(), alpha), backdrop);
+          assertTrue(contrast(theme.sub(), panel) >= 4.5, theme.id() + " at " + alpha);
+        }
       }
     }
   }
 
   @Test
-  void hudVeilKeepsLabelsReadableAgainstADaySky() {
+  void hudLabelsTurnToTextBelowTheLabelAlpha() {
     for (Theme theme : Theme.ALL) {
-      for (float alpha : new float[] {WireSkin.HUD_VEIL, SlabSkin.HUD_VEIL}) {
-        int backdrop = over(Tokens.alpha(theme.panel(), alpha), 0xFF9EC2FF);
-        assertTrue(contrast(theme.sub(), backdrop) >= 4.5, theme.id() + " at " + alpha);
-      }
+      assertEquals(Tokens.PANEL_HUD, Tokens.hudPanelAlpha(theme), 1.0E-4F);
+      assertEquals(theme.sub(), Tokens.hudLabel(theme));
+      Theme faded = new Theme(theme.id(), theme.line(), theme.lineRgb(), theme.dim(), theme.faint(), theme.text(),
+          theme.sub(), Chrome.fade(theme.panel(), 0.5F));
+      assertEquals(Tokens.PANEL_HUD * 0.5F, Tokens.hudPanelAlpha(faded), 0.01F);
+      assertEquals(theme.text(), Tokens.hudLabel(faded));
     }
   }
 

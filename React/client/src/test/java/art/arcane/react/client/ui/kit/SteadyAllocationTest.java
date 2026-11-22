@@ -8,6 +8,7 @@ import art.arcane.react.client.ui.Icon;
 import art.arcane.react.client.ui.LookReset;
 import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.NullDraw;
+import art.arcane.react.client.ui.PaneRole;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
@@ -186,6 +187,63 @@ class SteadyAllocationTest {
     Frame frame = new Frame("REACT", FrameRole.CONSOLE);
     frame.header().value("Survival");
     all.put("frame", frame);
+    Pane pane = new Pane(PaneRole.NAV, true);
+    pane.title("Owners");
+    pane.meta("68.4 ms/s");
+    all.put("pane", pane);
+    Inspector<String> inspector = new Inspector<>(true);
+    inspector.title("Iris");
+    all.put("inspector", inspector);
+    Facts facts = new Facts();
+    facts.add("Cost", "18.9 ms/s");
+    facts.add("Backlog", "64", Tokens.BAD);
+    all.put("facts", facts);
+    FootStrip strip = new FootStrip();
+    strip.add("Chunk", "12, -4");
+    strip.add("Score", "9.80");
+    all.put("footStrip", strip);
+    Breadcrumbs crumbs = new Breadcrumbs((int index) -> {
+    });
+    crumbs.crumbs(List.of("LOAD", "Owner", "Minecraft"));
+    all.put("crumbs", crumbs);
+    Segments segments = new Segments(List.of("All", "Entities", "Blocks"), (int index) -> {
+    });
+    segments.focus(true, true);
+    all.put("segments", segments);
+    Dropdown dropdown = new Dropdown(List.of("overworld", "the_nether", "the_end"), 1, (int index) -> {
+    });
+    dropdown.activate();
+    all.put("dropdown", dropdown);
+    Metric metric = new Metric("Cost");
+    metric.value("18.9", "ms/s");
+    metric.status(Tokens.WARN);
+    all.put("metric", metric);
+    Slip slip = new Slip();
+    slip.pending("Applying...");
+    all.put("slip", slip);
+    Toggle pending = new Toggle("Pending", true, (Boolean value) -> {
+    });
+    pending.state(art.arcane.react.client.ui.ControlState.PENDING);
+    all.put("togglePending", pending);
+    Button confirming = new Button("Apply preset", null, () -> {
+    });
+    confirming.confirm(true);
+    confirming.activate();
+    all.put("buttonConfirm", confirming);
+    Sheet sheet = new Sheet();
+    sheet.open("Reset the profiler", "763 samples", "Reset", art.arcane.react.client.ui.ButtonWeight.DESTRUCTIVE, () -> {
+    });
+    all.put("sheet", sheet);
+    Popover popover = new Popover();
+    Facts inside = new Facts();
+    inside.add("Layout", "Operator");
+    popover.content(inside);
+    popover.open(10, 10, 120, 40, null);
+    all.put("popover", popover);
+    ScrollArea scroll = new ScrollArea();
+    scroll.contentHeight(400);
+    scroll.scrollTo(40);
+    all.put("scroll", scroll);
     Tooltip tooltip = new Tooltip();
     tooltip.show("19.8 tps", 20, 20);
     all.put("tooltip", tooltip);

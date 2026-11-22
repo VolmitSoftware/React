@@ -3,6 +3,7 @@ package art.arcane.react.client.ui.kit;
 import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.PaneRole;
 import art.arcane.react.client.ui.RenderContext;
+import art.arcane.react.client.ui.Skin;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -21,10 +22,30 @@ public class Pane extends Component {
   private final TextFit fit = new TextFit();
   private String title = "";
   private String meta = "";
+  private boolean leftEdge;
+  private boolean rightEdge;
 
   public Pane(PaneRole role, boolean foot) {
     this.role = role;
     this.foot = foot;
+    leftEdge = role == PaneRole.INSPECTOR;
+  }
+
+  /**
+   * Which sides draw the skin's separator, in the middle of the gutter. An inspector starts with its left edge on;
+   * {@link Columns#place} sets both from the split.
+   */
+  public void edges(boolean left, boolean right) {
+    leftEdge = left;
+    rightEdge = right;
+  }
+
+  public boolean leftEdge() {
+    return leftEdge;
+  }
+
+  public boolean rightEdge() {
+    return rightEdge;
   }
 
   public PaneRole role() {
@@ -76,15 +97,26 @@ public class Pane extends Component {
 
   @Override
   public void render(UiDraw draw, RenderContext context) {
+    if (w <= 0 || h <= 0) {
+      return;
+    }
     Theme theme = context.theme();
-    context.skin().pane(draw, x, y, w, h, theme, role);
-    context.skin().paneHead(draw, x, y, w, Tokens.PANE_HEAD, theme);
+    Skin skin = context.skin();
+    skin.pane(draw, x, y, w, h, theme, role);
+    if (leftEdge) {
+      skin.paneEdge(draw, x - Tokens.GUTTER / 2, y, y + h, theme);
+    }
+    if (rightEdge) {
+      skin.paneEdge(draw, x + w + Tokens.GUTTER / 2, y, y + h, theme);
+    }
+    skin.paneHead(draw, x, y, w, Tokens.PANE_HEAD, theme);
+    int ink = skin.headInk(theme);
     int textY = Chrome.middle(draw, y, Tokens.PANE_HEAD, UiFont.CAPTION);
     int metaW = draw.textWidth(meta, UiFont.CAPTION);
     if (!meta.isEmpty()) {
-      draw.text(meta, x + w - Tokens.GRID - metaW, textY, theme.sub(), UiFont.CAPTION);
+      draw.text(meta, x + w - Tokens.GRID - metaW, textY, ink, UiFont.CAPTION);
     }
     String shown = fit.fit(draw, 0, title, Math.max(0, w - 3 * Tokens.GRID - metaW), UiFont.CAPTION, false);
-    draw.text(shown, x + Tokens.GRID, textY, theme.sub(), UiFont.CAPTION);
+    draw.text(shown, x + Tokens.GRID, textY, ink, UiFont.CAPTION);
   }
 }

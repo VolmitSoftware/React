@@ -16,9 +16,11 @@ import java.util.Locale;
 
 /**
  * One or more series over time; series 0 gets the area fill from the line colour at 28% to nothing. Guides mark the
- * top, middle and bottom of the range with their values. Hovering shows a cursor line and series 0's value there.
- * Re-rasterizes only when a series moves, the theme or the size changes; glides between samples like
- * {@link Sparkline}.
+ * top, middle and bottom of the range and the axis prints its top and bottom once each. An optional budget draws as a
+ * dashed hairline at its value, and {@link #scaleToBudget} keeps a healthy trace scaled 0 to the budget instead of to
+ * its own noise. Hovering shows a cursor and series 0's value; {@link #scrub} drives the same cursor from outside so
+ * several graphs on one time axis share it. Re-rasterizes only when a series moves, the theme or the size changes;
+ * glides between samples like {@link Sparkline}.
  */
 public final class AreaGraph extends Component {
   public static final int MAX_SERIES = 6;
@@ -35,13 +37,19 @@ public final class AreaGraph extends Component {
   private float[] points = new float[0];
   private Theme rasterTheme;
   private float stepPx;
+  private int budgetY = -1;
   private float low;
   private float high;
   private String highText = "";
   private String lowText = "";
+  private float budget = Float.NaN;
+  private String budgetText = "";
+  private boolean toBudget;
+  private int scrubX = Integer.MIN_VALUE;
   private int hoverIndex = -1;
   private long hoverRevision = Long.MIN_VALUE;
   private String hoverText = "";
+  private int scrubIndex = -1;
 
   public void series(int index, FloatRing data, String label) {
     series[index] = data;
@@ -67,6 +75,35 @@ public final class AreaGraph extends Component {
   public void unit(String text) {
     unit = text.isEmpty() || text.startsWith("%") ? text : " " + text;
     rasterTheme = null;
+  }
+
+  /** A dashed hairline at {@code value} with {@code label} at its right end; NaN removes it. */
+  public void budget(float value, String label) {
+    budget = value;
+    budgetText = label == null ? "" : label;
+    rasterTheme = null;
+  }
+
+  /** Scales 0 to the budget while every sample stays under it, and 0 to the peak once one passes it. */
+  public void scaleToBudget(boolean value) {
+    toBudget = value;
+    rasterTheme = null;
+  }
+
+  /** Puts the shared cursor at screen {@code x}; {@link Integer#MIN_VALUE} removes it. */
+  public void scrub(int screenX) {
+    scrubX = screenX;
+  }
+
+  /** The screen x the pointer scrubs at over this graph, or {@link Integer#MIN_VALUE} when it is elsewhere. */
+  public int scrubAt(RenderContext context) {
+    return hovered(context) ? context.mouseX() : Integer.MIN_VALUE;
+  }
+
+  /** Series 0's value under the cursor, or NaN when there is none. */
+  public float scrubValue() {
+    FloatRing lead = lead();
+    return lead == null || scrubIndex < 0 || scrubIndex >= lead.size() ? Float.NaN : lead.get(scrubIndex);
   }
 
   private FloatRing lead() {
@@ -124,20 +161,33 @@ public final class AreaGraph extends Component {
     draw.text(highText, x + w - draw.textWidth(highText, UiFont.CAPTION) - 1, y + 1, theme.sub(), UiFont.CAPTION);
     draw.text(lowText, x + w - draw.textWidth(lowText, UiFont.CAPTION) - 1, y + h - draw.lineHeight(UiFont.CAPTION) - 2,
         theme.sub(), UiFont.CAPTION);
+    if (budgetY >= 0 && !budgetText.isEmpty()) {
+      int labelY = Math.max(y + 1, Math.min(y + h - draw.lineHeight(UiFont.CAPTION), y + budgetY - draw.lineHeight(UiFont.CAPTION)));
+      draw.text(budgetText, x + 1, labelY, theme.sub(), UiFont.CAPTION);
+    }
     draw.popScissor();
-    renderHover(draw, context, lead, scale, shift);
+    renderCursor(draw, context, lead, scale, shift);
   }
 
-  private void renderHover(UiDraw draw, RenderContext context, FloatRing lead, double scale, float shift) {
-    if (!hovered(context)) {
+  private void renderCursor(UiDraw draw, RenderContext context, FloatRing lead, double scale, float shift) {
+    boolean own = hovered(context);
+    int cursorX = own ? context.mouseX() : scrubX;
+    if (cursorX == Integer.MIN_VALUE || cursorX < x || cursorX >= x + w) {
       tooltip.hide();
       hoverIndex = -1;
+      scrubIndex = -1;
       return;
     }
     int n = lead.size();
-    float fromRight = (float) ((x + w - context.mouseX()) * scale - (stepPx - shift));
+    float fromRight = (float) ((x + w - cursorX) * scale - (stepPx - shift));
     int index = n - 1 - Math.round(fromRight / stepPx);
+    scrubIndex = index;
     if (index < 0 || index >= n) {
+      tooltip.hide();
+      return;
+    }
+    draw.hairlineV(cursorX, y, y + h, context.theme().dim());
+    if (!own) {
       tooltip.hide();
       return;
     }
@@ -146,7 +196,6 @@ public final class AreaGraph extends Component {
       hoverRevision = lead.revision();
       hoverText = format(lead.get(index)) + unit;
     }
-    draw.hairlineV(context.mouseX(), y, y + h, context.theme().dim());
     tooltip.show(hoverText, context.mouseX(), context.mouseY());
     tooltip.render(draw, context);
   }
@@ -170,10 +219,18 @@ public final class AreaGraph extends Component {
     if (Float.isNaN(min) && low >= 0.0F && low < high * 0.5F) {
       low = 0.0F;
     }
+    boolean budgetTop = false;
+    if (toBudget && !Float.isNaN(budget) && Float.isNaN(max)) {
+      low = Math.min(0.0F, low);
+      if (high <= budget) {
+        high = budget;
+        budgetTop = true;
+      }
+    }
     if (!(high > low)) {
       high = low + 1.0F;
     }
-    if (Float.isNaN(max)) {
+    if (Float.isNaN(max) && !budgetTop) {
       high += (high - low) * 0.1F;
     }
     boolean precise = format(high).equals(format(low));
@@ -187,6 +244,12 @@ public final class AreaGraph extends Component {
     for (int guide = 0; guide <= 2; guide++) {
       int guideY = Math.round(pad + (pixelH - 2.0F * pad) * guide / 2.0F);
       Raster.dashH(surface, 0, pixelW, guideY, dash, dash * 2, theme.faint());
+    }
+    budgetY = -1;
+    if (!Float.isNaN(budget) && budget >= low && budget <= high) {
+      int lineY = Math.round(pad + (pixelH - 2.0F * pad) * (1.0F - (budget - low) / (high - low)));
+      Raster.dashH(surface, 0, pixelW, lineY, dash * 2, dash * 3, theme.sub());
+      budgetY = (int) Math.round(lineY / scale);
     }
     for (int index = count - 1; index >= 0; index--) {
       FloatRing ring = series[index];
@@ -206,7 +269,6 @@ public final class AreaGraph extends Component {
       int colour = Tokens.series(theme, index);
       if (index == 0) {
         Raster.area(surface, points, n, pixelH, Tokens.alpha(theme.lineRgb(), FILL_ALPHA), Tokens.alpha(theme.lineRgb(), 0.0F));
-        Raster.glow(surface, points, n, width * 3.0F, Tokens.alpha(theme.lineRgb(), 0.22F));
       }
       Raster.polyline(surface, points, n, width, colour);
     }

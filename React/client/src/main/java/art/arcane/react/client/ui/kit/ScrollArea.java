@@ -11,14 +11,17 @@ import art.arcane.react.client.ui.UiMouseEvent;
 
 /**
  * A clipped, scrolling viewport. Draw content between {@link #begin(UiDraw)} and {@link #end(UiDraw)} at offsets from
- * the viewport's top-left; {@link #render} draws the scrollbar. The wheel and keys move a target that the view eases
- * toward with a {@value #EASE_MS} ms time constant; dragging the thumb moves it directly.
+ * the viewport's top-left; {@link #render} draws the edge fades and the scrollbar. The wheel and keys move a target
+ * that the view eases toward with a {@link Tokens#SCROLL_MS} time constant; dragging the thumb moves it directly. The
+ * bar is {@value #BAR_W} units wide and takes presses {@value #BAR_HIT} units in from the edge.
  */
 public final class ScrollArea extends Component {
-  public static final int BAR_W = 2;
+  public static final int BAR_W = 4;
+  public static final int BAR_HIT = 8;
+  public static final int EDGE_FADE = 6;
   public static final int WHEEL_STEP = 3 * Tokens.ROW;
-  public static final double EASE_MS = 50.0;
   private static final int MIN_THUMB = 8;
+  private static final float FADE_ALPHA = 0.85F;
   private final Fade hover = new Fade(Tokens.HOVER_MS);
   private int contentHeight;
   private double offset;
@@ -81,7 +84,7 @@ public final class ScrollArea extends Component {
       offset = target;
     } else {
       double dt = Math.max(0L, nowMs - steppedAtMs);
-      offset += (target - offset) * (1.0 - Math.exp(-dt / EASE_MS));
+      offset += (target - offset) * (1.0 - Math.exp(-dt / (double) Tokens.SCROLL_MS));
       if (Math.abs(target - offset) < 0.25) {
         offset = target;
       }
@@ -113,13 +116,24 @@ public final class ScrollArea extends Component {
       return;
     }
     Theme theme = context.theme();
+    int panel = theme.panel() & 0xFFFFFF;
+    int fadeW = contentWidth();
+    for (int row = 0; row < EDGE_FADE; row++) {
+      float alpha = FADE_ALPHA * (EDGE_FADE - row) / (float) EDGE_FADE;
+      if (offset > 0.5) {
+        draw.fill(x, y + row, x + fadeW, y + row + 1, Tokens.alpha(panel, alpha * (float) Math.min(1.0, offset / EDGE_FADE)));
+      }
+      if (offset < max - 0.5) {
+        float tail = (float) Math.min(1.0, (max - offset) / EDGE_FADE);
+        draw.fill(x, y + h - row - 1, x + fadeW, y + h - row, Tokens.alpha(panel, alpha * tail));
+      }
+    }
     int rail = x + w - BAR_W;
-    boolean over = context.mouseX() >= rail - 2 && hovered(context);
+    boolean over = context.mouseX() >= x + w - BAR_HIT && hovered(context);
     float lift = hover.update(context.nowMs(), dragging || over);
-    draw.fill(rail, y, rail + BAR_W, y + h, theme.faint());
     int thumbH = thumbHeight();
     int thumbY = y + (int) Math.round((h - thumbH) * (offset / max));
-    draw.fill(rail, thumbY, rail + BAR_W, thumbY + thumbH, Motion.mix(theme.dim(), theme.sub(), Math.max(lift, 0.35F)));
+    context.skin().scrollbar(draw, rail, thumbY, BAR_W, thumbH, theme, lift);
   }
 
   private int thumbHeight() {
@@ -133,7 +147,7 @@ public final class ScrollArea extends Component {
       return false;
     }
     if (event.action() == UiMouseEvent.Action.PRESS) {
-      if (max <= 0 || !contains(event.x(), event.y()) || event.x() < x + w - BAR_W - 2) {
+      if (max <= 0 || !contains(event.x(), event.y()) || event.x() < x + w - BAR_HIT) {
         return false;
       }
       int thumbH = thumbHeight();

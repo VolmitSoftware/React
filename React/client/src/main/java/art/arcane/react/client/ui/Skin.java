@@ -1,7 +1,5 @@
 package art.arcane.react.client.ui;
 
-import art.arcane.react.client.ui.skin.SkinText;
-
 /**
  * The chrome of one {@link Style}. A skin receives rectangles and state and paints them; it never measures, offsets or
  * reorders, and it draws no text: components draw their own with {@link Style#font}. Every method draws in GUI units
@@ -60,6 +58,46 @@ public interface Skin {
   /** True when the hero number draws in the strong weight. */
   boolean heroStrong();
 
+  /** The separator between two panes of a split, from {@code (x, y0)} down to {@code (x, y1)}. */
+  default void paneEdge(UiDraw draw, int x, int y0, int y1, Theme theme) {
+    divider(draw, x, y0, x, y1, theme);
+  }
+
+  /** Text colour of a place name painted by {@link #place}. */
+  default int placeInk(Theme theme, float hover, float selected, boolean locked) {
+    if (locked) {
+      return theme.dim();
+    }
+    return Motion.mix(theme.sub(), theme.text(), Math.max(hover, selected));
+  }
+
+  /** Text and glyph colour of a button painted by {@link #button}. */
+  default int buttonInk(Theme theme, ButtonWeight weight, float hover, ControlState state) {
+    if (state != ControlState.NORMAL) {
+      return theme.sub();
+    }
+    switch (weight) {
+      case PRIMARY:
+        return Tokens.INK;
+      case DESTRUCTIVE:
+        return Tokens.INK;
+      case QUIET:
+        return Motion.mix(theme.sub(), theme.text(), hover);
+      default:
+        return theme.text();
+    }
+  }
+
+  /** Text colour of a segment cell painted by {@link #segment}. */
+  default int segmentInk(Theme theme, float hover, float selected) {
+    return Motion.mix(Motion.mix(theme.sub(), theme.text(), hover * 0.5F), theme.text(), selected);
+  }
+
+  /** Text colour of a pane head's caption and count over {@link #paneHead}. */
+  default int headInk(Theme theme) {
+    return theme.sub();
+  }
+
   // The defaults below serve the screens from before the console redesign until they are deleted. New code does not
   // call them.
 
@@ -93,9 +131,7 @@ public interface Skin {
   default void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, float hover,
       float selected, boolean disabled, UiFont font) {
     place(draw, x, y, w, h, theme, hover, selected, disabled);
-    SkinText.centered(draw, x, y, w, h, label, glyph,
-        disabled ? theme.sub() : Motion.mix(theme.sub(), theme.text(), Math.max(hover, selected)), font,
-        selected > 0.5F);
+    centered(draw, x, y, w, h, label, glyph, placeInk(theme, hover, selected, disabled), font, selected > 0.5F);
   }
 
   default void tabRule(UiDraw draw, int x0, int x1, int y, Theme theme) {
@@ -108,11 +144,10 @@ public interface Skin {
 
   default void button(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, UiState state,
       float hover, boolean primary) {
-    boolean disabled = state == UiState.DISABLED;
-    button(draw, x, y, w, h, theme, primary ? ButtonWeight.PRIMARY : ButtonWeight.NORMAL, hover,
-        state == UiState.PRESSED ? 1.0F : 0.0F, disabled ? ControlState.DISABLED : ControlState.NORMAL);
-    SkinText.centered(draw, x, y, w, h, label, glyph, disabled ? theme.sub() : primary ? theme.line() : theme.text(),
-        UiFont.BODY, true);
+    ButtonWeight weight = primary || state == UiState.SELECTED ? ButtonWeight.PRIMARY : ButtonWeight.NORMAL;
+    ControlState control = state == UiState.DISABLED ? ControlState.DISABLED : ControlState.NORMAL;
+    button(draw, x, y, w, h, theme, weight, hover, state == UiState.PRESSED ? 1.0F : 0.0F, control);
+    centered(draw, x, y, w, h, label, glyph, buttonInk(theme, weight, hover, control), UiFont.BODY, true);
   }
 
   default void divider(UiDraw draw, int x0, int x1, int y, Theme theme) {
@@ -129,5 +164,19 @@ public interface Skin {
 
   default UiFont valueFont(int tileHeight) {
     return tileHeight >= 34 ? UiFont.HERO : UiFont.TITLE;
+  }
+
+  private static void centered(UiDraw draw, int x, int y, int w, int h, String label, Glyph glyph, int argb, UiFont font,
+      boolean strong) {
+    boolean hasLabel = label != null && !label.isEmpty();
+    int textWidth = hasLabel ? draw.textWidth(label, font, strong) : 0;
+    int glyphWidth = glyph == null ? 0 : 8 + (hasLabel ? 4 : 0);
+    int left = x + (w - textWidth - glyphWidth) / 2;
+    if (glyph != null) {
+      draw.glyph(glyph, left, y + (h - 8) / 2, 8, argb);
+    }
+    if (hasLabel) {
+      draw.text(label, left + glyphWidth, Chrome.middle(draw, y, h, font), argb, font, strong);
+    }
   }
 }

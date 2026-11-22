@@ -159,6 +159,21 @@ public final class Tokens {
     return theme.faint();
   }
 
+  /**
+   * The HUD panel alpha for {@code theme}: {@link #PANEL_HUD} times the widget opacity, read as the ratio of the
+   * theme's panel alpha to its base theme's, so a theme faded by a widget's opacity carries it.
+   */
+  public static float hudPanelAlpha(Theme theme) {
+    int base = Theme.byId(theme.id()).panel() >>> 24;
+    float opacity = base == 0 ? 1.0F : Math.min(1.0F, (theme.panel() >>> 24) / (float) base);
+    return PANEL_HUD * opacity;
+  }
+
+  /** The colour of HUD labels: {@code theme.sub}, or {@code theme.text} once the panel is below {@link #HUD_LABEL_ALPHA}. */
+  public static int hudLabel(Theme theme) {
+    return hudPanelAlpha(theme) < HUD_LABEL_ALPHA ? theme.text() : theme.sub();
+  }
+
   /** {@code rgb} with {@code alpha} in 0..1. */
   public static int alpha(int rgb, float alpha) {
     int a = Math.round(Math.max(0.0F, Math.min(1.0F, alpha)) * 255.0F);

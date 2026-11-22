@@ -5,6 +5,7 @@ import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Icon;
 import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.RenderContext;
+import art.arcane.react.client.ui.RowState;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -100,23 +101,19 @@ public final class TreeList extends Component {
     int first = Math.max(0, body.offset() / Tokens.ROW);
     int last = Math.min(rows, (body.offset() + h) / Tokens.ROW + 1);
     for (int row = first; row < last; row++) {
-      renderRow(draw, theme, row, contentW, row == hoverRow ? lift : 0.0F);
+      renderRow(draw, context, theme, row, contentW, row == hoverRow ? lift : 0.0F);
     }
     body.end(draw);
     body.render(draw, context);
     if (showsFocus()) {
-      Chrome.focusRing(draw, x, y, w, h, theme);
+      context.skin().focus(draw, x, y, w, h, theme);
     }
   }
 
-  private void renderRow(UiDraw draw, Theme theme, int row, int contentW, float lift) {
+  private void renderRow(UiDraw draw, RenderContext context, Theme theme, int row, int contentW, float lift) {
     int top = row * Tokens.ROW;
     boolean chosen = row == selected;
-    if (chosen) {
-      draw.fill(0, top, contentW, top + Tokens.ROW, theme.faint());
-    } else if (lift > 0.0F) {
-      draw.fill(0, top, contentW, top + Tokens.ROW, Chrome.fade(theme.faint(), 0.6F * lift));
-    }
+    context.skin().row(draw, 0, top, contentW, Tokens.ROW, theme, lift, chosen ? 1.0F : 0.0F, RowState.NORMAL);
     int depth = source.depth(row);
     int left = indent(depth);
     int middle = top + Tokens.ROW / 2;

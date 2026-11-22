@@ -2,8 +2,9 @@ package art.arcane.react.client.ui.kit;
 
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.ui.Chrome;
-import art.arcane.react.client.ui.Motion;
+import art.arcane.react.client.ui.FieldState;
 import art.arcane.react.client.ui.RenderContext;
+import art.arcane.react.client.ui.RowState;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -20,12 +21,17 @@ import java.util.function.Consumer;
  */
 public final class TextField extends Component {
   private static final int INSET = 3;
+  private static final int CROSS_ROOM = 10;
   private final Consumer<String> onChange;
   private final Fade hover = new Fade(Tokens.HOVER_MS);
   private String value;
   private String placeholder = "";
   private int maxLength = 256;
   private boolean enabled = true;
+  private boolean invalid;
+  private String committed;
+  private Consumer<String> onCommit = (String text) -> {
+  };
   private int caret;
   private int anchor;
   private int scroll;
@@ -37,6 +43,7 @@ public final class TextField extends Component {
 
   public TextField(String value, Consumer<String> onChange) {
     this.value = value;
+    this.committed = value;
     this.onChange = onChange;
     this.caret = value.length();
     this.anchor = caret;
@@ -53,6 +60,15 @@ public final class TextField extends Component {
     measured = false;
   }
 
+  /** Marks the value as refused: the BAD outline and the cross at the field's end. */
+  public void invalid(boolean value) {
+    invalid = value;
+  }
+
+  public boolean invalid() {
+    return invalid;
+  }
+
   /** Faint text shown while the field is empty and unfocused. */
   public void placeholder(String text) {
     placeholder = text;
@@ -64,6 +80,32 @@ public final class TextField extends Component {
 
   public void focused(boolean next) {
     focus(next, next);
+  }
+
+  /**
+   * Receives the value when an edit commits: on Enter, or when the field loses focus with a change. Escape reverts to
+   * the value held when editing began.
+   */
+  public void onCommit(Consumer<String> listener) {
+    onCommit = listener;
+  }
+
+  @Override
+  public void focus(boolean value, boolean visible) {
+    boolean was = focused;
+    super.focus(value, visible);
+    if (value && !was) {
+      committed = this.value;
+    } else if (!value && was) {
+      commit();
+    }
+  }
+
+  private void commit() {
+    if (!value.equals(committed)) {
+      committed = value;
+      onCommit.accept(value);
+    }
   }
 
   public void enabled(boolean next) {
@@ -104,10 +146,13 @@ public final class TextField extends Component {
     lastDraw = draw;
     Theme theme = context.theme();
     float lift = hover.update(context.nowMs(), enabled && hovered(context));
-    int border = !enabled ? theme.faint() : focused ? theme.line() : Motion.mix(theme.dim(), theme.sub(), lift);
-    draw.fill(x, y, x + w, y + h, Chrome.fade(theme.faint(), enabled ? 0.6F + 0.4F * lift : 0.3F));
-    Chrome.outline(draw, x, y, w, h, border);
-    int inner = Math.max(0, w - 2 * INSET);
+    if (!enabled) {
+      context.skin().row(draw, x, y, w, h, theme, 0.0F, 0.0F, RowState.DISABLED);
+    } else {
+      context.skin().field(draw, x, y, w, h, theme, lift,
+          invalid ? FieldState.INVALID : focused ? FieldState.EDITING : FieldState.REST);
+    }
+    int inner = Math.max(0, w - 2 * INSET - (invalid ? CROSS_ROOM : 0));
     if (!measured) {
       caretPx = draw.textWidth(value.substring(0, caret), UiFont.BODY);
       anchorPx = draw.textWidth(value.substring(0, anchor), UiFont.BODY);
@@ -121,7 +166,7 @@ public final class TextField extends Component {
     }
     int textY = Chrome.middle(draw, y, h, UiFont.BODY);
     int left = x + INSET - scroll;
-    draw.pushScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+    draw.pushScissor(x + 1, y + 1, x + w - 1 - (invalid ? CROSS_ROOM : 0), y + h - 1);
     if (value.isEmpty() && !focused) {
       draw.text(placeholder, x + INSET, textY, Chrome.fade(theme.sub(), 0.7F), UiFont.BODY);
     } else {
@@ -130,14 +175,14 @@ public final class TextField extends Component {
         int to = Math.max(caretPx, anchorPx);
         draw.fill(left + from, y + 2, left + to, y + h - 2, Tokens.alpha(theme.lineRgb(), 0.28F));
       }
-      draw.text(value, left, textY, enabled ? theme.text() : Chrome.fade(theme.sub(), 0.5F), UiFont.BODY);
+      draw.text(value, left, textY, enabled ? theme.text() : theme.sub(), UiFont.BODY);
     }
     if (focused && enabled) {
       draw.fill(left + caretPx, y + 2, left + caretPx + 1, y + h - 2, theme.line());
     }
     draw.popScissor();
     if (showsFocus()) {
-      Chrome.focusRing(draw, x, y, w, h, theme);
+      context.skin().focus(draw, x, y, w, h, theme);
     }
   }
 
@@ -192,6 +237,18 @@ public final class TextField extends Component {
     boolean shift = event.shift();
     boolean control = event.control() || (event.modifiers() & UiKeys.MOD_SUPER) != 0;
     switch (event.key()) {
+      case UiKeys.ENTER:
+      case UiKeys.KP_ENTER:
+        commit();
+        return false;
+      case UiKeys.ESCAPE:
+        if (value.equals(committed)) {
+          return false;
+        }
+        value(committed);
+        caret(value.length(), false);
+        onChange.accept(value);
+        return true;
       case UiKeys.LEFT:
         caret(caret == anchor || shift ? caret - 1 : selectionStart(), shift);
         return true;

@@ -2,6 +2,7 @@ package art.arcane.react.client.ui.kit;
 
 import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.Glyph;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -15,6 +16,7 @@ import art.arcane.react.client.ui.UiFont;
 public final class Metric extends Component {
   private static final int GLYPH = 6;
   private final TextFit fit = new TextFit();
+  private final NumberTween tween = new NumberTween();
   private String label;
   private String value = Tokens.MISSING;
   private String unit = "";
@@ -24,6 +26,7 @@ public final class Metric extends Component {
 
   public Metric(String label) {
     this.label = label == null ? "" : label;
+    tween.set(value, Motion.now());
   }
 
   public void label(String text) {
@@ -34,7 +37,9 @@ public final class Metric extends Component {
   public void value(String text, String unitText) {
     value = text == null || text.isEmpty() ? Tokens.MISSING : text;
     unit = unitText == null ? "" : unitText;
+    tween.set(value, Motion.now());
   }
+
 
   public String value() {
     return value;
@@ -64,7 +69,8 @@ public final class Metric extends Component {
     int unitW = unit.isEmpty() ? 0 : Reserve.text(unit, UiFont.CAPTION) + 2;
     int right = x + w - unitW;
     int textY = Chrome.middle(draw, y, h, UiFont.BODY);
-    Digits.draw(draw, value, right, textY, status != 0 ? status : theme.text(), UiFont.BODY, strong);
+    int length = tween.frame(context.nowMs());
+    Digits.draw(draw, tween.chars(), length, right, textY, status != 0 ? status : theme.text(), UiFont.BODY, strong);
     if (!unit.isEmpty()) {
       draw.text(unit, right + 2, Chrome.middle(draw, y, h, UiFont.CAPTION), theme.sub(), UiFont.CAPTION);
     }

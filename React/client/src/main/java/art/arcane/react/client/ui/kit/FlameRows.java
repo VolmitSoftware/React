@@ -95,7 +95,7 @@ public final class FlameRows extends Component {
     }
     draw.popScissor();
     if (showsFocus()) {
-      Chrome.focusRing(draw, x, y, w, h, theme);
+      context.skin().focus(draw, x, y, w, h, theme);
     }
   }
 

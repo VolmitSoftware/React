@@ -32,6 +32,46 @@ class ThemeContrastTest {
   }
 
   @Test
+  void textAndSubPassOverTheConsolePanelOnWhiteAndBlack() {
+    for (Theme theme : Theme.ALL) {
+      for (int backdrop : new int[] {0xFFFFFFFF, 0xFF000000}) {
+        int panel = over(Tokens.alpha(theme.panel(), Tokens.PANEL_CONSOLE), backdrop);
+        double text = contrast(theme.text(), panel);
+        double sub = contrast(theme.sub(), panel);
+        assertTrue(text >= 4.5, theme.id() + " text " + text + " over " + Integer.toHexString(backdrop));
+        assertTrue(sub >= 4.5, theme.id() + " sub " + sub + " over " + Integer.toHexString(backdrop));
+      }
+    }
+  }
+
+  @Test
+  void inkPassesOnTheLineColour() {
+    for (Theme theme : Theme.ALL) {
+      double ratio = contrast(Tokens.INK, theme.line());
+      assertTrue(ratio >= 4.5, theme.id() + " ink " + ratio);
+    }
+  }
+
+  @Test
+  void inkPassesOnTheBadBlock() {
+    assertTrue(contrast(Tokens.INK, Tokens.BAD) >= 4.5);
+  }
+
+  @Test
+  void statusColoursPassOverTheConsolePanel() {
+    for (Theme theme : Theme.ALL) {
+      for (int backdrop : new int[] {0xFFFFFFFF, 0xFF000000}) {
+        int panel = over(Tokens.alpha(theme.panel(), Tokens.PANEL_CONSOLE), backdrop);
+        for (int status : new int[] {Tokens.GOOD, Tokens.WARN, Tokens.BAD}) {
+          double ratio = contrast(status, panel);
+          assertTrue(ratio >= 4.5, theme.id() + " status " + Integer.toHexString(status) + " text " + ratio);
+          assertTrue(ratio >= 3.0, theme.id() + " status " + Integer.toHexString(status) + " glyph " + ratio);
+        }
+      }
+    }
+  }
+
+  @Test
   void themesMatchTheirBases() {
     assertEquals(0xFFF2F2F2, Theme.MONO.line());
     assertEquals(0x3DF2F2F2, Theme.MONO.dim());

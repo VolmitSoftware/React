@@ -1,7 +1,6 @@
 package art.arcane.react.client.ui.kit;
 
-import art.arcane.react.client.ui.Chrome;
-import art.arcane.react.client.ui.Motion;
+import art.arcane.react.client.ui.ControlState;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -14,8 +13,8 @@ import java.util.function.DoubleConsumer;
 
 /** A value in {@code min..max} snapped to {@code step}; {@code step} 0 is continuous. */
 public final class Slider extends Component {
-  public static final int THUMB_W = 4;
-  public static final int THUMB_H = 10;
+  public static final int THUMB_W = 8;
+  public static final int THUMB_H = 14;
   /** Arrow keys move one step, or this fraction of the range when continuous; Page keys move ten times as far. */
   public static final double KEY_FRACTION = 0.01;
   private final double min;
@@ -87,14 +86,11 @@ public final class Slider extends Component {
     float lift = hover.update(context.nowMs(), enabled && (dragging || hovered(context) || showsFocus()));
     int travel = Math.max(0, w - THUMB_W);
     int thumbX = x + (int) Math.round(fraction() * travel);
-    int railY = y + h / 2 - 1;
-    int lineColour = enabled ? theme.line() : theme.dim();
-    draw.fill(x, railY, x + w, railY + 2, theme.faint());
-    draw.fill(x, railY, thumbX + THUMB_W / 2, railY + 2, enabled ? Motion.mix(theme.sub(), theme.line(), lift) : theme.dim());
     int thumbY = y + (h - THUMB_H) / 2;
-    draw.fill(thumbX, thumbY, thumbX + THUMB_W, thumbY + THUMB_H, Motion.mix(lineColour, theme.text(), lift * 0.5F));
+    context.skin().slider(draw, x, y, w, h, theme, (float) fraction(), lift,
+        enabled ? ControlState.NORMAL : ControlState.DISABLED);
     if (showsFocus()) {
-      Chrome.focusRing(draw, thumbX, thumbY, THUMB_W, THUMB_H, theme);
+      context.skin().focus(draw, thumbX, thumbY, THUMB_W, THUMB_H, theme);
     }
   }
 

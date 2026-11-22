@@ -2,18 +2,20 @@ package art.arcane.react.client.ui.kit;
 
 import art.arcane.react.client.testing.Scene;
 import art.arcane.react.client.testing.SceneSet;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.PaneRole;
 import art.arcane.react.client.ui.Tokens;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** The L0 kit laid out in the three-pane split, for the layout parity check. */
+/** The kit laid out in the three-pane split at each width class, and the full state gallery, for the parity check. */
 public final class KitScenes implements SceneSet {
   @Override
   public List<Scene> scenes() {
     return List.of(new Scene("kit-wide", 640, 360, () -> split(640)), new Scene("kit-regular", 480, 300, () -> split(480)),
-        new Scene("kit-compact", 320, 180, () -> split(320)));
+        new Scene("kit-compact", 320, 180, () -> split(320)),
+        new Scene("kit-gallery", KitGallery.WIDTH, KitGallery.HEIGHT, () -> new KitGallery(Motion.now()).components()));
   }
 
   private static List<Component> split(int width) {

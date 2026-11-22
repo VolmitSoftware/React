@@ -1,103 +1,238 @@
 package art.arcane.react.client.ui.skin;
 
+import art.arcane.react.client.ui.ButtonWeight;
 import art.arcane.react.client.ui.Chrome;
+import art.arcane.react.client.ui.ControlState;
+import art.arcane.react.client.ui.FieldState;
 import art.arcane.react.client.ui.FrameRole;
-import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Motion;
+import art.arcane.react.client.ui.PaneRole;
+import art.arcane.react.client.ui.RowState;
+import art.arcane.react.client.ui.Skin;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
-import art.arcane.react.client.ui.UiFont;
-import art.arcane.react.client.ui.UiState;
 
-/**
- * A solid panel under a two pixel top edge, a filled title block, segmented tabs and dense tables. Only a bad status
- * tints a tile; other statuses colour the value alone.
- */
-public final class StripSkin extends PlainSkin {
-  static final int BLOCK_PAD = 6;
-  private static final int PULSE_LENGTH = 28;
-
+/** A solid panel under a two pixel top edge: filled blocks, square cells, ruled rows. */
+public final class StripSkin implements Skin {
   @Override
-  public void frame(UiDraw draw, int x, int y, int w, int h, Theme theme, FrameRole role, float reveal, float pulse) {
-    draw.fill(x, y, x + w, y + h, Chrome.fade(theme.panel(), Math.min(1.0F, reveal * 1.5F)));
-    if (role == FrameRole.TOOLTIP) {
-      Chrome.outline(draw, x, y, w, h, theme.dim());
+  public void frame(UiDraw draw, int x, int y, int w, int h, Theme theme, FrameRole role, float reveal, int statusArgb) {
+    if (role != FrameRole.CONSOLE && role != FrameRole.PANEL && role != FrameRole.HUD) {
+      overlay(draw, x, y, w, h, theme, role);
       return;
     }
+    draw.fill(x, y, x + w, y + h, Tokens.alpha(theme.panel(), SkinPaint.panelAlpha(role, theme)));
+    float drawn = Math.max(0.0F, Math.min(1.0F, reveal));
     int t = Chrome.emphasis(draw);
-    Chrome.lineH(draw, x, x + Math.round(w * reveal), y, t, theme.line());
-    if (pulse >= 0.0F && pulse < 1.0F && w > PULSE_LENGTH) {
-      int start = x + Math.round((w - PULSE_LENGTH) * pulse);
-      Chrome.lineH(draw, start, start + PULSE_LENGTH, y, t, Chrome.fade(theme.text(), 1.0F - pulse));
-    }
-  }
-
-  @Override
-  public void header(UiDraw draw, int x, int y, int w, int h, Theme theme, String title) {
-    if (title.isEmpty()) {
+    if (role == FrameRole.HUD) {
+      Chrome.lineH(draw, x, x + w, y, t, theme.line());
+      if (statusArgb != 0 && drawn < 1.0F) {
+        Chrome.lineH(draw, x, x + Math.round(w * drawn), y, t, statusArgb);
+      }
       return;
     }
-    int width = draw.textWidth(title, UiFont.CAPTION, true) + 2 * BLOCK_PAD;
-    draw.fill(x, y, x + width, y + h, theme.line());
-    draw.text(title, x + BLOCK_PAD, Chrome.middle(draw, y, h, UiFont.CAPTION), Tokens.INK, UiFont.CAPTION, true);
+    Chrome.lineH(draw, x, x + Math.round(w * drawn), y, t, SkinPaint.accent(theme, statusArgb));
   }
 
   @Override
-  public void tab(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, float hover,
-      float selected, boolean disabled, UiFont font) {
-    float tint = Tokens.STATUS_TINT * selected + 0.06F * hover * (1.0F - selected);
-    if (tint > 0.0F) {
-      draw.fill(x, y, x + w, y + h, Tokens.alpha(theme.lineRgb(), tint));
+  public void pane(UiDraw draw, int x, int y, int w, int h, Theme theme, PaneRole role) {
+    if (role == PaneRole.STRIP) {
+      draw.hairlineH(x, x + w, y, theme.dim());
     }
-    Chrome.lineLeftOf(draw, x + w, y, y + h, 1, theme.dim());
-    int ink = disabled ? Chrome.fade(theme.sub(), 0.5F)
-        : Motion.mix(Motion.mix(theme.sub(), theme.text(), hover), theme.line(), selected);
-    SkinText.centered(draw, x, y, w, h, label, glyph, ink, font, true);
   }
 
   @Override
-  public void tabRule(UiDraw draw, int x0, int x1, int y, Theme theme) {
-    Chrome.lineAbove(draw, x0, x1, y, 1, theme.dim());
+  public void paneHead(UiDraw draw, int x, int y, int w, int h, Theme theme) {
+    draw.fill(x, y, x + w, y + h, theme.dim());
   }
 
   @Override
-  public void button(UiDraw draw, int x, int y, int w, int h, Theme theme, String label, Glyph glyph, UiState state,
-      float hover, boolean primary) {
-    if (state == UiState.DISABLED) {
-      Chrome.outline(draw, x, y, w, h, theme.faint());
-      SkinText.centered(draw, x, y, w, h, label, glyph, Chrome.fade(theme.sub(), 0.5F), UiFont.BODY, true);
+  public int headInk(Theme theme) {
+    return theme.text();
+  }
+
+  @Override
+  public void divider(UiDraw draw, int x0, int y0, int x1, int y1, Theme theme) {
+    if (y0 == y1) {
+      draw.hairlineH(Math.min(x0, x1), Math.max(x0, x1), y0, theme.dim());
+    } else {
+      draw.hairlineV(x0, Math.min(y0, y1), Math.max(y0, y1), theme.dim());
+    }
+  }
+
+  @Override
+  public void place(UiDraw draw, int x, int y, int w, int h, Theme theme, float hover, float selected, boolean locked) {
+    if (hover > 0.0F && !locked) {
+      draw.fill(x, y, x + w, y + h, Chrome.fade(theme.faint(), hover));
+      Chrome.lineAbove(draw, x, x + w, y + h, 1, Chrome.fade(theme.dim(), hover));
+    }
+    if (selected > 0.0F) {
+      draw.fill(x, y, x + w, y + h, Chrome.fade(theme.line(), selected));
+    }
+  }
+
+  @Override
+  public int placeInk(Theme theme, float hover, float selected, boolean locked) {
+    if (locked) {
+      return theme.dim();
+    }
+    return Motion.mix(Motion.mix(theme.sub(), theme.text(), hover), Tokens.INK, selected);
+  }
+
+  @Override
+  public void row(UiDraw draw, int x, int y, int w, int h, Theme theme, float hover, float selected, RowState state) {
+    if (state == RowState.DISABLED || state == RowState.PENDING) {
+      SkinPaint.dashed(draw, x, y, w, h, 0, theme.dim());
       return;
     }
-    boolean pressed = state == UiState.PRESSED;
-    if (primary || state == UiState.SELECTED) {
-      int fill = pressed ? Motion.mix(theme.line(), Tokens.INK, 0.25F) : Motion.mix(theme.line(), theme.text(), 0.3F * hover);
-      draw.fill(x, y, x + w, y + h, fill);
-      SkinText.centered(draw, x, y, w, h, label, glyph, Tokens.INK, UiFont.BODY, true);
+    float wash = Math.max(hover, selected);
+    if (wash > 0.0F) {
+      draw.fill(x, y, x + w, y + h, Chrome.fade(theme.faint(), wash));
+    }
+    if (selected > 0.0F) {
+      Chrome.lineAbove(draw, x, x + w, y + h, Chrome.emphasis(draw), Chrome.fade(theme.line(), selected));
+    } else {
+      Chrome.lineAbove(draw, x, x + w, y + h, 1, Motion.mix(theme.faint(), theme.dim(), hover));
+    }
+  }
+
+  @Override
+  public void button(UiDraw draw, int x, int y, int w, int h, Theme theme, ButtonWeight weight, float hover,
+      float press, ControlState state) {
+    if (state != ControlState.NORMAL) {
+      SkinPaint.dashed(draw, x, y, w, h, 0, theme.dim());
       return;
     }
-    if (pressed || hover > 0.0F) {
-      draw.fill(x, y, x + w, y + h, pressed ? theme.dim() : Chrome.fade(theme.faint(), hover));
+    int sink = press > 0.5F ? 1 : 0;
+    int top = y + sink;
+    int bottom = y + h;
+    switch (weight) {
+      case PRIMARY:
+        draw.fill(x, top, x + w, bottom, Motion.mix(theme.line(), theme.text(), 0.3F * hover));
+        break;
+      case DESTRUCTIVE:
+        draw.fill(x, top, x + w, bottom, Motion.mix(Tokens.BAD, 0xFFFFFFFF, 0.2F * hover));
+        break;
+      case QUIET:
+        if (hover > 0.0F) {
+          draw.fill(x, top, x + w, bottom, Chrome.fade(theme.dim(), hover));
+        } else {
+          SkinPaint.dotted(draw, x + 2, x + w - 2, bottom - 1, theme.sub());
+        }
+        break;
+      default:
+        draw.fill(x, top, x + w, bottom, theme.dim());
+        if (hover > 0.0F) {
+          draw.fill(x, top, x + w, bottom, SkinPaint.wash(theme, hover * 1.5F));
+        }
+        break;
     }
-    Chrome.outline(draw, x, y, w, h, Motion.mix(theme.dim(), theme.line(), hover));
-    SkinText.centered(draw, x, y, w, h, label, glyph, theme.text(), UiFont.BODY, true);
+    if (hover > 0.0F && weight != ButtonWeight.QUIET) {
+      Chrome.lineAbove(draw, x, x + w, bottom, Chrome.emphasis(draw), Chrome.fade(theme.text(), hover * 0.7F));
+    }
+  }
+
+  @Override
+  public void field(UiDraw draw, int x, int y, int w, int h, Theme theme, float hover, FieldState state) {
+    if (state == FieldState.READ_ONLY) {
+      return;
+    }
+    draw.fill(x, y, x + w, y + h, SkinPaint.wash(theme, 1.0F + 0.5F * hover));
+    if (state == FieldState.EDITING) {
+      Chrome.lineAbove(draw, x, x + w, y + h, Chrome.emphasis(draw), theme.line());
+    } else if (state == FieldState.INVALID) {
+      Chrome.outline(draw, x, y, w, h, Tokens.BAD);
+      SkinPaint.cross(draw, x, y, w, h);
+    }
+  }
+
+  @Override
+  public void toggle(UiDraw draw, int x, int y, int w, int h, Theme theme, float on, float hover, ControlState state) {
+    int half = w / 2;
+    if (state != ControlState.NORMAL) {
+      SkinPaint.dashed(draw, x, y, w, h, 0, theme.dim());
+      int cell = on >= 0.5F ? x + half : x;
+      Chrome.outline(draw, cell + 2, y + 2, half - 4, h - 4, theme.dim());
+      return;
+    }
+    Chrome.outline(draw, x, y, half, h, Motion.mix(theme.dim(), theme.sub(), hover * (1.0F - on)));
+    Chrome.outline(draw, x + half, y, w - half, h, Motion.mix(theme.dim(), theme.line(), on));
+    if (on > 0.0F) {
+      draw.fill(x + half, y, x + w, y + h, Chrome.fade(theme.line(), on));
+    }
+    if (on >= 0.5F) {
+      draw.fill(x + half + 2, y + 2, x + w - 2, y + h - 2, Tokens.INK);
+    } else {
+      Chrome.outline(draw, x + 2, y + 2, half - 4, h - 4, Motion.mix(theme.sub(), theme.text(), hover));
+    }
+  }
+
+  @Override
+  public void segment(UiDraw draw, int x, int y, int w, int h, Theme theme, float hover, float selected, int index,
+      int count) {
+    draw.fill(x, y, x + w, y + h, SkinPaint.wash(theme, 1.0F + hover));
+    if (index > 0) {
+      draw.hairlineV(x, y, y + h, theme.dim());
+    }
+    if (selected > 0.0F) {
+      draw.fill(x, y, x + w, y + h, Chrome.fade(theme.line(), selected));
+    }
+  }
+
+  @Override
+  public int segmentInk(Theme theme, float hover, float selected) {
+    return Motion.mix(Motion.mix(theme.sub(), theme.text(), hover), Tokens.INK, selected);
+  }
+
+  @Override
+  public void slider(UiDraw draw, int x, int y, int w, int h, Theme theme, float fraction, float hover,
+      ControlState state) {
+    boolean normal = state == ControlState.NORMAL;
+    int mid = y + h / 2;
+    int thumbX = x + Math.round(Math.max(0, w - 8) * Math.max(0.0F, Math.min(1.0F, fraction)));
+    int fill = thumbX + 4;
+    draw.fill(x, mid - 1, x + w, mid + 1, theme.dim());
+    int thumbTop = y + (h - 14) / 2;
+    if (!normal) {
+      SkinPaint.dashed(draw, thumbX, thumbTop, 8, 14, 0, theme.dim());
+      return;
+    }
+    draw.fill(x, mid - 1, fill, mid + 1, theme.line());
+    draw.fill(thumbX, thumbTop, thumbX + 8, thumbTop + 14, Motion.mix(theme.sub(), theme.text(), hover));
+  }
+
+  @Override
+  public void scrollbar(UiDraw draw, int x, int y, int w, int h, Theme theme, float hover) {
+    draw.fill(x, y, x + w, y + h, Motion.mix(theme.dim(), theme.sub(), hover));
+  }
+
+  @Override
+  public void focus(UiDraw draw, int x, int y, int w, int h, Theme theme) {
+    Chrome.outline(draw, x - 1, y - 1, w + 2, h + 2, theme.line());
   }
 
   @Override
   public void tile(UiDraw draw, int x, int y, int w, int h, Theme theme, int statusArgb) {
-    if (statusArgb == Tokens.BAD) {
+    if (statusArgb != 0) {
       draw.fill(x, y, x + w, y + h, Tokens.alpha(statusArgb, Tokens.STATUS_TINT));
+      Chrome.lineH(draw, x, x + w, y, Chrome.emphasis(draw), statusArgb);
     }
     Chrome.lineLeftOf(draw, x + w, y, y + h, 1, theme.dim());
   }
 
   @Override
-  public void divider(UiDraw draw, int x0, int x1, int y, Theme theme) {
-    draw.hairlineH(x0, x1, y, theme.dim());
+  public void overlay(UiDraw draw, int x, int y, int w, int h, Theme theme, FrameRole role) {
+    draw.fill(x, y, x + w, y + h, Tokens.alpha(theme.panel(), Tokens.PANEL_OVERLAY));
+    Chrome.outline(draw, x, y, w, h, theme.dim());
   }
 
   @Override
-  public UiFont valueFont(int tileHeight) {
-    return UiFont.TITLE;
+  public boolean strongValues() {
+    return true;
+  }
+
+  @Override
+  public boolean heroStrong() {
+    return true;
   }
 }

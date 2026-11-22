@@ -6,7 +6,9 @@ import art.arcane.react.client.ui.Raster;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.SurfaceSlot;
 import art.arcane.react.client.ui.Theme;
+import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
+import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiMouseEvent;
@@ -21,12 +23,15 @@ public final class HeatGrid extends Component {
   public static final float MAX_ZOOM = 16.0F;
   private static final float WHEEL_ZOOM = 1.25F;
   private static final int DRAG_SLOP = 2;
+  private static final int LEGEND_H = 4;
   private final SurfaceSlot slot = new SurfaceSlot();
   private float[] values = new float[0];
   private int columns;
   private int rows;
   private float min;
   private float max = 1.0F;
+  private String minText = Tokens.MISSING;
+  private String maxText = Tokens.MISSING;
   private int selected = -1;
   private CellListener onSelect = (int column, int row) -> {
   };
@@ -56,7 +61,33 @@ public final class HeatGrid extends Component {
     values = cellValues;
     min = low;
     max = high;
+    boolean known = cellValues.length > 0 && !Float.isNaN(low) && !Float.isNaN(high);
+    minText = known ? AreaGraph.format(low) : Tokens.MISSING;
+    maxText = known ? AreaGraph.format(high) : Tokens.MISSING;
     dirty = true;
+  }
+
+  /**
+   * The legend: the value ramp the cells use, with the real minimum and maximum at its ends, laid across the given
+   * rectangle.
+   */
+  public void legend(UiDraw draw, RenderContext context, int left, int top, int width, int height) {
+    Theme theme = context.theme();
+    int textY = Chrome.middle(draw, top, height, UiFont.CAPTION);
+    int minW = draw.textWidth(minText, UiFont.CAPTION);
+    int maxW = draw.textWidth(maxText, UiFont.CAPTION);
+    draw.text(minText, left, textY, theme.sub(), UiFont.CAPTION);
+    draw.text(maxText, left + width - maxW, textY, theme.sub(), UiFont.CAPTION);
+    int rampX = left + minW + Tokens.GRID;
+    int rampW = width - minW - maxW - 2 * Tokens.GRID;
+    if (rampW <= 0) {
+      return;
+    }
+    int rampY = top + (height - LEGEND_H) / 2;
+    for (int step = 0; step < rampW; step++) {
+      float t = rampW == 1 ? 1.0F : step / (float) (rampW - 1);
+      draw.fill(rampX + step, rampY, rampX + step + 1, rampY + LEGEND_H, Motion.mix(theme.faint(), theme.line(), t));
+    }
   }
 
   public void onSelect(CellListener listener) {
@@ -171,7 +202,7 @@ public final class HeatGrid extends Component {
     }
     draw.popScissor();
     if (showsFocus()) {
-      Chrome.focusRing(draw, x, y, w, h, theme);
+      context.skin().focus(draw, x, y, w, h, theme);
     }
   }
 

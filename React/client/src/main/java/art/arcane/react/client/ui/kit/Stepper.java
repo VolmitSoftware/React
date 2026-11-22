@@ -1,9 +1,11 @@
 package art.arcane.react.client.ui.kit;
 
 import art.arcane.react.client.ui.Chrome;
+import art.arcane.react.client.ui.FieldState;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.RenderContext;
+import art.arcane.react.client.ui.RowState;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -69,16 +71,20 @@ public final class Stepper extends Component {
     boolean overPlus = enabled && value < max && context.mouseX() >= x + w - size && hovered(context);
     float minus = minusHover.update(context.nowMs(), overMinus);
     float plus = plusHover.update(context.nowMs(), overPlus);
-    Chrome.outline(draw, x, y, w, h, showsFocus() ? theme.line() : theme.dim());
+    if (enabled) {
+      context.skin().field(draw, x, y, w, h, theme, Math.max(minus, plus), FieldState.REST);
+    } else {
+      context.skin().row(draw, x, y, w, h, theme, 0.0F, 0.0F, RowState.DISABLED);
+    }
     side(draw, theme, x, size, Glyph.MINUS, minus, enabled && value > min);
     side(draw, theme, x + w - size, size, Glyph.PLUS, plus, enabled && value < max);
     draw.hairlineV(x + size, y, y + h, theme.faint());
     draw.hairlineV(x + w - size, y, y + h, theme.faint());
     int width = draw.textWidth(display, UiFont.BODY, true);
-    int ink = enabled ? theme.text() : Chrome.fade(theme.sub(), 0.5F);
+    int ink = enabled ? theme.text() : theme.sub();
     draw.text(display, x + (w - width) / 2, Chrome.middle(draw, y, h, UiFont.BODY), ink, UiFont.BODY, true);
     if (showsFocus()) {
-      Chrome.focusRing(draw, x, y, w, h, theme);
+      context.skin().focus(draw, x, y, w, h, theme);
     }
   }
 

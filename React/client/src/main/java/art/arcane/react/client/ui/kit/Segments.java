@@ -84,7 +84,7 @@ public final class Segments extends Component {
           index == selected);
       int textW = draw.textWidth(shown, UiFont.BODY, index == selected);
       draw.text(shown, cellX + (width - textW) / 2, Chrome.middle(draw, y, h, UiFont.BODY),
-          index == selected ? theme.text() : theme.sub(), UiFont.BODY, index == selected);
+          context.skin().segmentInk(theme, lift, on), UiFont.BODY, index == selected);
     }
     if (showsFocus()) {
       context.skin().focus(draw, x, y, w, h, theme);

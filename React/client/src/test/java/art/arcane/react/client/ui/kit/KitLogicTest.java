@@ -412,4 +412,213 @@ class KitLogicTest {
     assertEquals("20", AreaGraph.axis(20.0F, true));
     assertEquals("35.3", AreaGraph.axis(35.31F, false));
   }
+
+  @Test
+  void focusScoringPrefersTheAlignedNeighbour() {
+    Button origin = new Button("o", null, () -> {
+    });
+    Button nearOffAxis = new Button("n", null, () -> {
+    });
+    Button farAligned = new Button("f", null, () -> {
+    });
+    origin.bounds(0, 0, 20, 16);
+    nearOffAxis.bounds(30, 40, 20, 16);
+    farAligned.bounds(80, 0, 20, 16);
+    FocusChain chain = new FocusChain().add(origin).add(nearOffAxis).add(farAligned);
+    chain.focus(origin, true);
+    assertTrue(chain.key(press(UiKeys.RIGHT, 0)));
+    assertSame(farAligned, chain.current());
+    assertFalse(chain.key(press(UiKeys.RIGHT, 0)));
+    assertTrue(chain.key(press(UiKeys.DOWN, 0)));
+    assertSame(nearOffAxis, chain.current());
+  }
+
+  @Test
+  void focusReturnsByIdAndAfterAnOverlay() {
+    Button first = new Button("a", null, () -> {
+    });
+    Button second = new Button("b", null, () -> {
+    });
+    first.id("apply");
+    second.id("reset");
+    first.bounds(0, 0, 20, 16);
+    second.bounds(30, 0, 20, 16);
+    FocusChain chain = new FocusChain().add(first).add(second);
+    chain.focus(second, true);
+    chain.overlayOpened();
+    chain.focus(first, true);
+    chain.overlayClosed();
+    assertSame(second, chain.current());
+    Button rebuilt = new Button("b", null, () -> {
+    });
+    rebuilt.id("reset");
+    rebuilt.bounds(30, 0, 20, 16);
+    String remembered = chain.focusedId();
+    chain.clear();
+    chain.add(first).add(rebuilt);
+    assertTrue(chain.restore(remembered));
+    assertSame(rebuilt, chain.current());
+    assertFalse(chain.restore("missing"));
+  }
+
+  @Test
+  void focusMarkShowsAfterKeysAndHidesOnPointerMove() {
+    Button button = new Button("a", null, () -> {
+    });
+    button.bounds(0, 0, 20, 16);
+    FocusChain chain = new FocusChain().add(button);
+    chain.key(press(UiKeys.TAB, 0));
+    assertTrue(chain.markVisible());
+    assertTrue(button.showsFocus());
+    chain.mouse(mouse(UiMouseEvent.Action.MOVE, 100, 100));
+    assertFalse(chain.markVisible());
+    assertFalse(button.showsFocus());
+    assertSame(button, chain.current());
+    chain.glide(true);
+    chain.key(press(UiKeys.TAB, 0));
+    assertTrue(chain.markVisible());
+    assertFalse(button.showsFocus());
+  }
+
+  @Test
+  void breadcrumbsDropWholeCrumbsFromTheStart() {
+    List<Integer> picked = new ArrayList<>();
+    Breadcrumbs crumbs = new Breadcrumbs(picked::add);
+    crumbs.crumbs(List.of("CONTROLS", "Features", "Performance and load", "Dynamic activation range"));
+    NullDraw draw = new NullDraw(640, 360, 1.0);
+    RenderContext context = new RenderContext();
+    crumbs.bounds(0, 0, 1000, 16);
+    crumbs.render(draw, context.set(-1, -1, now[0]));
+    assertEquals(0, crumbs.first());
+    int last = draw.textWidth("Dynamic activation range", art.arcane.react.client.ui.UiFont.BODY, true);
+    crumbs.bounds(0, 0, last + 40, 16);
+    crumbs.render(draw, context.set(-1, -1, now[0]));
+    assertEquals(3, crumbs.first());
+    crumbs.bounds(0, 0, 10, 16);
+    crumbs.render(draw, context.set(-1, -1, now[0]));
+    assertEquals(3, crumbs.first());
+    crumbs.bounds(0, 0, 1000, 16);
+    crumbs.render(draw, context.set(-1, -1, now[0]));
+    crumbs.mouse(mouse(UiMouseEvent.Action.PRESS, 2, 8));
+    assertEquals(List.of(0), picked);
+  }
+
+  @Test
+  void inspectorKeepsThePreviewThenReturnsToTheSelection() {
+    Inspector<String> inspector = new Inspector<>(false);
+    assertEquals(null, inspector.shown(0L));
+    inspector.commit("iris");
+    inspector.preview("minecraft");
+    assertEquals("minecraft", inspector.shown(100L));
+    inspector.leave(100L);
+    assertEquals("minecraft", inspector.shown(100L + Tokens.INSPECTOR_RETURN_MS - 1));
+    inspector.preview("react");
+    assertEquals("react", inspector.shown(400L));
+    inspector.leave(400L);
+    assertEquals("iris", inspector.shown(400L + Tokens.INSPECTOR_RETURN_MS));
+  }
+
+  @Test
+  void inlineConfirmTakesTheSlotAndCancelsOnEscapeOrAPressElsewhere() {
+    int[] runs = {0};
+    Button button = new Button("Apply", null, () -> runs[0]++);
+    button.confirm(true);
+    button.bounds(0, 0, 80, 20);
+    button.mouse(mouse(UiMouseEvent.Action.PRESS, 10, 10));
+    assertTrue(button.confirming());
+    assertEquals(0, runs[0]);
+    button.mouse(mouse(UiMouseEvent.Action.RELEASE, 10, 10));
+    button.mouse(mouse(UiMouseEvent.Action.PRESS, 60, 10));
+    assertFalse(button.confirming());
+    assertEquals(0, runs[0]);
+    button.activate();
+    assertTrue(button.key(press(UiKeys.ESCAPE, 0)));
+    assertFalse(button.confirming());
+    button.activate();
+    button.mouse(mouse(UiMouseEvent.Action.PRESS, 300, 300));
+    assertFalse(button.confirming());
+    button.activate();
+    button.mouse(mouse(UiMouseEvent.Action.PRESS, 10, 10));
+    assertEquals(1, runs[0]);
+    assertFalse(button.confirming());
+  }
+
+  @Test
+  void numberTweenCountsInFixedCellsAndJumpsUnderReducedMotion() {
+    NumberTween tween = new NumberTween();
+    tween.set("1,000.0 ms", now[0]);
+    assertTrue(tween.set("2,000.0 ms", now[0]));
+    now[0] += Tokens.TWEEN_MS / 2;
+    String middle = new String(tween.chars(), 0, tween.frame(now[0]));
+    assertTrue(middle.endsWith(" ms") && middle.contains(","), middle);
+    double value = tween.current(now[0]);
+    assertTrue(value > 1000.0 && value < 2000.0, String.valueOf(value));
+    assertEquals(middle.length(), "2,000.0 ms".length());
+    now[0] += Tokens.TWEEN_MS;
+    assertEquals("2,000.0 ms", new String(tween.chars(), 0, tween.frame(now[0])));
+    assertFalse(tween.set("--", now[0]));
+    assertEquals("--", new String(tween.chars(), 0, tween.frame(now[0])));
+    Motion.reduced(true);
+    try {
+      tween.set("5", now[0]);
+      assertFalse(tween.set("9", now[0]));
+      assertEquals("9", new String(tween.chars(), 0, tween.frame(now[0])));
+    } finally {
+      Motion.reduced(false);
+    }
+  }
+
+  @Test
+  void textFieldCommitsOnEnterOrBlurAndRevertsOnEscape() {
+    List<String> commits = new ArrayList<>();
+    TextField field = new TextField("300", (String value) -> {
+    });
+    field.onCommit(commits::add);
+    field.bounds(0, 0, 80, 20);
+    field.focused(true);
+    field.character('0', 0);
+    field.key(press(UiKeys.ENTER, 0));
+    assertEquals(List.of("3000"), commits);
+    field.character('1', 0);
+    assertTrue(field.key(press(UiKeys.ESCAPE, 0)));
+    assertEquals("3000", field.value());
+    assertFalse(field.key(press(UiKeys.ESCAPE, 0)));
+    field.character('5', 0);
+    field.focused(false);
+    assertEquals(List.of("3000", "30005"), commits);
+  }
+
+  @Test
+  void depthChangeSlidesInFromTheSideItCameFrom() {
+    Columns columns = new Columns();
+    columns.bounds(0, 0, 280, 200, 296);
+    assertEquals(Columns.Width.COMPACT, columns.width());
+    assertEquals(0, columns.depthOffset(now[0]));
+    columns.depth(1);
+    assertEquals(Columns.DEPTH_TRAVEL, columns.depthOffset(now[0]));
+    assertEquals(0.0F, columns.depthAlpha(now[0]));
+    columns.depth(0);
+    assertEquals(-Columns.DEPTH_TRAVEL, columns.depthOffset(now[0]));
+    now[0] += Tokens.DEPTH_MS;
+    assertEquals(0, columns.depthOffset(now[0]));
+    assertEquals(1.0F, columns.depthAlpha(now[0]));
+  }
+
+  @Test
+  void placedPanesDrawEdgesOnlyBetweenShownPanes() {
+    Columns columns = new Columns();
+    columns.bounds(20, 40, 600, 280, 616);
+    Pane nav = new Pane(art.arcane.react.client.ui.PaneRole.NAV, false);
+    Pane stage = new Pane(art.arcane.react.client.ui.PaneRole.STAGE, false);
+    Inspector<String> inspector = new Inspector<>(false);
+    columns.place(nav, Columns.Split.NAV_STAGE_INSPECTOR, 0);
+    columns.place(stage, Columns.Split.NAV_STAGE_INSPECTOR, 1);
+    columns.place(inspector, Columns.Split.NAV_STAGE_INSPECTOR, 2);
+    assertFalse(nav.leftEdge());
+    assertTrue(stage.leftEdge());
+    assertTrue(inspector.leftEdge());
+    columns.place(stage, Columns.Split.STAGE_INSPECTOR, 0);
+    assertFalse(stage.leftEdge());
+    assertEquals(columns.x(), stage.x());
+  }
 }

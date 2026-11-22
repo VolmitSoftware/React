@@ -139,12 +139,13 @@ public final class Button extends Component {
       int half = w / 2;
       context.skin().button(draw, x, y, half, h, theme, ButtonWeight.DESTRUCTIVE, lift, sink, state);
       context.skin().button(draw, x + half, y, w - half, h, theme, ButtonWeight.NORMAL, 0.0F, 0.0F, state);
-      content(draw, context, x, half, confirmLabel, null, Tokens.BAD, sink);
-      content(draw, context, x + half, w - half, cancelLabel, null, theme.text(), 0.0F);
+      content(draw, context, x, half, confirmLabel, null,
+          context.skin().buttonInk(theme, ButtonWeight.DESTRUCTIVE, lift, state), sink);
+      content(draw, context, x + half, w - half, cancelLabel, null,
+          context.skin().buttonInk(theme, ButtonWeight.NORMAL, 0.0F, state), 0.0F);
     } else {
       context.skin().button(draw, x, y, w, h, theme, weight, lift, sink, state);
-      int ink = state != ControlState.NORMAL ? theme.sub() : weight == ButtonWeight.PRIMARY ? Tokens.INK
-          : weight == ButtonWeight.DESTRUCTIVE ? Tokens.BAD : theme.text();
+      int ink = context.skin().buttonInk(theme, weight, lift, state);
       Glyph shownGlyph = weight == ButtonWeight.DESTRUCTIVE && glyph == null ? Glyph.CLOSE : glyph;
       content(draw, context, x, w, label, shownGlyph, ink, sink);
     }

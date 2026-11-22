@@ -16,6 +16,16 @@ public abstract class Component {
   protected int h;
   protected boolean focused;
   protected boolean focusVisible;
+  private String id = "";
+
+  /** A name that survives relayout, so focus can return to the same control after its owner rebuilds it. */
+  public void id(String value) {
+    id = value == null ? "" : value;
+  }
+
+  public String id() {
+    return id;
+  }
 
   public void bounds(int x, int y, int w, int h) {
     this.x = x;

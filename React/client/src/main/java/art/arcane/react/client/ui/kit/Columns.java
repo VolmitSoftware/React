@@ -1,5 +1,6 @@
 package art.arcane.react.client.ui.kit;
 
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.PaneRole;
 import art.arcane.react.client.ui.Tokens;
 
@@ -39,6 +40,8 @@ public final class Columns {
     COMPACT
   }
 
+  /** Units a pane travels as it slides in on a depth change. */
+  public static final int DEPTH_TRAVEL = 8;
   private static final int[] REGULAR_THREE = {4, 8, 0};
   private static final int[] REGULAR_TWO = {4, 8};
   private static final int[] REGULAR_STAGE_INSPECTOR = {Tokens.COLUMNS, 0};
@@ -52,6 +55,8 @@ public final class Columns {
   private int h;
   private Width width = Width.WIDE;
   private int depth;
+  private int depthFrom;
+  private long depthChangedAtMs = Long.MIN_VALUE;
 
   /** Sets the content rectangle; {@code frameW} picks the width class. */
   public void bounds(int x, int y, int w, int h, int frameW) {
@@ -99,7 +104,54 @@ public final class Columns {
   }
 
   public void depth(int value) {
-    depth = Math.max(0, value);
+    int next = Math.max(0, value);
+    if (next != depth) {
+      depthFrom = depth;
+      depth = next;
+      depthChangedAtMs = Motion.now();
+    }
+  }
+
+  /**
+   * The content's horizontal offset at {@code nowMs} while a depth change in REGULAR or COMPACT slides it in: 8 units
+   * from the side it came from, easing to 0 over {@link Tokens#DEPTH_MS}. Always 0 in WIDE.
+   */
+  public int depthOffset(long nowMs) {
+    float t = depthProgress(nowMs);
+    if (t >= 1.0F) {
+      return 0;
+    }
+    int from = depth > depthFrom ? DEPTH_TRAVEL : -DEPTH_TRAVEL;
+    return Math.round(from * (1.0F - t));
+  }
+
+  /** The content's opacity 0..1 during the same slide. */
+  public float depthAlpha(long nowMs) {
+    return depthProgress(nowMs);
+  }
+
+  private float depthProgress(long nowMs) {
+    if (width == Width.WIDE || depthChangedAtMs == Long.MIN_VALUE || Motion.reduced()) {
+      return 1.0F;
+    }
+    long elapsed = nowMs - depthChangedAtMs;
+    if (elapsed >= Tokens.DEPTH_MS) {
+      return 1.0F;
+    }
+    return Motion.Ease.outCubic(Math.max(0L, elapsed) / (float) Tokens.DEPTH_MS);
+  }
+
+  /**
+   * Places {@code pane} as pane {@code index} of {@code split} and sets its edges: each shown pane after the first
+   * draws the separator on its left.
+   */
+  public void place(Pane pane, Split split, int index) {
+    pane.bounds(paneX(split, index), y, paneW(split, index), h);
+    boolean after = false;
+    for (int at = 0; at < index; at++) {
+      after |= visible(split, at);
+    }
+    pane.edges(after && visible(split, index), false);
   }
 
   /** One column's width. */

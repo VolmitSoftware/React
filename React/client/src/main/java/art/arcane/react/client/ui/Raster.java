@@ -57,18 +57,13 @@ public final class Raster {
   /** An anti-aliased line {@code width} pixels wide with round ends. */
   public static synchronized void line(UiSurface surface, float x0, float y0, float x1, float y1, float width, int argb) {
     Bounds box = Bounds.INSTANCE.reset();
-    stroke(surface, x0, y0, x1, y1, width, false, box);
+    stroke(surface, x0, y0, x1, y1, width, box);
     composite(surface, box, argb);
   }
 
   /** {@code n} points from {@code xy} as x, y pairs, joined without overlap darkening. */
   public static synchronized void polyline(UiSurface surface, float[] xy, int n, float width, int argb) {
-    path(surface, xy, n, width, false, argb);
-  }
-
-  /** A soft under-stroke of the polyline, fading to nothing {@code width / 2} from the centre line. */
-  public static synchronized void glow(UiSurface surface, float[] xy, int n, float width, int argb) {
-    path(surface, xy, n, width, true, argb);
+    path(surface, xy, n, width, argb);
   }
 
   /**
@@ -242,22 +237,22 @@ public final class Raster {
     }
   }
 
-  private static void path(UiSurface surface, float[] xy, int n, float width, boolean soft, int argb) {
+  private static void path(UiSurface surface, float[] xy, int n, float width, int argb) {
     if (n < 1) {
       return;
     }
     Bounds box = Bounds.INSTANCE.reset();
     if (n == 1) {
-      stroke(surface, xy[0], xy[1], xy[0], xy[1], width, soft, box);
+      stroke(surface, xy[0], xy[1], xy[0], xy[1], width, box);
     }
     for (int index = 0; index + 1 < n; index++) {
-      stroke(surface, xy[index * 2], xy[index * 2 + 1], xy[index * 2 + 2], xy[index * 2 + 3], width, soft, box);
+      stroke(surface, xy[index * 2], xy[index * 2 + 1], xy[index * 2 + 2], xy[index * 2 + 3], width, box);
     }
     composite(surface, box, argb);
   }
 
   /** Writes the stroke's coverage into the shared buffer, keeping the larger value per pixel. */
-  private static void stroke(UiSurface surface, float x0, float y0, float x1, float y1, float width, boolean soft, Bounds box) {
+  private static void stroke(UiSurface surface, float x0, float y0, float x1, float y1, float width, Bounds box) {
     int stride = surface.pixelWidth();
     int height = surface.pixelHeight();
     if (coverage.length < stride * height) {
@@ -285,13 +280,7 @@ public final class Raster {
         float qx = px - (x0 + ex * t);
         float qy = py - (y0 + ey * t);
         float distance = (float) Math.sqrt(qx * qx + qy * qy);
-        float cover;
-        if (soft) {
-          float falloff = clamp(1.0F - distance / half);
-          cover = falloff * falloff;
-        } else {
-          cover = clamp(half + 0.5F - distance) * thin;
-        }
+        float cover = clamp(half + 0.5F - distance) * thin;
         int index = row * stride + column;
         if (cover > coverage[index]) {
           coverage[index] = cover;

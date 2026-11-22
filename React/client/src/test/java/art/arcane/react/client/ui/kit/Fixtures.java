@@ -137,4 +137,14 @@ final class Fixtures {
       draw.fill(0, row, width, row + 1, colour);
     }
   }
+
+  /** A clear day sky over snow: the brightest backdrop the console and HUD must stay readable on. */
+  static void daylight(UiDraw draw, int width, int height) {
+    int horizon = Math.round(height * 0.5F);
+    for (int row = 0; row < height; row++) {
+      int colour = row < horizon ? art.arcane.react.client.ui.Motion.mix(0xFF78A7FF, 0xFFB8D4FF, row / (float) horizon)
+          : art.arcane.react.client.ui.Motion.mix(0xFFFAFAFF, 0xFFE4ECF2, (row - horizon) / (float) (height - horizon));
+      draw.fill(0, row, width, row + 1, colour);
+    }
+  }
 }
