@@ -1,8 +1,6 @@
 package art.arcane.react.client.hud;
 
 import art.arcane.react.client.data.HudFeed;
-import art.arcane.react.client.ui.FrameRole;
-import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -14,7 +12,7 @@ import java.util.Set;
 /**
  * One sampler's recent history as a line or a filled area, with its current value. The chart fills the box: a short
  * box puts label, chart and value on one row, a narrow one stacks the value under the label, and a large one shows
- * more history with its value range on the axis.
+ * more history with its value range on the axis. Tick time scales 0 to the budget.
  */
 public final class GraphWidget extends BaseWidget {
   private static final int NATURAL_W = 130;
@@ -48,7 +46,7 @@ public final class GraphWidget extends BaseWidget {
   }
 
   @Override
-  public void minimum(Style style, Size out) {
+  public void minimum(Size out) {
     out.set(48, 16);
   }
 
@@ -59,18 +57,19 @@ public final class GraphWidget extends BaseWidget {
     String id = spec.source();
     int w = size.width;
     int h = size.height;
-    frame.look().style().skin().frame(draw, 0, 0, w, h, theme, FrameRole.HUD);
+    HudFeed.Sample sample = data.sample(id);
+    int status = frame.fade(HudStatus.of(id, sample));
+    frame(draw, frame, w, h, status);
     int pad = pad(w, h);
     int inner = w - 2 * pad;
     String label = id.isEmpty() ? Tokens.MISSING : data.label(id);
-    HudFeed.Sample sample = data.sample(id);
-    int color = or(frame.fade(HudStatus.of(id, sample)), theme.text());
-    int valueW = valueWidth(draw, sample, UiFont.BODY, true);
+    int color = or(status, theme.text());
+    int valueW = valueWidth(draw, frame, id, UiFont.BODY);
     int labelW = draw.textWidth(label, UiFont.CAPTION, true);
     if (h - 2 * pad < HEADER + 12) {
       int y = (h - UiFont.BODY.size()) / 2;
-      draw.text(label, pad, y + 1, theme.sub(), UiFont.CAPTION, true);
-      value(draw, theme, sample, w - pad - valueW, y - 1, UiFont.BODY, true, color);
+      draw.text(label, pad, y + 1, frame.label(), UiFont.CAPTION, true);
+      value(draw, frame, id, w - pad - valueW, y - 1, UiFont.BODY, color);
       int left = pad + labelW + 6;
       int right = w - pad - valueW - 6;
       if (right - left >= 16) {
@@ -80,12 +79,15 @@ public final class GraphWidget extends BaseWidget {
     }
     int top;
     if (labelW + valueW + 6 > inner) {
-      draw.text(label, pad, pad, theme.sub(), UiFont.CAPTION, true);
-      value(draw, theme, sample, pad, pad + 9, UiFont.BODY, true, color);
+      draw.text(label, pad, pad, frame.label(), UiFont.CAPTION, true);
+      value(draw, frame, id, pad, pad + 9, UiFont.BODY, color);
       top = pad + 9 + UiFont.BODY.size() + 4;
     } else {
-      draw.text(label, pad, pad, theme.sub(), UiFont.CAPTION, true);
-      value(draw, theme, sample, w - pad - valueW, pad - 2, UiFont.BODY, true, color);
+      draw.text(label, pad, pad, frame.label(), UiFont.CAPTION, true);
+      value(draw, frame, id, w - pad - valueW, pad - 2, UiFont.BODY, color);
+      if (labelW + valueW + GLYPH + 12 <= inner) {
+        statusMark(draw, status, w - pad - valueW - GLYPH - 3, pad - 1);
+      }
       top = pad + HEADER;
     }
     int chartH = h - pad - top;
@@ -124,7 +126,7 @@ public final class GraphWidget extends BaseWidget {
     boolean tick = HudStatus.MSPT.equals(id);
     boolean tps = HudStatus.TPS.equals(id);
     float min = tick || tps ? 0.0F : Float.NaN;
-    float max = tick ? Tokens.MSPT_BUDGET * 1.25F : tps ? Tokens.TPS_MAX : Float.NaN;
+    float max = tick ? Tokens.MSPT_BUDGET : tps ? Tokens.TPS_MAX : Float.NaN;
     chart.draw(draw, frame, frame.data().history(id), x, y, w, h, points(w), min, max, theme.line(),
         HudWidgetSpec.AREA.equals(spec.variant()));
     if (tick) {

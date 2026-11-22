@@ -40,29 +40,67 @@ class HudResizeTest {
   }
 
   @Test
-  void wireCardReflowsByShape() {
+  void cardReflowsByShape() {
     MonitorWidget.Card card = new MonitorWidget.Card();
-    MonitorWidget.card(140, 137, 4, card);
+    MonitorWidget.card(140, 137, 4, true, card);
+    assertTrue(card.tick);
     assertEquals(2, card.columns);
     assertEquals(4, card.shown);
-    assertEquals(26, card.chartH);
+    assertEquals(27, card.chartH);
 
-    MonitorWidget.card(80, 320, 5, card);
+    MonitorWidget.card(80, 320, 5, true, card);
     assertEquals(1, card.columns);
     assertEquals(5, card.shown);
     assertTrue(card.chartH > 100, "a tall card gives its spare height to the chart");
 
-    MonitorWidget.card(300, 260, 5, card);
+    MonitorWidget.card(300, 260, 5, true, card);
     assertEquals(3, card.columns, "five stats even out to three and two");
     assertEquals(5, card.shown);
     assertTrue(card.chartH > 26);
 
-    MonitorWidget.card(140, 100, 5, card);
+    MonitorWidget.card(140, 100, 5, true, card);
     assertTrue(card.shown < 5, "a short card drops the lowest stats");
     assertTrue(card.shown >= 2);
 
-    assertTrue(MonitorWidget.rowMode(400, 40));
-    assertFalse(MonitorWidget.rowMode(140, 145));
+    MonitorWidget.card(140, 100, 5, false, card);
+    assertFalse(card.tick, "a graph elsewhere showing tick time takes the tick row out");
+    assertEquals(0, card.chartH);
+    assertTrue(card.shown >= 4);
+  }
+
+  @Test
+  void monitorFormFollowsTheBoxAlone() {
+    assertEquals(MonitorWidget.Form.ROW, MonitorWidget.form(400, 20));
+    assertEquals(MonitorWidget.Form.ROW, MonitorWidget.form(60, 23));
+    assertEquals(MonitorWidget.Form.ROW, MonitorWidget.form(400, 40), "too short for tiles or a card");
+    assertEquals(MonitorWidget.Form.TILES, MonitorWidget.form(400, 56));
+    assertEquals(MonitorWidget.Form.TILES, MonitorWidget.form(100, 44));
+    assertEquals(MonitorWidget.Form.CARD, MonitorWidget.form(96, 44), "not wider than 2.2 times its height");
+    assertEquals(MonitorWidget.Form.CARD, MonitorWidget.form(140, 145));
+    assertEquals(MonitorWidget.Form.CARD, MonitorWidget.form(70, 240));
+  }
+
+  @Test
+  void monitorTakesTheSameFormAndSizeInEverySkin() {
+    HudLayout layout = HudPresets.minimal();
+    int[][] boxes = {{300, 18}, {140, 130}, {320, 70}, {90, 260}};
+    for (int[] box : boxes) {
+      HudWidgetSpec monitor = layout.widget("monitor-1");
+      renderer.applyLayout(layout.replaced(monitor.placed(monitor.placement().sized(box[0], box[1]))));
+      String reference = null;
+      for (Style style : Style.values()) {
+        Tokens.style(style);
+        renderer.layout(draw, 1_000L, false);
+        HudRect rect = renderer.rect(renderer.config().activeLayout().indexOf("monitor-1"));
+        String shape = rect.x + "," + rect.y + " " + rect.w + "x" + rect.h + " "
+            + MonitorWidget.form(rect.w, rect.h);
+        if (reference == null) {
+          reference = shape;
+        } else {
+          assertEquals(reference, shape, style + " " + box[0] + "x" + box[1]);
+        }
+      }
+    }
   }
 
   @Test
@@ -83,8 +121,6 @@ class HudResizeTest {
 
   @Test
   void otherWidgetsAdaptToTheirBox() {
-    assertTrue(MonitorWidget.vertical(70, 240));
-    assertFalse(MonitorWidget.vertical(500, 28));
     assertTrue(GaugeWidget.bar(200, 40));
     assertFalse(GaugeWidget.bar(64, 61));
     assertTrue(GaugeWidget.column(60, 240));
@@ -153,7 +189,7 @@ class HudResizeTest {
     screen.render(draw, 0, 0, 0L);
     HudWidget widget = renderer.widget(index);
     Size minimum = new Size();
-    widget.minimum(Style.WIRE, minimum);
+    widget.minimum(minimum);
     assertEquals(minimum.width, renderer.rect(index).w);
     assertEquals(minimum.height, renderer.rect(index).h);
 
@@ -170,19 +206,20 @@ class HudResizeTest {
   }
 
   @Test
-  void shiftArrowsResizeAndControlArrowsMoveFurther() {
+  void controlArrowsResizeAndShiftArrowsMoveFurther() {
     HudEditScreen screen = new HudEditScreen(renderer);
     screen.init(640, 360);
     screen.render(draw, 0, 0, 0L);
     screen.select("monitor-1");
     HudRect rect = new HudRect().set(renderer.rect(screen.layout().indexOf("monitor-1")));
-    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.RIGHT, 0, UiKeys.MOD_SHIFT));
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.RIGHT, 0, UiKeys.MOD_CONTROL));
     screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.DOWN, 0, UiKeys.MOD_SHIFT | UiKeys.MOD_CONTROL));
     HudPlacement placement = screen.layout().widget("monitor-1").placement();
     assertEquals(rect.w + 1.0, placement.width());
-    assertEquals(rect.h + 10.0, placement.height());
-    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.RIGHT, 0, UiKeys.MOD_CONTROL));
-    assertEquals(16.0, screen.layout().widget("monitor-1").placement().offsetX());
+    assertEquals(rect.h + 4.0, placement.height());
+    assertEquals(1, screen.undoDepth(), "consecutive resizes undo as one step");
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.RIGHT, 0, UiKeys.MOD_SHIFT));
+    assertEquals(10.0, screen.layout().widget("monitor-1").placement().offsetX());
   }
 
   @Test

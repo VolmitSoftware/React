@@ -1,6 +1,5 @@
 package art.arcane.react.client.hud;
 
-import art.arcane.react.client.settings.ClientSettingsScreen;
 import art.arcane.react.client.testing.Shots;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.Motion;
@@ -8,6 +7,7 @@ import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
+import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiMouseEvent;
 import org.junit.jupiter.api.AfterEach;
@@ -24,11 +24,11 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
- * Offscreen PNGs of every preset and of edit mode, in all three styles, at 1920x1080 (GUI scale 3) and 854x480 (GUI
- * scale 2), from {@link FixtureHudData}'s test sequence.
+ * Offscreen PNGs of every preset and of edit mode, in all three styles, on a 1920x1080 window at GUI scales 1 to 4,
+ * from {@link FixtureHudData}'s test sequence.
  */
 class HudShotsTest {
-  private static final int[][] SCREENS = {{640, 360, 3}, {427, 240, 2}};
+  private static final int[][] SCREENS = {{1920, 1080, 1}, {960, 540, 2}, {640, 360, 3}, {480, 270, 4}};
 
   @TempDir
   Path directory;
@@ -72,7 +72,7 @@ class HudShotsTest {
         look(theme, style);
         renderer.apply(renderer.config().withActive(HudPresets.OPERATOR));
         assertDrawn(Shots.png((UiDraw draw) -> renderer.render(draw, clock[0]), 640, 360, 3,
-            file("preset", HudPresets.OPERATOR, style, theme, SCREENS[0])));
+            file("preset", HudPresets.OPERATOR, style, theme, SCREENS[2])));
       }
     }
   }
@@ -106,14 +106,43 @@ class HudShotsTest {
   }
 
   @Test
-  void settingsAndLayoutScreens() throws IOException {
+  void editPopoversAndStripInEveryStyle() throws IOException {
     for (Style style : Style.values()) {
-      look(Theme.MONO, style);
-      assertDrawn(Shots.png(new ClientSettingsScreen(renderer, null), 640, 360, 3,
-          file("settings", "screen", style, Theme.MONO, SCREENS[0])));
-      assertDrawn(Shots.png(new HudLayoutScreen(renderer), 640, 360, 3,
-          file("layouts", "screen", style, Theme.MONO, SCREENS[0])));
+      for (int[] screen : SCREENS) {
+        look(Theme.MONO, style);
+        renderer.apply(renderer.config().withActive(HudPresets.OPERATOR).withLayout(HudPresets.operator()));
+        for (String step : new String[] {"strip", "add", "layouts"}) {
+          HudEditScreen edit = new HudEditScreen(renderer);
+          Path out = Shots.png((UiDraw draw) -> {
+            edit.init(screen[0], screen[1]);
+            edit.select("graph-1");
+            edit.render(draw, -1, -1, clock[0]);
+            if (!step.equals("strip")) {
+              edit.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.TAB, 0, 0));
+              edit.select("graph-1");
+              if (step.equals("add")) {
+                edit.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.A, 0, 0));
+              } else {
+                clickLayouts(edit, draw);
+              }
+            }
+            draw.fill(0, 0, draw.width(), draw.height(), Shots.BACKDROP);
+            edit.render(draw, -1, -1, clock[0] + 1_000L);
+          }, screen[0], screen[1], screen[2], file("edit-" + step, HudPresets.OPERATOR, style, Theme.MONO, screen));
+          edit.closed();
+          assertDrawn(out);
+        }
+      }
     }
+  }
+
+  /** Presses the dock's layouts button, the first in the bar. */
+  private static void clickLayouts(HudEditScreen edit, UiDraw draw) {
+    art.arcane.react.client.ui.kit.Component button = edit.chrome().get(0);
+    double x = button.x() + button.w() / 2.0;
+    double y = button.y() + button.h() / 2.0;
+    edit.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, x, y, UiKeys.MOUSE_LEFT, 0));
+    edit.mouse(new UiMouseEvent(UiMouseEvent.Action.RELEASE, x, y, UiKeys.MOUSE_LEFT, 0));
   }
 
   private void look(Theme theme, Style style) {
@@ -122,7 +151,7 @@ class HudShotsTest {
   }
 
   private static Path file(String kind, String name, Style style, Theme theme, int[] screen) {
-    String size = screen[0] * screen[2] + "x" + screen[1] * screen[2];
+    String size = screen[0] * screen[2] + "x" + screen[1] * screen[2] + "-gui" + screen[2];
     return Shots.directory().resolve("hud").resolve(String.join("-", kind, name.toLowerCase(Locale.ROOT),
         style.id(), theme.id(), size) + ".png");
   }

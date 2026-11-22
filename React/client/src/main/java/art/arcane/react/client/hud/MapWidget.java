@@ -3,8 +3,6 @@ package art.arcane.react.client.hud;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.maps.MapView;
 import art.arcane.react.client.protocol.ClientCapabilities;
-import art.arcane.react.client.ui.FrameRole;
-import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -63,7 +61,7 @@ public final class MapWidget extends BaseWidget {
   }
 
   @Override
-  public void minimum(Style style, Size out) {
+  public void minimum(Size out) {
     out.set(24, 24);
   }
 
@@ -81,7 +79,7 @@ public final class MapWidget extends BaseWidget {
     Theme theme = frame.theme();
     int w = size.width;
     int h = size.height;
-    frame.look().style().skin().frame(draw, 0, 0, w, h, theme, FrameRole.HUD);
+    frame(draw, frame, w, h, 0);
     UiSurface surface = surface(frame.nowMs());
     if (surface == null) {
       if (spec.source().isEmpty() || frame.editing()) {

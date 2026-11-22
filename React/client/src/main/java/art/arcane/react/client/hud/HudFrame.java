@@ -6,6 +6,8 @@ import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 
+import java.util.Set;
+
 /**
  * What a widget renders from in one frame. The renderer keeps one per widget and reuses it across frames, so the
  * widget's faded theme is only rebuilt when the look, the opacity or a theme cross-fade step changes.
@@ -21,6 +23,7 @@ public final class HudFrame {
   private double pixelScale = 1.0;
   private boolean editing;
   private boolean alertsInline;
+  private Set<String> elsewhere = Set.of();
   private int boxW;
   private int boxH;
   private int maxW = Integer.MAX_VALUE;
@@ -107,13 +110,27 @@ public final class HudFrame {
     return editing;
   }
 
-  /** True when the STRIP monitor shows alerts inline, so the alerts widget stays out of the way. */
+  /** True when a monitor in its row form shows alerts inline, so the alerts widget stays out of the way. */
   public boolean alertsInline() {
     return alertsInline;
   }
 
   void alertsInline(boolean value) {
     alertsInline = value;
+  }
+
+  /** Sampler ids other visible widgets of the layout already show, so the monitor does not repeat them. */
+  public Set<String> elsewhere() {
+    return elsewhere;
+  }
+
+  void elsewhere(Set<String> value) {
+    elsewhere = value;
+  }
+
+  /** Label colour: {@code theme.sub} over a solid enough panel, {@code theme.text} once the panel thins out. */
+  public int label() {
+    return opacity() * Tokens.PANEL_HUD < Tokens.HUD_LABEL_ALPHA ? theme().text() : theme().sub();
   }
 
   public float opacity() {

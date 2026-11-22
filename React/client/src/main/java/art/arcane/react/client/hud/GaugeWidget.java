@@ -3,14 +3,13 @@ package art.arcane.react.client.hud;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.FloatRing;
 import art.arcane.react.client.data.HudFeed;
-import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Raster;
-import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.UiSurface;
+import art.arcane.react.client.ui.kit.TextFit;
 
 import java.util.Set;
 
@@ -23,6 +22,7 @@ public final class GaugeWidget extends BaseWidget {
   private static final float ARC_H = 0.8F;
 
   private final Set<String> samplers;
+  private final TextFit labelFit = new TextFit();
   private UiSurface surface;
   private int pixelSize;
   private int drawnStep = -1;
@@ -45,7 +45,7 @@ public final class GaugeWidget extends BaseWidget {
   }
 
   @Override
-  public void minimum(Style style, Size out) {
+  public void minimum(Size out) {
     out.set(32, 20);
   }
 
@@ -66,17 +66,17 @@ public final class GaugeWidget extends BaseWidget {
     String id = spec.source();
     int w = size.width;
     int h = size.height;
-    frame.look().style().skin().frame(draw, 0, 0, w, h, theme, FrameRole.HUD);
     HudFeed.Sample sample = data.sample(id);
     int status = frame.fade(HudStatus.of(id, sample));
+    frame(draw, frame, w, h, status);
     float fraction = fraction(id, sample, data.history(id), data);
     String label = id.isEmpty() ? Tokens.MISSING : data.label(id);
     if (bar(w, h)) {
-      bar(draw, theme, sample, label, status, fraction, w, h);
+      bar(draw, frame, id, label, status, fraction, w, h);
       return;
     }
     if (column(w, h)) {
-      column(draw, theme, sample, label, status, fraction, w, h);
+      column(draw, frame, id, label, status, fraction, w, h);
       return;
     }
     int pad = GraphWidget.pad(w, h);
@@ -88,24 +88,26 @@ public final class GaugeWidget extends BaseWidget {
     arc(frame, diameter, step, theme.faint(), or(status, theme.line()));
     draw.blit(surface, left, top, diameter, diameter, 1.0F);
     UiFont font = diameter >= 96 ? UiFont.HERO : diameter >= 40 ? UiFont.TITLE : UiFont.BODY;
-    int valueW = valueWidth(draw, sample, font, true, UiFont.CAPTION, label);
+    int valueW = valueWidth(draw, frame, id, font);
     int valueY = top + diameter / 2 - font.size() / 2 - 1;
-    value(draw, theme, sample, w / 2 - valueW / 2, valueY, font, true, or(status, theme.text()), UiFont.CAPTION,
-        label);
+    value(draw, frame, id, w / 2 - valueW / 2, valueY, font, or(status, theme.text()));
     int labelY = Math.min(h - pad - caption, top + Math.round(diameter * ARC_H) + 2);
-    draw.text(label, w / 2 - draw.textWidth(label, UiFont.CAPTION, true) / 2, labelY, theme.sub(), UiFont.CAPTION,
+    label = labelFit.fit(draw, 0, label, w - 2 * pad, UiFont.CAPTION, true);
+    draw.text(label, w / 2 - draw.textWidth(label, UiFont.CAPTION, true) / 2, labelY, frame.label(), UiFont.CAPTION,
         true);
   }
 
   /** Value on top, label at the bottom, and a bar between them that fills upward with quarter notches. */
-  private void column(UiDraw draw, Theme theme, HudFeed.Sample sample, String label, int status, float fraction,
-      int w, int h) {
+  private void column(UiDraw draw, HudFrame frame, String id, String label, int status, float fraction, int w,
+      int h) {
+    Theme theme = frame.theme();
     int pad = GraphWidget.pad(w, h);
     UiFont font = w >= 60 ? UiFont.TITLE : UiFont.BODY;
-    int valueW = valueWidth(draw, sample, font, true, UiFont.CAPTION, label);
-    value(draw, theme, sample, (w - valueW) / 2, pad, font, true, or(status, theme.text()), UiFont.CAPTION, label);
+    int valueW = valueWidth(draw, frame, id, font);
+    value(draw, frame, id, (w - valueW) / 2, pad, font, or(status, theme.text()));
     int labelY = h - pad - UiFont.CAPTION.size();
-    draw.text(label, (w - draw.textWidth(label, UiFont.CAPTION, true)) / 2, labelY, theme.sub(), UiFont.CAPTION,
+    label = labelFit.fit(draw, 1, label, w - 2 * pad, UiFont.CAPTION, true);
+    draw.text(label, (w - draw.textWidth(label, UiFont.CAPTION, true)) / 2, labelY, frame.label(), UiFont.CAPTION,
         true);
     int top = pad + font.size() + 6;
     int bottom = labelY - 5;
@@ -124,17 +126,18 @@ public final class GaugeWidget extends BaseWidget {
   }
 
   /** Label and value on a row over a bar with quarter notches; the bar thickens with spare height. */
-  private void bar(UiDraw draw, Theme theme, HudFeed.Sample sample, String label, int status, float fraction, int w,
-      int h) {
+  private void bar(UiDraw draw, HudFrame frame, String id, String label, int status, float fraction, int w, int h) {
+    Theme theme = frame.theme();
     int pad = GraphWidget.pad(w, h);
     UiFont font = h >= 44 ? UiFont.TITLE : UiFont.BODY;
     int textH = font.size();
     int thickness = Math.max(2, Math.min(8, (h - 2 * pad - textH - 4) / 2));
     int block = textH + 4 + thickness;
     int top = (h - block) / 2;
-    draw.text(label, pad, top + textH - UiFont.CAPTION.size(), theme.sub(), UiFont.CAPTION, true);
-    int valueW = valueWidth(draw, sample, font, true, UiFont.CAPTION, label);
-    value(draw, theme, sample, w - pad - valueW, top, font, true, or(status, theme.text()), UiFont.CAPTION, label);
+    int valueW = valueWidth(draw, frame, id, font);
+    draw.text(labelFit.fit(draw, 2, label, w - 2 * pad - valueW - 6, UiFont.CAPTION, true), pad,
+        top + textH - UiFont.CAPTION.size(), frame.label(), UiFont.CAPTION, true);
+    value(draw, frame, id, w - pad - valueW, top, font, or(status, theme.text()));
     int barY = top + textH + 4;
     int inner = w - 2 * pad;
     draw.fill(pad, barY, pad + inner, barY + thickness, theme.faint());

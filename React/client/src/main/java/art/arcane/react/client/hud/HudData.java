@@ -16,8 +16,13 @@ public interface HudData {
 
   List<HudFeed.Group> groups();
 
-  /** A short uppercase label for the sampler; the same instance until {@link #labelsRevision()} moves. */
+  /** The sampler's readable label in upper case; the same instance until {@link #labelsRevision()} moves. */
   String label(String samplerId);
+
+  /** The unit printed beside the sampler's value, without chat-bar tags; empty for none. */
+  default String unit(String samplerId) {
+    return sample(samplerId).suffix;
+  }
 
   long labelsRevision();
 

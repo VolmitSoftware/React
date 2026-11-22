@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,24 +18,34 @@ class HudDataTest {
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
   @Test
-  void statsLeadWithTheCoreFourThenGroupHeads() {
+  void statsLeadWithTheCoreThreeThenGroupHeads() {
     List<HudFeed.Group> groups = List.of(
         new HudFeed.Group("Tick", 0, List.of("ticks-per-second", "tick-time", "processor-process-load")),
         new HudFeed.Group("Memory", 0, List.of("memory-used-after-gc", "memory-pressure")),
         new HudFeed.Group("World", 0, List.of("chunks", "entities", "players")),
         new HudFeed.Group("Physics", 0, List.of("physics-event-span")));
-    assertEquals(List.of("tick-time", "memory-used-after-gc", "chunks", "entities"),
-        MonitorWidget.selectStats(groups, 4));
-    assertEquals(List.of("tick-time", "memory-used-after-gc"), MonitorWidget.selectStats(groups, 2));
+    assertEquals(List.of("memory-used-after-gc", "chunks", "entities", "physics-event-span"),
+        MonitorWidget.selectStats(groups, 4, Set.of()));
+    assertEquals(List.of("memory-used-after-gc", "chunks"), MonitorWidget.selectStats(groups, 2, Set.of()));
+  }
+
+  @Test
+  void statsSkipWhatOtherWidgetsShow() {
+    List<HudFeed.Group> groups = List.of(new HudFeed.Group("World", 0, List.of("chunks", "entities")),
+        new HudFeed.Group("Memory", 0, List.of("memory-used-after-gc")));
+    assertEquals(List.of("chunks", "entities"),
+        MonitorWidget.selectStats(groups, 4, Set.of("memory-used-after-gc")));
+    assertEquals(List.of("chunks", "entities"), MonitorWidget.selectStats(List.of(), 4,
+        Set.of("memory-used-after-gc", "tick-time")));
   }
 
   @Test
   void statsWithoutTickTimeUseHeads() {
     List<HudFeed.Group> groups = List.of(new HudFeed.Group("World", 0, List.of("chunks", "entities")),
         new HudFeed.Group("Tps", 0, List.of("ticks-per-second")));
-    assertEquals(List.of("chunks", "entities"), MonitorWidget.selectStats(groups, 4));
-    assertEquals(List.of("tick-time", "memory-used-after-gc", "chunks", "entities"),
-        MonitorWidget.selectStats(List.of(), 4));
+    assertEquals(List.of("chunks", "entities"), MonitorWidget.selectStats(groups, 4, Set.of()));
+    assertEquals(List.of("memory-used-after-gc", "chunks", "entities"),
+        MonitorWidget.selectStats(List.of(), 4, Set.of()));
   }
 
   @Test
@@ -103,11 +114,11 @@ class HudDataTest {
   }
 
   @Test
-  void shortLabelsPreferTheLangFile() {
+  void labelsAreReadableNamesInUpperCase() {
     FixtureHudData.bundledLang();
-    assertEquals("MSPT", LiveHudData.shortLabel("tick-time", "Tick time"));
     assertEquals("REDSTONE SPAN", LiveHudData.shortLabel("redstone-event-span", "Redstone span"));
-    assertEquals("SOME-ID", LiveHudData.shortLabel("some-id", null));
+    assertEquals("SOME ID", LiveHudData.shortLabel("some-id", null));
+    assertEquals("TICK TIME", LiveHudData.shortLabel("unnamed-sampler", "tickTimeMs"));
   }
 
   @Test

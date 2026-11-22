@@ -1,11 +1,11 @@
 package art.arcane.react.client.hud;
 
-import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ApiHandle;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.data.FloatRing;
 import art.arcane.react.client.data.HudFeed;
+import art.arcane.react.client.data.Readable;
 import art.arcane.react.client.protocol.ClientCapabilities;
 import art.arcane.react.client.protocol.ClientFrame;
 import art.arcane.react.client.protocol.EventKind;
@@ -35,6 +35,7 @@ final class LiveHudData implements HudData {
   private final AlertBoard alerts = new AlertBoard();
   private final Map<String, String> catalogNames = new HashMap<>();
   private final Map<String, String> labels = new HashMap<>();
+  private final Map<String, String[]> units = new HashMap<>();
   private final List<String> samplerIds = new ArrayList<>();
   private final List<MapChoice> maps = new ArrayList<>();
   private long labelsRevision;
@@ -139,6 +140,23 @@ final class LiveHudData implements HudData {
     return label;
   }
 
+  /** Cleans the suffix only when it changes, so a steady sample costs one map lookup and no allocation. */
+  @Override
+  public String unit(String samplerId) {
+    HudFeed.Sample sample = feed.value(samplerId);
+    String suffix = sample.suffix == null ? "" : sample.suffix;
+    String[] cached = units.get(samplerId);
+    if (cached == null) {
+      cached = new String[] {null, ""};
+      units.put(samplerId, cached);
+    }
+    if (!suffix.equals(cached[0])) {
+      cached[0] = suffix;
+      cached[1] = Readable.unit(samplerId, suffix, null);
+    }
+    return cached[1];
+  }
+
   @Override
   public long labelsRevision() {
     return labelsRevision;
@@ -174,15 +192,9 @@ final class LiveHudData implements HudData {
     return maps;
   }
 
-  /** The lang file's short label for well-known samplers, else the catalog name, else the id, upper-cased. */
+  /** The readable label, upper-cased: the names lang entry, else the catalog name cleaned, else the id cleaned. */
   static String shortLabel(String samplerId, String catalogName) {
-    String key = "react.client.hud.label." + samplerId;
-    String translated = Lang.get(key);
-    if (!translated.equals(key)) {
-      return translated;
-    }
-    String name = catalogName == null || catalogName.isBlank() ? samplerId : catalogName;
-    return name.toUpperCase(Locale.ROOT);
+    return Readable.label(samplerId, catalogName).toUpperCase(Locale.ROOT);
   }
 
   private void catalog(ServerFrame.Catalog catalog) {

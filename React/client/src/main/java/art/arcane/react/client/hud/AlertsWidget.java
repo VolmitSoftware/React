@@ -1,6 +1,7 @@
 package art.arcane.react.client.hud;
 
 import art.arcane.react.client.Lang;
+import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -12,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Open incidents. Shows only while one is open, and not at all when the STRIP monitor carries them inline. Each alert
+ * Open incidents. Shows only while one is open, and not at all when a row-form monitor carries them inline. Each alert
  * takes a title and a detail line; spare height wraps the details onto more lines, and alerts that do not fit drop
  * from the bottom. A one-line box runs title and detail together.
  */
@@ -60,7 +61,7 @@ public final class AlertsWidget extends BaseWidget {
   }
 
   @Override
-  public void minimum(Style style, Size out) {
+  public void minimum(Size out) {
     out.set(64, 14);
   }
 
@@ -70,12 +71,7 @@ public final class AlertsWidget extends BaseWidget {
     AlertBoard board = frame.data().alerts();
     int w = size.width;
     int h = size.height;
-    int edge = board.active() ? frame.fade(or(board.color(0), Tokens.WARN)) : theme.dim();
-    draw.fill(0, 0, w, h, theme.panel());
-    draw.hairlineH(0, w, 0, edge);
-    draw.hairlineH(0, w, h - 1, edge);
-    draw.hairlineV(0, 0, h, edge);
-    draw.hairlineV(w - 1, 0, h, edge);
+    frame(draw, frame, w, h, board.active() ? frame.fade(or(board.color(0), Tokens.WARN)) : 0);
     if (!board.active()) {
       draw.text(title, 8, (h - UiFont.BODY.size()) / 2, theme.dim(), UiFont.BODY, true);
       return;
@@ -84,22 +80,22 @@ public final class AlertsWidget extends BaseWidget {
     if (h < 2 * EDGE + TITLE + LINE) {
       int color = frame.fade(or(board.color(0), Tokens.WARN));
       int y = (h - UiFont.BODY.size()) / 2;
-      draw.fill(8, y + 3, 11, y + 6, color);
+      draw.glyph(Glyph.WARN, 5, y + 1, 7, color);
       draw.text(titles[0], TEXT_X, y, color, UiFont.BODY, true);
       if (firstLine[1] > firstLine[0]) {
         int x = TEXT_X + draw.textWidth(titles[0], UiFont.BODY, true) + 6;
-        draw.text(lines.get(firstLine[0]), x, y + 2, theme.sub(), UiFont.CAPTION);
+        draw.text(lines.get(firstLine[0]), x, y + 2, frame.label(), UiFont.CAPTION);
       }
       return;
     }
     int y = EDGE;
     for (int index = 0; index < shown; index++) {
       int color = frame.fade(or(board.color(index), Tokens.WARN));
-      draw.fill(8, y + 4, 11, y + 7, color);
+      draw.glyph(Glyph.WARN, 5, y + 2, 7, color);
       draw.text(titles[index], TEXT_X, y + 1, color, UiFont.BODY, true);
       y += TITLE + 1;
       for (int line = firstLine[index]; line < firstLine[index + 1]; line++) {
-        draw.text(lines.get(line), TEXT_X, y, theme.sub(), UiFont.CAPTION);
+        draw.text(lines.get(line), TEXT_X, y, frame.label(), UiFont.CAPTION);
         y += LINE;
       }
       y += GAP;

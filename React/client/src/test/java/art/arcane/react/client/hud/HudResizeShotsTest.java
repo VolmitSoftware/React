@@ -65,23 +65,29 @@ class HudResizeShotsTest {
   @Test
   void editModeWhileResizing() throws IOException {
     for (Style style : Style.values()) {
-      Tokens.look(new ClientLook(Theme.CYAN, style));
-      clock[0] += 10_000L;
-      renderer.applyLayout(HudPresets.operator());
-      HudEditScreen edit = new HudEditScreen(renderer);
-      Path out = Shots.png((UiDraw draw) -> {
-        edit.init(draw.width(), draw.height());
-        edit.render(draw, -1, -1, clock[0]);
-        HudRect monitor = new HudRect().set(renderer.rect(edit.layout().indexOf("monitor-1")));
-        edit.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, monitor.right(), monitor.bottom(), UiKeys.MOUSE_LEFT,
-            0));
-        edit.mouse(new UiMouseEvent(UiMouseEvent.Action.DRAG, monitor.right() - 60, monitor.bottom() + 150,
-            UiKeys.MOUSE_LEFT, 0));
-        draw.fill(0, 0, draw.width(), draw.height(), Shots.BACKDROP);
-        edit.render(draw, monitor.right() - 60, monitor.bottom() + 150, clock[0]);
-      }, 640, 360, 2, Shots.directory().resolve("hud-resize").resolve("edit-resizing-" + style.id() + ".png"));
-      edit.closed();
-      assertTrue(out.toFile().length() > 0);
+      for (int gui = 1; gui <= 4; gui++) {
+        Tokens.look(new ClientLook(Theme.CYAN, style));
+        clock[0] += 10_000L;
+        renderer.applyLayout(HudPresets.operator());
+        HudEditScreen edit = new HudEditScreen(renderer);
+        int screenW = 1920 / gui;
+        int screenH = 1080 / gui;
+        Path out = Shots.png((UiDraw draw) -> {
+          edit.init(draw.width(), draw.height());
+          edit.render(draw, -1, -1, clock[0]);
+          HudRect monitor = new HudRect().set(renderer.rect(edit.layout().indexOf("monitor-1")));
+          int toX = monitor.right() + screenW / 5;
+          int toY = monitor.y + 20;
+          edit.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, monitor.right(), monitor.bottom(),
+              UiKeys.MOUSE_LEFT, 0));
+          edit.mouse(new UiMouseEvent(UiMouseEvent.Action.DRAG, toX, toY, UiKeys.MOUSE_LEFT, 0));
+          draw.fill(0, 0, draw.width(), draw.height(), Shots.BACKDROP);
+          edit.render(draw, toX, toY, clock[0]);
+        }, screenW, screenH, gui, Shots.directory().resolve("hud-resize").resolve("edit-row-" + style.id() + "-gui"
+            + gui + ".png"));
+        edit.closed();
+        assertTrue(out.toFile().length() > 0);
+      }
     }
   }
 

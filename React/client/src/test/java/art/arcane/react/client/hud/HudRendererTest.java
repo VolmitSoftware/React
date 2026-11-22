@@ -105,10 +105,11 @@ class HudRendererTest {
     screen.render(draw, 0, 0, 0L);
     screen.select("monitor-1");
     screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.RIGHT, 0, 0));
-    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.DOWN, 0, UiKeys.MOD_CONTROL));
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.DOWN, 0, UiKeys.MOD_SHIFT));
     HudPlacement placement = screen.layout().widget("monitor-1").placement();
     assertEquals(7.0, placement.offsetX());
-    assertEquals(16.0, placement.offsetY());
+    assertEquals(10.0, placement.offsetY());
+    assertEquals(1, screen.undoDepth(), "consecutive nudges undo as one step");
 
     screen.add(HudWidgetType.GAUGE);
     assertEquals("gauge-1", screen.selected());
@@ -120,7 +121,8 @@ class HudRendererTest {
     screen.render(draw, 0, 0, 0L);
     HudRect rect = new HudRect().set(renderer.rect(screen.layout().indexOf("monitor-1")));
     press(screen, rect.right() - 2, rect.bottom() - 2);
-    drag(screen, rect.right() + 38, rect.bottom() - 2);
+    screen.mouse(new UiMouseEvent(UiMouseEvent.Action.DRAG, rect.right() + 38, rect.bottom() - 2, UiKeys.MOUSE_LEFT,
+        UiKeys.MOD_ALT));
     release(screen, rect.right() + 38, rect.bottom() - 2);
     placement = screen.layout().widget("monitor-1").placement();
     assertEquals(rect.w + 40.0, placement.width());
@@ -134,21 +136,40 @@ class HudRendererTest {
   }
 
   @Test
-  void layoutManagerDuplicatesImportsAndResets() {
-    HudLayoutScreen screen = new HudLayoutScreen(renderer);
-    screen.duplicate();
-    assertEquals("Operator 2", screen.picked());
-    assertEquals(4, renderer.config().layouts().size());
-    screen.use();
+  void layoutsDuplicateDeletePresetAndReset() {
+    HudLayouts layouts = new HudLayouts(renderer);
+    layouts.duplicate();
     assertEquals("Operator 2", renderer.config().active());
-    screen.delete();
+    assertEquals(4, renderer.config().layouts().size());
+    layouts.delete();
     assertEquals(3, renderer.config().layouts().size());
-    screen.preset(HudPresets.DIAGNOSTICS);
+    layouts.preset(HudPresets.DIAGNOSTICS);
     assertEquals(HudPresets.DIAGNOSTICS, renderer.config().active());
     HudLayout moved = HudPresets.diagnostics().removed("gauge-1");
     renderer.applyLayout(moved);
-    screen.reset();
+    layouts.reset();
     assertEquals(HudPresets.diagnostics(), renderer.config().activeLayout());
+    layouts.use(HudPresets.MINIMAL);
+    assertEquals(HudPresets.MINIMAL, renderer.config().active());
+  }
+
+  @Test
+  void undoRedoAndHide() {
+    HudEditScreen screen = new HudEditScreen(renderer);
+    screen.init(640, 360);
+    screen.render(draw, 0, 0, 0L);
+    screen.select("owners-1");
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, 72, 0, 0));
+    assertFalse(screen.layout().widget("owners-1").placement().visible());
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, 68, 0, 0));
+    assertEquals("owners-2", screen.selected());
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.Z, 0, UiKeys.MOD_CONTROL));
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.Z, 0, UiKeys.MOD_CONTROL));
+    assertTrue(screen.layout().widget("owners-1").placement().visible());
+    assertNull(screen.layout().widget("owners-2"));
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, 89, 0, UiKeys.MOD_CONTROL));
+    assertFalse(screen.layout().widget("owners-1").placement().visible());
+    assertEquals(store.load().activeLayout(), screen.layout());
   }
 
   @Test

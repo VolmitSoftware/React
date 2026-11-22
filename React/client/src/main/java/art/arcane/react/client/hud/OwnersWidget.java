@@ -1,7 +1,6 @@
 package art.arcane.react.client.hud;
 
 import art.arcane.react.client.Lang;
-import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -47,7 +46,7 @@ public final class OwnersWidget extends BaseWidget {
   }
 
   @Override
-  public void minimum(Style style, Size out) {
+  public void minimum(Size out) {
     out.set(64, 24);
   }
 
@@ -72,11 +71,11 @@ public final class OwnersWidget extends BaseWidget {
     OwnerBoard board = data.owners();
     int w = size.width;
     int h = size.height;
-    frame.look().style().skin().frame(draw, 0, 0, w, h, theme, FrameRole.HUD);
+    frame(draw, frame, w, h, 0);
     int pad = GraphWidget.pad(w, h);
     int inner = w - 2 * pad;
     int top = h - 2 * pad < HEADER + ROW - 3 ? (h - UiFont.CAPTION.size()) / 2 : pad;
-    draw.text("Plugin".equals(data.ownerNoun()) ? plugins : mods, pad, top, theme.sub(), UiFont.CAPTION, true);
+    draw.text("Plugin".equals(data.ownerNoun()) ? plugins : mods, pad, top, frame.label(), UiFont.CAPTION, true);
     int unitW = inner >= 100 ? draw.textWidth(unit, UiFont.CAPTION) + 3 : 0;
     if (unitW > 0) {
       right(draw, unit, w - pad, top, theme.sub(), UiFont.CAPTION, false);
@@ -110,7 +109,7 @@ public final class OwnersWidget extends BaseWidget {
       int barW = columnW - nameX;
       draw.fill(x + nameX, barY, x + columnW, barY + 1, theme.faint());
       draw.fill(x + nameX, barY, x + nameX + Math.round(barW * board.share(index)), barY + 1,
-          frame.fade(Tokens.series(frame.look().theme(), index)));
+          index == 0 ? theme.sub() : theme.dim());
     }
   }
 

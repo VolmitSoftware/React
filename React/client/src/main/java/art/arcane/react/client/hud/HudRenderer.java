@@ -4,7 +4,6 @@ import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.Motion;
-import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 
@@ -22,6 +21,7 @@ public final class HudRenderer {
   private final List<HudFrame> frames = new ArrayList<>();
   private final List<HudRect> rects = new ArrayList<>();
   private final List<Size> sizes = new ArrayList<>();
+  private final List<double[]> shown = new ArrayList<>();
   private final Consumer<ClientLook> lookListener = this::lookChanged;
   private HudData data;
   private LiveHudData live;
@@ -34,7 +34,10 @@ public final class HudRenderer {
   private boolean wantOwners;
   private boolean wantAlerts;
   private boolean alertsInline;
+  private Set<String> elsewhere = Set.of();
   private double factor = 1.0;
+  private long easedAtMs = Long.MIN_VALUE;
+  private int pinned = -1;
 
   public HudRenderer() {
   }
@@ -242,25 +245,83 @@ public final class HudRenderer {
     return factor;
   }
 
-  /** Measures and places every widget for a {@code draw.width()} by {@code draw.height()} screen. */
+  /**
+   * Measures and places every widget for a {@code draw.width()} by {@code draw.height()} screen. Monitors go first: a
+   * monitor in its row form carries the alerts, which the alerts widget then leaves to it. While editing, drawn
+   * positions approach the placed ones with time constant {@link Tokens#APPROACH_MS}, so a re-anchor, undo or nudge
+   * settles instead of jumping.
+   */
   void layout(UiDraw draw, long nowMs, boolean edit) {
     int screenW = draw.width();
     int screenH = draw.height();
     factor = HudGeometry.factor(screenW, screenH);
-    for (int index = 0; index < widgets.size(); index++) {
-      HudWidgetSpec spec = specs.get(index);
-      HudPlacement placement = spec.placement();
-      double units = factor * placement.scale();
-      HudFrame frame = frames.get(index);
-      frame.set(nowMs, data, placement, draw.guiScale() * units, edit);
-      frame.box(local(placement.width(), units), local(placement.height(), units),
-          Math.max(1, (int) Math.floor(screenW / units)), Math.max(1, (int) Math.floor(screenH / units)));
-      frame.alertsInline(alertsInline);
-      Size size = sizes.get(index);
-      widgets.get(index).measure(draw, frame, size);
-      HudGeometry.place(placement, (int) Math.round(size.width * units), (int) Math.round(size.height * units),
-          factor, screenW, screenH, rects.get(index));
+    alertsInline = false;
+    for (int pass = 0; pass < 2; pass++) {
+      for (int index = 0; index < widgets.size(); index++) {
+        HudWidgetSpec spec = specs.get(index);
+        boolean monitor = spec.type() == HudWidgetType.MONITOR;
+        if (monitor != (pass == 0)) {
+          continue;
+        }
+        place(draw, index, nowMs, edit, screenW, screenH);
+        Size size = sizes.get(index);
+        if (monitor && spec.placement().visible() && size.width > 0
+            && MonitorWidget.form(size.width, size.height) == MonitorWidget.Form.ROW) {
+          alertsInline = true;
+        }
+      }
     }
+    ease(nowMs, edit);
+  }
+
+  private void place(UiDraw draw, int index, long nowMs, boolean edit, int screenW, int screenH) {
+    HudWidgetSpec spec = specs.get(index);
+    HudPlacement placement = spec.placement();
+    double units = factor * placement.scale();
+    HudFrame frame = frames.get(index);
+    frame.set(nowMs, data, placement, draw.guiScale() * units, edit);
+    frame.box(local(placement.width(), units), local(placement.height(), units),
+        Math.max(1, (int) Math.floor(screenW / units)), Math.max(1, (int) Math.floor(screenH / units)));
+    frame.alertsInline(alertsInline);
+    frame.elsewhere(elsewhere);
+    Size size = sizes.get(index);
+    widgets.get(index).measure(draw, frame, size);
+    HudGeometry.place(placement, (int) Math.round(size.width * units), (int) Math.round(size.height * units),
+        factor, screenW, screenH, rects.get(index));
+  }
+
+  private void ease(long nowMs, boolean edit) {
+    long elapsed = easedAtMs == Long.MIN_VALUE ? Long.MAX_VALUE : Math.max(0L, nowMs - easedAtMs);
+    easedAtMs = nowMs;
+    double keep = !edit || Motion.reduced() || elapsed == Long.MAX_VALUE ? 0.0
+        : Math.exp(-elapsed / (double) Tokens.APPROACH_MS);
+    for (int index = 0; index < rects.size(); index++) {
+      HudRect target = rects.get(index);
+      double[] at = shown.get(index);
+      if (Double.isNaN(at[0]) || index == pinned) {
+        at[0] = target.x;
+        at[1] = target.y;
+        continue;
+      }
+      at[0] = target.x + (at[0] - target.x) * keep;
+      at[1] = target.y + (at[1] - target.y) * keep;
+      if (Math.abs(at[0] - target.x) < 0.25 && Math.abs(at[1] - target.y) < 0.25) {
+        at[0] = target.x;
+        at[1] = target.y;
+      }
+    }
+  }
+
+  /** Widget {@code index} follows the pointer exactly while it is dragged; -1 lets every widget ease. */
+  void pin(int index) {
+    pinned = index;
+  }
+
+  /** Where widget {@code index} is drawn this frame, which trails its placed rectangle while it settles. */
+  HudRect shown(int index, HudRect out) {
+    HudRect target = rects.get(index);
+    double[] at = shown.get(index);
+    return out.set((int) Math.round(at[0]), (int) Math.round(at[1]), target.w, target.h);
   }
 
   /** A box side in widget units; 0 stays 0. */
@@ -274,9 +335,9 @@ public final class HudRenderer {
     if (size.width <= 0 || size.height <= 0) {
       return;
     }
-    HudRect rect = rects.get(index);
+    double[] at = shown.get(index);
     draw.pushPose();
-    draw.translate(rect.x, rect.y);
+    draw.translate((int) Math.round(at[0]), (int) Math.round(at[1]));
     draw.scale((float) (factor * specs.get(index).placement().scale()));
     widgets.get(index).render(draw, frames.get(index), size);
     draw.popPose();
@@ -330,11 +391,13 @@ public final class HudRenderer {
       frames.add(new HudFrame());
       rects.add(new HudRect());
       sizes.add(new Size());
+      shown.add(new double[] {Double.NaN, Double.NaN});
     }
     while (frames.size() > widgets.size()) {
       frames.remove(frames.size() - 1);
       rects.remove(rects.size() - 1);
       sizes.remove(sizes.size() - 1);
+      shown.remove(shown.size() - 1);
     }
     updateFlags();
     Set<String> next = new LinkedHashSet<>();
@@ -350,18 +413,23 @@ public final class HudRenderer {
     }
   }
 
+  /** What the visible widgets need fetched, and which samplers the graphs and gauges show for the monitor to skip. */
   private void updateFlags() {
     wantOwners = false;
     wantAlerts = false;
-    boolean monitor = false;
+    Set<String> sources = new LinkedHashSet<>();
     for (HudWidgetSpec spec : specs) {
       if (!spec.placement().visible()) {
         continue;
       }
       wantOwners |= spec.type() == HudWidgetType.OWNERS;
       wantAlerts |= spec.type() == HudWidgetType.ALERTS || spec.type() == HudWidgetType.MONITOR;
-      monitor |= spec.type() == HudWidgetType.MONITOR;
+      if ((spec.type() == HudWidgetType.GRAPH || spec.type() == HudWidgetType.GAUGE) && !spec.source().isEmpty()) {
+        sources.add(spec.source());
+      }
     }
-    alertsInline = monitor && config.look().style() == Style.STRIP;
+    if (!sources.equals(elsewhere)) {
+      elsewhere = Set.copyOf(sources);
+    }
   }
 }
