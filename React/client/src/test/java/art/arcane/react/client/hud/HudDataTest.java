@@ -116,7 +116,7 @@ class HudDataTest {
   @Test
   void labelsAreReadableNamesInUpperCase() {
     FixtureHudData.bundledLang();
-    assertEquals("REDSTONE SPAN", LiveHudData.shortLabel("redstone-event-span", "Redstone span"));
+    assertEquals("REDSTONE EVENT TIME", LiveHudData.shortLabel("redstone-event-span", "Redstone span"));
     assertEquals("SOME ID", LiveHudData.shortLabel("some-id", null));
     assertEquals("TICK TIME", LiveHudData.shortLabel("unnamed-sampler", "tickTimeMs"));
   }

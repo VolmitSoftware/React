@@ -1,14 +1,22 @@
 {
-  "react.client.maps.back": "Back",
+  "react.client.maps.categories": "Categories",
+  "react.client.maps.pick": "Pick",
   "react.client.maps.none": "No maps",
   "react.client.maps.closed.unavailable": "Maps unavailable",
   "react.client.maps.closed.unknown": "Map not found",
   "react.client.maps.closed.limit": "Too many open maps",
   "react.client.maps.closed.grid": "Grid too large",
   "react.client.maps.closed.stopped": "Maps stopped",
-  "react.client.maps.create": "Create map",
+  "react.client.maps.create": "Get map",
   "react.client.maps.to_inventory": "To inventory",
+  "react.client.maps.pin": "Pin",
+  "react.client.maps.use": "Use",
   "react.client.maps.created": "Sent",
-  "react.client.maps.search": "Search",
-  "react.client.maps.create_wall": "Create %s×%s"
+  "react.client.maps.pin_refused": "HUD map widgets unavailable",
+  "react.client.maps.no_selection": "No map selected",
+  "react.client.maps.wall": "Wall",
+  "react.client.maps.zoom": "Zoom",
+  "react.client.maps.grid": "%s x %s",
+  "react.client.maps.state.live": "Live",
+  "react.client.maps.state.loading": "Loading"
 }

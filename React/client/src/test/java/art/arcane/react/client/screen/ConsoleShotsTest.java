@@ -6,10 +6,6 @@ import art.arcane.react.client.screen.controls.ControlsPlace;
 import art.arcane.react.client.screen.health.HealthPlace;
 import art.arcane.react.client.screen.load.LoadPlace;
 import art.arcane.react.client.screen.maps.MapsPlace;
-import art.arcane.react.client.screen.observe.MemoryTab;
-import art.arcane.react.client.screen.observe.OverviewTab;
-import art.arcane.react.client.screen.observe.Sources;
-import art.arcane.react.client.screen.observe.TimingsTab;
 import art.arcane.react.client.testing.English;
 import art.arcane.react.client.testing.Shots;
 import art.arcane.react.client.testing.SoftwareDraw;
@@ -28,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -75,10 +72,9 @@ class ConsoleShotsTest {
     FixtureServer server = FixtureServer.load("paper", role);
     Motion.clock(server::now);
     Tokens.look(new ClientLook(theme, style));
-    Sources sources = new Sources(server.api, server.feed, server.session);
     List<Supplier<Place>> places = List.of(
-        () -> new HealthPlace(List.of(() -> new OverviewTab(sources), () -> new TimingsTab(sources),
-            () -> new MemoryTab(sources))), LoadPlace::new, MapsPlace::new, ControlsPlace::new);
+        () -> new HealthPlace(server.api, server.feed, null, ZoneOffset.UTC), LoadPlace::new, MapsPlace::new,
+        ControlsPlace::new);
     ConsoleScreen screen = new ConsoleScreen(server.session, server.feed, places, Route.parse(route), new Router());
     screen.init(width, height);
     SoftwareDraw scratch = new SoftwareDraw(width, height, scale);

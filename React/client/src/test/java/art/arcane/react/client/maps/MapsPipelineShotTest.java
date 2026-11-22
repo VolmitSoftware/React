@@ -7,7 +7,14 @@ import art.arcane.react.client.protocol.ClientProtocolException;
 import art.arcane.react.client.protocol.FrameCodec;
 import art.arcane.react.client.protocol.FrameLimits;
 import art.arcane.react.client.protocol.ServerFrame;
-import art.arcane.react.client.screen.maps.MapsTab;
+import art.arcane.react.client.screen.Crumb;
+import art.arcane.react.client.screen.MapPickRequest;
+import art.arcane.react.client.screen.Route;
+import art.arcane.react.client.screen.maps.MapsPlace;
+import art.arcane.react.client.testing.English;
+import art.arcane.react.client.ui.UiFont;
+import art.arcane.react.client.ui.kit.Columns;
+import art.arcane.react.client.ui.kit.TextFit;
 import art.arcane.react.client.server.maps.ClientMapService;
 import art.arcane.react.client.testing.Shots;
 import art.arcane.react.client.testing.SoftwareDraw;
@@ -21,7 +28,6 @@ import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiSurface;
 import art.arcane.react.client.ui.UiSurfaces;
-import art.arcane.react.client.ui.kit.Frame;
 import art.arcane.react.platform.MapHost;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -41,8 +47,6 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 class MapsPipelineShotTest {
   private static final UUID PLAYER = HeadlessCatalog.VIEWER;
-  private static final int CONSOLE_W = 520;
-  private static final int CONSOLE_H = 320;
 
   private final List<Runnable> scheduled = new ArrayList<>();
   private final AtomicLong clock = new AtomicLong(1_000_000L);
@@ -109,57 +113,93 @@ class MapsPipelineShotTest {
   }
 
   @Test
-  void mapsTabInEveryStyle() {
+  void mapsPlaceInEveryStyle() {
+    English.install();
     for (Style style : Style.values()) {
       for (Theme theme : new Theme[] {Theme.MONO, Theme.CYAN}) {
         Tokens.look(new ClientLook(theme, style));
         String suffix = style.id() + "-" + theme.id();
-        MapsTab gallery = new MapsTab(client, () -> UiSurfaces.ARRAY);
-        settle(gallery);
-        Shots.png((UiDraw draw) -> paint(draw, gallery), CONSOLE_W + 40, CONSOLE_H + 40, 2.0,
-            shot("tab/gallery-" + suffix + ".png"));
-
-        MapsTab detail = new MapsTab(client, () -> UiSurfaces.ARRAY);
-        detail.opened();
-        Assertions.assertTrue(detail.select("react-metrics"));
-        settle(detail);
-        Shots.png((UiDraw draw) -> paint(draw, detail), CONSOLE_W + 40, CONSOLE_H + 40, 2.0,
-            shot("tab/detail-" + suffix + ".png"));
-        detail.closed();
-
-        MapsTab wall = new MapsTab(client, () -> UiSurfaces.ARRAY);
-        wall.opened();
-        Assertions.assertTrue(wall.select("entity-pressure-heatmap"));
-        settle(wall);
-        Shots.png((UiDraw draw) -> paint(draw, wall), CONSOLE_W + 40, CONSOLE_H + 40, 2.0,
-            shot("tab/wall-" + suffix + ".png"));
-        wall.closed();
-        gallery.closed();
-        Assertions.assertEquals(0, client.openCount(), "the tab closes what it opened");
+        String gallery = "maps/" + MapsPlace.slug(client.listing().get(0).category());
+        for (int[] size : new int[][] {{640, 360}, {320, 180}}) {
+          String tag = suffix + (size[0] == 640 ? "" : "-small");
+          shot("gallery-" + tag, gallery, size, true);
+          shot("all-" + tag, "maps", size, true);
+          shot("large-" + tag, "maps?renderer=react-metrics", size, true);
+          shot("wall-" + tag, "maps?renderer=entity-pressure-heatmap", size, true);
+        }
+        shot("loading-" + suffix, "maps", new int[] {640, 360}, false);
+        park(new MapPickRequest("tick-time", 1, 1, (MapPick pick) -> {
+        }, () -> {
+        }));
+        shot("pick-" + suffix, "maps?pick=1", new int[] {640, 360}, true);
+        Assertions.assertEquals(0, client.openCount(), "the place closes what it opened");
       }
     }
   }
 
-  private void settle(MapsTab tab) {
-    tab.opened();
-    SoftwareDraw draw = new SoftwareDraw(CONSOLE_W + 40, CONSOLE_H + 40, 2.0);
-    try {
-      for (int round = 0; round < 60; round++) {
-        paint(draw, tab);
-        tick(1_000L);
+  private void shot(String name, String route, int[] size, boolean settle) {
+    MapsPlace shown = new MapsPlace(settle ? client : waiting(), () -> UiSurfaces.ARRAY);
+    shown.opened();
+    shown.navigate(Route.parse(route));
+    if (settle) {
+      SoftwareDraw draw = new SoftwareDraw(size[0], size[1], 2.0);
+      try {
+        for (int round = 0; round < 60; round++) {
+          paint(draw, shown, size[0], size[1]);
+          tick(1_000L);
+        }
+      } finally {
+        draw.dispose();
       }
-    } finally {
-      draw.dispose();
     }
+    Shots.png((UiDraw draw) -> paint(draw, shown, size[0], size[1]), size[0], size[1], size[0] == 640 ? 2.0 : 4.0,
+        shot("place/" + name + ".png"));
+    shown.closed();
+    shown.dispose();
   }
 
-  private void paint(UiDraw draw, MapsTab tab) {
-    Frame frame = new Frame("MAPS", FrameRole.CONSOLE);
-    frame.bounds(20, 20, CONSOLE_W, CONSOLE_H);
+  private static MapClient waiting() {
+    MapClient waiting = new MapClient((ClientFrame frame) -> true, () -> UiSurfaces.ARRAY);
+    waiting.session(true);
+    return waiting;
+  }
+
+  private void paint(UiDraw draw, MapsPlace place, int width, int height) {
     RenderContext context = new RenderContext().set(-1, -1, clock.get());
-    frame.render(draw, context);
-    tab.bounds(frame.contentX(), frame.contentY(), frame.contentW(), frame.contentH());
-    tab.render(draw, context);
+    int frameW = Math.min(width - 2 * Tokens.FRAME_INSET, Tokens.FRAME_MAX_W);
+    int frameH = Math.min(height - 2 * Tokens.FRAME_INSET, Tokens.FRAME_MAX_H);
+    int frameX = (width - frameW) / 2;
+    int frameY = (height - frameH) / 2;
+    context.skin().frame(draw, frameX, frameY, frameW, frameH, context.theme(), FrameRole.CONSOLE, 1.0F, 0);
+    draw.text("REACT   HEALTH   LOAD   MAPS   CONTROLS", frameX + Tokens.PAD, frameY + 6, context.theme().sub(),
+        UiFont.BODY);
+    int contextY = frameY + Tokens.TOPBAR;
+    StringBuilder crumbs = new StringBuilder("MAPS");
+    for (Crumb crumb : place.crumbs()) {
+      crumbs.append(" > ").append(crumb.label());
+    }
+    int toolsX = frameX + frameW - Tokens.PAD - frameW / 2;
+    draw.text(TextFit.cut(draw, crumbs.toString(), toolsX - frameX - 2 * Tokens.PAD, UiFont.BODY, false),
+        frameX + Tokens.PAD, contextY + 4, context.theme().text(), UiFont.BODY);
+    int contentY = contextY + Tokens.CONTEXT;
+    int contentH = frameH - Tokens.TOPBAR - Tokens.CONTEXT - Tokens.STATUS;
+    context.skin().divider(draw, frameX, contentY, frameX + frameW, contentY, context.theme());
+    context.skin().divider(draw, frameX, contentY + contentH, frameX + frameW, contentY + contentH, context.theme());
+    Columns columns = new Columns();
+    columns.bounds(frameX + Tokens.PAD, contentY + Tokens.GRID, frameW - 2 * Tokens.PAD,
+        Math.max(0, contentH - 2 * Tokens.GRID), frameW);
+    place.layout(columns, toolsX, contextY, frameW / 2, Tokens.CONTEXT);
+    place.render(draw, context);
+  }
+
+  private static void park(MapPickRequest request) {
+    try {
+      java.lang.reflect.Method method = MapPickRequest.class.getDeclaredMethod("pending", MapPickRequest.class);
+      method.setAccessible(true);
+      method.invoke(null, request);
+    } catch (ReflectiveOperationException exception) {
+      throw new AssertionError(exception);
+    }
   }
 
   private void tick(long advanceMs) {
