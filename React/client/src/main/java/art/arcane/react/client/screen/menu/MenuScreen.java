@@ -269,12 +269,14 @@ public final class MenuScreen implements UiScreen {
     }
   }
 
-  /** One line per tile: {@code key role [ops]}, for logs. */
+  /** The screen and one line per tile: {@code key role label [ops] data}, for logs. */
   public List<String> summary() {
     List<String> out = new ArrayList<>();
-    out.add("#" + model.screenId + " " + model.view + " " + model.title);
+    out.add("#" + model.screenId + " " + model.view + " " + model.title + " " + model.data);
     for (MenuModel.Tile tile : model.tiles) {
-      out.add(tile.key() + " " + tile.role() + " " + tile.label() + " " + tile.ops().keySet());
+      String data = tile.data().toString();
+      out.add(tile.key() + " " + tile.role() + " " + tile.label() + " " + tile.ops().keySet() + " "
+          + (data.length() > 200 ? data.substring(0, 200) : data));
     }
     return out;
   }

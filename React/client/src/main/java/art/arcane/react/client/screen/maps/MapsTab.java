@@ -12,6 +12,7 @@ import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.RenderContext;
+import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -41,6 +42,7 @@ public final class MapsTab implements ConsoleTab {
   static final int MAX_ZOOM_STEPS = 8;
   static final int MAX_WALL_TILES = 32;
   static final int SEARCH_W = 180;
+  static final int RAIL_ROW = 14;
   static final long CREATED_MS = 1500L;
 
   private final MapClient client;
@@ -77,6 +79,20 @@ public final class MapsTab implements ConsoleTab {
   private final TextField search = new TextField("", (String value) -> {
   });
   private final List<MapEntry> filtered = new ArrayList<>();
+  private final List<String> categories = new ArrayList<>();
+  private final List<String> railLabels = new ArrayList<>();
+  private final List<String> railCounts = new ArrayList<>();
+  private final List<int[]> railRows = new ArrayList<>();
+  private final List<String> railFitted = new ArrayList<>();
+  private int railFitW = -1;
+  private Style railFitStyle;
+  private Style layoutStyle;
+  private int galleryX;
+  private int galleryW;
+  private String category = "";
+  private String layoutCategory = "";
+  private String allLabel = "";
+  private int categoryRevision = -1;
   private String layoutQuery = "";
   private String pendingRenderer;
   private String createLabel = "";
@@ -124,6 +140,8 @@ public final class MapsTab implements ConsoleTab {
     createLabel = Lang.get("react.client.maps.create");
     inventoryLabel = Lang.get("react.client.maps.to_inventory");
     createdLabel = Lang.get("react.client.maps.created");
+    allLabel = Lang.get("react.client.maps.all");
+    categoryRevision = -1;
     search.placeholder(Lang.get("react.client.maps.search"));
     search.maxLength(64);
     listingRequested = false;
@@ -191,6 +209,15 @@ public final class MapsTab implements ConsoleTab {
     }
     if (search.mouse(event)) {
       return true;
+    }
+    if (event.action() == UiMouseEvent.Action.PRESS && event.button() == UiKeys.MOUSE_LEFT) {
+      for (int row = 0; row < railRows.size(); row++) {
+        int[] rect = railRows.get(row);
+        if (event.x() >= x && event.x() < x + rect[1] && event.y() >= rect[0] && event.y() < rect[0] + RAIL_ROW) {
+          category(row == 0 ? "" : categories.get(row - 1));
+          return true;
+        }
+      }
     }
     int index = cellAt(event.x(), event.y());
     if (event.action() == UiMouseEvent.Action.MOVE) {
@@ -264,15 +291,24 @@ public final class MapsTab implements ConsoleTab {
         client.requestListing();
       }
     }
-    search.bounds(x, y, Math.min(w, SEARCH_W), Tokens.ROW);
+    search.bounds(x, y, Math.min(w, categories.size() < 2 ? SEARCH_W : railWidth()), Tokens.ROW);
     search.render(draw, context);
+    int railW = renderRail(draw, context);
+    galleryX = railW > 0 ? x + railW + GAP : x;
+    galleryW = Math.max(THUMB, x + w - galleryX);
+    if (railW > 0) {
+      draw.hairlineV(galleryX - GAP / 2, y + BAR, y + h, theme.faint());
+    }
     String query = search.value().trim().toLowerCase(Locale.ROOT);
-    if (layoutRevision != client.listingRevision() || layoutWidth != w || !query.equals(layoutQuery)) {
+    if (layoutRevision != client.listingRevision() || layoutWidth != galleryW || !query.equals(layoutQuery)
+        || !category.equals(layoutCategory) || layoutStyle != context.style()) {
       filter(client.listing(), query);
-      gallery.layout(draw, filtered, w);
+      gallery.layout(draw, filtered, galleryW);
       layoutRevision = client.listingRevision();
-      layoutWidth = w;
+      layoutWidth = galleryW;
       layoutQuery = query;
+      layoutCategory = category;
+      layoutStyle = context.style();
       scroll = clampScroll(scroll);
       if (pendingRenderer != null && select(pendingRenderer)) {
         pendingRenderer = null;
@@ -281,24 +317,24 @@ public final class MapsTab implements ConsoleTab {
     }
     if (gallery.cells.isEmpty()) {
       if (client.ready() && client.listingRevision() > 0) {
-        draw.text(noneLabel, x, y + BAR, theme.sub(), UiFont.CAPTION);
+        draw.text(noneLabel, galleryX, y + BAR, theme.sub(), UiFont.CAPTION);
       }
       return;
     }
     int areaY = y + BAR;
-    draw.pushScissor(x, areaY, x + w, y + h);
+    draw.pushScissor(galleryX, areaY, x + w, y + h);
     for (Gallery.Header header : gallery.headers) {
       int top = areaY + header.y - scroll;
       if (top + Tokens.ROW < areaY || top > y + h) {
         continue;
       }
-      draw.text(header.text, x, top + 2, theme.sub(), UiFont.CAPTION, true);
-      context.skin().divider(draw, x + header.width + Tokens.PAD, x + w, top + Tokens.ROW / 2, theme);
+      draw.text(header.text, galleryX, top + 2, theme.sub(), UiFont.CAPTION, true);
+      context.skin().divider(draw, galleryX + header.width + Tokens.PAD, x + w, top + Tokens.ROW / 2, theme);
     }
     visible.clear();
     for (int index = 0; index < gallery.cells.size(); index++) {
       Gallery.Cell cell = gallery.cells.get(index);
-      int left = x + cell.x;
+      int left = galleryX + cell.x;
       int top = areaY + cell.y - scroll;
       if (top + THUMB + LABEL < areaY || top > y + h) {
         continue;
@@ -452,9 +488,157 @@ public final class MapsTab implements ConsoleTab {
     }
   }
 
+  /**
+   * The category rail: All, then each listing category with its map count, as {@code SamplerPickerView} lists sampler
+   * groups. Returns its width, 0 when the listing has fewer than two categories.
+   */
+  private int renderRail(UiDraw draw, RenderContext context) {
+    if (categoryRevision != client.listingRevision()) {
+      categoryRevision = client.listingRevision();
+      categories.clear();
+      List<Integer> counts = new ArrayList<>();
+      for (MapEntry entry : client.listing()) {
+        int at = categories.indexOf(entry.category());
+        if (at < 0) {
+          categories.add(entry.category());
+          counts.add(1);
+        } else {
+          counts.set(at, counts.get(at) + 1);
+        }
+      }
+      if (!category.isEmpty() && !categories.contains(category)) {
+        category = "";
+      }
+      railLabels.clear();
+      railCounts.clear();
+      railLabels.add(allLabel);
+      railCounts.add(Integer.toString(client.listing().size()));
+      for (int index = 0; index < categories.size(); index++) {
+        railLabels.add(categories.get(index));
+        railCounts.add(Integer.toString(counts.get(index)));
+      }
+      railFitW = -1;
+    }
+    railRows.clear();
+    if (categories.size() < 2) {
+      return 0;
+    }
+    Theme theme = context.theme();
+    int railW = railWidth();
+    int top = y + BAR;
+    int gap = context.style() == Style.SLAB ? 2 : 0;
+    int rowH = Math.max(10, Math.min(RAIL_ROW, (h - BAR) / railLabels.size() - gap));
+    if (railFitW != railW || railFitStyle != context.style()) {
+      railFitW = railW;
+      railFitStyle = context.style();
+      railFitted.clear();
+      for (int row = 0; row < railLabels.size(); row++) {
+        railFitted.add(fitRail(draw, railLabels.get(row), railW - draw.textWidth(railCounts.get(row), UiFont.CAPTION) - 14));
+      }
+    }
+    int mx = context.mouseX();
+    int my = context.mouseY();
+    for (int row = 0; row < railLabels.size(); row++) {
+      int ry = top + row * (rowH + gap);
+      if (ry + rowH > y + h) {
+        break;
+      }
+      boolean picked = row == 0 ? category.isEmpty() : categories.get(row - 1).equals(category);
+      boolean over = mx >= x && mx < x + railW && my >= ry && my < ry + rowH;
+      if (context.style() == Style.SLAB) {
+        context.skin().tile(draw, x, ry, railW, rowH, theme, 0);
+      }
+      if (picked) {
+        draw.fill(x, ry, x + railW, ry + rowH, theme.dim());
+        if (context.style() != Style.SLAB) {
+          Chrome.lineV(draw, x, ry, ry + rowH, Chrome.emphasis(draw), theme.line());
+        }
+      } else if (over) {
+        draw.fill(x, ry, x + railW, ry + rowH, theme.faint());
+      }
+      String count = railCounts.get(row);
+      int countW = draw.textWidth(count, UiFont.CAPTION);
+      int textY = Chrome.middle(draw, ry, rowH, UiFont.CAPTION);
+      draw.text(railFitted.get(row), x + 5, textY,
+          picked ? theme.line() : theme.text(), UiFont.CAPTION, picked);
+      draw.text(count, x + railW - 4 - countW, textY, theme.sub(), UiFont.CAPTION);
+      railRows.add(new int[]{ry, railW});
+    }
+    return railW;
+  }
+
+  private int railWidth() {
+    return Math.max(110, Math.min(150, w * 26 / 100));
+  }
+
+  private static String fitRail(UiDraw draw, String text, int width) {
+    if (draw.textWidth(text, UiFont.CAPTION, true) <= width) {
+      return text;
+    }
+    int end = text.length();
+    while (end > 1 && draw.textWidth(text.substring(0, end) + "…", UiFont.CAPTION, true) > width) {
+      end--;
+    }
+    return text.substring(0, end).stripTrailing() + "…";
+  }
+
+  /** Narrows the gallery to {@code name}; empty shows every category. */
+  public void category(String name) {
+    category = name == null ? "" : name;
+    scroll = 0;
+  }
+
+  /** Types {@code text} into the gallery search. */
+  public void search(String text) {
+    search.value(text == null ? "" : text);
+  }
+
+  /** Grows or shrinks the open wall by {@code delta} tiles a side. */
+  public void grid(int delta) {
+    if (selected != null && wall()) {
+      regrid(delta);
+    }
+  }
+
+  /** Asks the server for the open map at its grid, in hand or into the inventory; false when nothing is open. */
+  public boolean createMap(boolean inventory) {
+    if (selected == null) {
+      return false;
+    }
+    create(inventory);
+    return true;
+  }
+
+  /** Back to the gallery. */
+  public void back() {
+    closeDetail();
+  }
+
+  /** What the tab shows, for logs. */
+  public String summary() {
+    if (selected != null) {
+      MapView current = view;
+      return "detail " + selected.id() + " grid=" + gridW + "x" + gridH + " max=" + selected.maxGridW() + "x"
+          + selected.maxGridH() + " frame=" + (current != null && current.surface() != null
+          ? current.pixelWidth() + "x" + current.pixelHeight() : "none");
+    }
+    List<String> walls = new ArrayList<>();
+    for (MapEntry entry : client.listing()) {
+      if ((entry.maxGridW() > 1 || entry.maxGridH() > 1) && walls.size() < 4) {
+        walls.add(entry.id());
+      }
+    }
+    return "gallery cells=" + gallery.cells.size() + " listing=" + client.listing().size() + " category="
+        + (category.isEmpty() ? "*" : category) + " query=" + search.value() + " first="
+        + (gallery.cells.isEmpty() ? "none" : gallery.cells.get(0).entry.id()) + " walls=" + walls;
+  }
+
   private void filter(List<MapEntry> entries, String query) {
     filtered.clear();
     for (MapEntry entry : entries) {
+      if (!category.isEmpty() && !entry.category().equals(category)) {
+        continue;
+      }
       if (query.isEmpty() || entry.name().toLowerCase(Locale.ROOT).contains(query)
           || entry.id().toLowerCase(Locale.ROOT).contains(query)
           || entry.category().toLowerCase(Locale.ROOT).contains(query)) {
@@ -548,7 +732,7 @@ public final class MapsTab implements ConsoleTab {
     }
     for (int index = 0; index < gallery.cells.size(); index++) {
       Gallery.Cell cell = gallery.cells.get(index);
-      int left = x + cell.x;
+      int left = galleryX + cell.x;
       int top = y + BAR + cell.y - scroll;
       if (px >= left && px < left + THUMB && py >= top && py < top + THUMB + LABEL) {
         return index;

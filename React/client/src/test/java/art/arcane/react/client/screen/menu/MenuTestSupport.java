@@ -13,7 +13,7 @@ import java.util.List;
 
 final class MenuTestSupport {
   static final List<String> VIEWS = List.of("settings-root", "settings-index", "settings-fields", "monitor-groups",
-      "monitor-group", "monitor-picker", "monitor-color");
+      "monitor-group", "monitor-picker", "monitor-color", "language");
 
   private MenuTestSupport() {
   }

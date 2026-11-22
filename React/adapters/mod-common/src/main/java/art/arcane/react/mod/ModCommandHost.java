@@ -1,5 +1,6 @@
 package art.arcane.react.mod;
 
+import art.arcane.react.client.server.screens.NativeLanguage;
 import art.arcane.react.client.server.screens.NativeScreens;
 import art.arcane.react.api.monitor.configuration.MonitorConfiguration;
 import art.arcane.react.api.benchmark.BenchmarkRunner;
@@ -66,7 +67,16 @@ final class ModCommandHost implements CommandHost {
 
     @Override
     public boolean language(ReactCommandSender sender, String[] arguments) {
+        if (arguments.length == 0
+                && NativeLanguage.open(sender, null, (String[] picked) -> language.execute(sender, picked))) {
+            return true;
+        }
         return language.execute(sender, arguments);
+    }
+
+    @Override
+    public void openLanguage(VolmitSender sender) {
+        language(sender.getS(), new String[0]);
     }
 
     @Override

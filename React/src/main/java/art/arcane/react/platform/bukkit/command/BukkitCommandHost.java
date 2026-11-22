@@ -4,6 +4,7 @@ import art.arcane.react.React;
 import art.arcane.react.api.benchmark.BenchmarkRunner;
 import art.arcane.react.api.benchmark.BenchmarkTarget;
 import art.arcane.react.api.rendering.ReactRenderer;
+import art.arcane.react.client.server.screens.NativeLanguage;
 import art.arcane.react.core.controller.MapController;
 import art.arcane.react.core.pluginapi.PluginApiCommands;
 import art.arcane.react.core.pluginapi.PluginApiPacks;
@@ -20,6 +21,7 @@ import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.localization.BukkitLanguageSwitcher;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -81,7 +83,12 @@ public final class BukkitCommandHost implements CommandHost {
   @Override
   public boolean language(ReactCommandSender sender, String[] arguments) {
     BukkitLanguageSwitcher switcher = BukkitLanguage.switcher();
-    switcher.command(BukkitCommandSender.bukkit(sender), arguments);
+    CommandSender bukkit = BukkitCommandSender.bukkit(sender);
+    if (arguments.length == 0
+        && NativeLanguage.open(sender, null, (String[] picked) -> switcher.command(bukkit, picked))) {
+      return true;
+    }
+    switcher.command(bukkit, arguments);
     return true;
   }
 
@@ -92,7 +99,7 @@ public final class BukkitCommandHost implements CommandHost {
 
   @Override
   public void openLanguage(VolmitSender sender) {
-    BukkitLanguage.switcher().open(BukkitCommandSender.bukkit(sender));
+    language(sender.getS(), new String[0]);
   }
 
   @Override

@@ -18,6 +18,7 @@ import art.arcane.react.util.common.scheduling.J;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -53,6 +54,7 @@ public final class NativeScreens {
   private static final NativeScreens SHARED = new NativeScreens(NativeScreens::onOwnerThread);
 
   private final Map<UUID, OpenMenu> menus = new ConcurrentHashMap<>();
+  private final Set<UUID> quiet = ConcurrentHashMap.newKeySet();
   private final AtomicInteger ids = new AtomicInteger();
   private final BiConsumer<UUID, Runnable> ownerThread;
   private volatile Gateway gateway = Gateway.NONE;
@@ -113,6 +115,9 @@ public final class NativeScreens {
     if (screen == null || !ready(playerId, 0)) {
       return false;
     }
+    if (quiet.contains(playerId)) {
+      return true;
+    }
     int id = ids.incrementAndGet() & 0x3FFFFFFF;
     if (id == 0) {
       id = ids.incrementAndGet() & 0x3FFFFFFF;
@@ -138,6 +143,25 @@ public final class NativeScreens {
     gateway.send(playerId, new ServerFrame.Screen(menu.id(), ScreenKind.CLOSE, new byte[0]));
     closed(playerId, menu);
     return true;
+  }
+
+  /**
+   * Another React screen takes the place of the player's menu. The menu reports closed so it can save, but the menu it
+   * would step back to stays shut, and the client's close for it is ignored.
+   */
+  void supersede(UUID playerId) {
+    OpenMenu menu = playerId == null ? null : menus.remove(playerId);
+    if (menu == null || menu.handler() == null) {
+      return;
+    }
+    ownerThread.accept(playerId, () -> {
+      quiet.add(playerId);
+      try {
+        menu.handler().onClosed(playerId);
+      } finally {
+        quiet.remove(playerId);
+      }
+    });
   }
 
   /** Whether the player has a native menu open. */

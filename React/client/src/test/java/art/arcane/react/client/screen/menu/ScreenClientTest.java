@@ -201,4 +201,21 @@ class ScreenClientTest {
     client.accept(new ServerFrame.Screen(10, ScreenKind.MENU, MenuTestSupport.menu()));
     assertEquals(2, host.opened.size());
   }
+
+  @Test
+  void languagePickerAppliesThePickedLanguageOnly() {
+    MenuScreen screen = open(11, "language");
+
+    assertFalse(screen.press("locale-de_DE", "pick-locale", null));
+    assertTrue(screen.pressView(LanguageView.ROW, 2));
+    render(screen);
+    assertTrue(screen.press("locale-es_ES", "pick-locale", null));
+    assertTrue(screen.press("scope-server", "scope", null));
+    assertTrue(screen.press("locale-reset", "reset", null));
+
+    assertEquals(5, click(0).slot());
+    assertEquals(ScreenClickKind.LEFT, click(0).click());
+    assertEquals(1, click(1).slot());
+    assertEquals(2, click(2).slot());
+  }
 }

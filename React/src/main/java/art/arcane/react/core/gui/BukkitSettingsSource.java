@@ -1,5 +1,7 @@
 package art.arcane.react.core.gui;
 
+import art.arcane.react.client.server.screens.NativeLanguage;
+import art.arcane.react.platform.bukkit.BukkitCommandSender;
 import art.arcane.react.React;
 import art.arcane.react.core.controller.ConfigInputController;
 import art.arcane.react.core.controller.EntityController;
@@ -133,7 +135,8 @@ final class BukkitSettingsSource implements SettingsSource {
   @Override
   public void openServerLanguage(UUID viewerId) {
     Player player = Bukkit.getPlayer(viewerId);
-    if (player != null) {
+    if (player != null && !NativeLanguage.open(new BukkitCommandSender(player), NativeLanguage.SERVER,
+        (String[] picked) -> BukkitLanguage.switcher().command(player, picked))) {
       BukkitLanguage.switcher().command(player, new String[]{"server"});
     }
   }

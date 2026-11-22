@@ -26,4 +26,8 @@ final class McCompat {
     static RenderTarget mainTarget() {
         return Minecraft.getInstance().gameRenderer.mainRenderTarget();
     }
+
+    static void clearToasts() {
+        Minecraft.getInstance().gui.toastManager().clear();
+    }
 }

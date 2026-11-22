@@ -231,6 +231,33 @@ class NativeScreensTest {
   }
 
   @Test
+  void theMapsTabTakingTheMenusPlaceClosesItWithoutSteppingBack() {
+    mask = ClientCapabilities.SCREENS | ClientCapabilities.MAPS;
+    NativeSettingsHost settings = new NativeSettingsHost(screens, chest);
+    settings.open(PLAYER, screen(), new SettingsScreenHost.ClickHandler() {
+      @Override
+      public void onClick(UUID viewerId, SettingsTile tile, SettingsClick click, SettingsAction action) {
+      }
+
+      @Override
+      public void onClosed(UUID viewerId) {
+        events.add("closed");
+        settings.open(viewerId, screen(), handler());
+      }
+    });
+    int menuId = ((ServerFrame.Screen) sent.get(0)).screenId();
+
+    new NativeMapHubHost(screens, hub).open(PLAYER, new MapHubScreen("Maps", 1, MapHubIcon.BACKGROUND, List.of()), null);
+    screens.received(PLAYER, new ClientFrame.ScreenClosed(menuId));
+    owner.forEach(Runnable::run);
+
+    assertEquals(List.of("closed"), events);
+    assertFalse(screens.hasMenu(PLAYER));
+    assertEquals(2, sent.size());
+    assertEquals(ScreenKind.MAPS, ((ServerFrame.Screen) sent.get(1)).kind());
+  }
+
+  @Test
   void theMonitorNeedsTheHudCapability() {
     mask = ClientCapabilities.SCREENS;
     assertFalse(screens.monitor(PLAYER, true));

@@ -1,5 +1,6 @@
 package art.arcane.react.mod;
 
+import art.arcane.react.client.server.screens.NativeLanguage;
 import art.arcane.react.client.server.screens.NativeScreens;
 import art.arcane.react.platform.SettingsScreenHost;
 import art.arcane.react.core.controller.SampleController;
@@ -172,7 +173,10 @@ public final class ModSettings implements SettingsSource {
     public void openServerLanguage(UUID viewerId) {
         ServerPlayer player = server.getPlayerList().getPlayer(viewerId);
         if (player != null) {
-            languageCommand.execute(new ModCommandSender(player.createCommandSourceStack()), new String[]{"server"});
+            ModCommandSender sender = new ModCommandSender(player.createCommandSourceStack());
+            if (!NativeLanguage.open(sender, NativeLanguage.SERVER, (String[] picked) -> languageCommand.execute(sender, picked))) {
+                languageCommand.execute(sender, new String[]{"server"});
+            }
         }
     }
 

@@ -6,6 +6,7 @@ import art.arcane.react.client.data.HudFeed;
 import art.arcane.react.client.hud.HudWidgetSpec;
 import art.arcane.react.client.hud.HudWidgetType;
 import art.arcane.react.client.screen.ConsoleScreen;
+import art.arcane.react.client.screen.maps.MapsTab;
 import art.arcane.react.client.screen.menu.MenuScreen;
 import art.arcane.react.client.screen.menu.ScreenClient;
 import art.arcane.react.client.screen.observe.HeatmapTab;
@@ -21,6 +22,7 @@ import art.arcane.react.client.ui.UiScreen;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -105,6 +107,7 @@ final class ClientQa {
             minecraft.options.enableVsync().set(false);
             log("quiet: window hidden, master volume 0, vsync off");
         }
+        McCompat.clearToasts();
         if (sweep != null) {
             sweep.pump();
             if (!sweep.done()) {
@@ -272,6 +275,9 @@ final class ClientQa {
             case "hud-state":
                 hudState();
                 break;
+            case "maps":
+                maps(host, argument);
+                break;
             case "quit":
                 log("ok quit");
                 minecraft.stop();
@@ -331,6 +337,45 @@ final class ClientQa {
         log((answered ? "ok" : "FAIL") + " menu-answer " + argument);
     }
 
+    private void maps(MinecraftUiHost host, String argument) {
+        String[] parts = argument.trim().split("\\s+", 2);
+        String rest = parts.length > 1 ? parts[1] : "";
+        if (!(host.current() instanceof ConsoleScreen console) || !(console.selected() instanceof MapsTab maps)) {
+            log("FAIL maps " + argument + ": maps tab not open");
+            return;
+        }
+        boolean ok = true;
+        switch (parts[0]) {
+            case "search":
+                maps.search(rest);
+                break;
+            case "category":
+                maps.category(rest);
+                break;
+            case "open":
+                ok = maps.select(rest);
+                break;
+            case "grid":
+                maps.grid(Integer.parseInt(rest));
+                break;
+            case "create":
+                ok = maps.createMap(false);
+                break;
+            case "inventory":
+                ok = maps.createMap(true);
+                break;
+            case "back":
+                maps.back();
+                break;
+            case "state":
+                break;
+            default:
+                ok = false;
+                break;
+        }
+        log((ok ? "ok" : "FAIL") + " maps " + argument + " -> " + maps.summary());
+    }
+
     private void hudState() {
         StringBuilder monitors = new StringBuilder();
         for (HudWidgetSpec spec : ReactClient.hud().config().activeLayout().widgets()) {
@@ -354,7 +399,8 @@ final class ClientQa {
             }
         }
         ItemStack held = minecraft.player.getMainHandItem();
-        log("ok hand " + held + " name=" + held.getHoverName().getString() + " maps=" + maps);
+        log("ok hand " + held + " name=" + held.getHoverName().getString() + " maps=" + maps + " data="
+                + held.get(DataComponents.CUSTOM_DATA) + " map=" + held.get(DataComponents.MAP_ID));
     }
 
     private void tab(MinecraftUiHost host, String id) {

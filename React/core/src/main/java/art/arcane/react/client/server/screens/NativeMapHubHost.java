@@ -23,6 +23,11 @@ final class NativeMapHubHost implements MapHubScreenHost {
 
   @Override
   public void open(UUID viewerId, MapHubScreen screen, ClickHandler handler) {
+    if (!screens.ready(viewerId, ClientCapabilities.MAPS)) {
+      chest.open(viewerId, screen, handler);
+      return;
+    }
+    screens.supersede(viewerId);
     if (!screens.show(viewerId, ScreenKind.MAPS, "{}", ClientCapabilities.MAPS)) {
       chest.open(viewerId, screen, handler);
     }

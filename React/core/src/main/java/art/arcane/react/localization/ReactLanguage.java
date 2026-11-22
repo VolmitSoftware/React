@@ -87,6 +87,7 @@ public final class ReactLanguage {
   private static final int MAX_NORMALIZED_TEMPLATES = 4096;
   private static final Map<String, String> NORMALIZED_TEMPLATES = new ConcurrentHashMap<>();
   private static final Map<Path, CachedMeta> META_CACHE = new ConcurrentHashMap<>();
+  private static final Map<Path, CachedCompletion> COMPLETION_CACHE = new ConcurrentHashMap<>();
   private static final String LEGACY_CODES = "0123456789abcdefklmnorx";
   private static final String ENGLISH_FALLBACK_SOURCE = "code-owned-English:";
   private static final MessageCatalog CATALOG = ReactMessages.catalog();
@@ -162,6 +163,43 @@ public final class ReactLanguage {
           sourceDescription(), System.currentTimeMillis()));
     }
     return activeSync.checkAsync().thenApply(ReactLanguage::logUpstreamReport);
+  }
+
+  /**
+   * The share of React's messages that {@code locale}'s own file translates, 0 to 100; English is 100 and a language
+   * that is not installed is -1.
+   */
+  public static int completion(String locale) {
+    if (CATALOG.englishLocale().equalsIgnoreCase(locale)) {
+      return 100;
+    }
+    try {
+      File file = languageFile(locale);
+      if (!file.isFile()) {
+        return -1;
+      }
+      Path path = file.toPath().toAbsolutePath().normalize();
+      long modified = Files.getLastModifiedTime(path).toMillis();
+      long size = Files.size(path);
+      CachedCompletion cached = COMPLETION_CACHE.get(path);
+      if (cached != null && cached.modified() == modified && cached.size() == size) {
+        return cached.percent();
+      }
+      LocaleOverlay overlay = parseRuntimeOverlay(file.getPath(), locale, readLanguageFile(file));
+      int total = 0;
+      int translated = 0;
+      for (MessageKey key : CATALOG.keys()) {
+        total++;
+        if (overlay.value(key.id()) != null) {
+          translated++;
+        }
+      }
+      int percent = total == 0 ? 100 : translated * 100 / total;
+      COMPLETION_CACHE.put(path, new CachedCompletion(modified, size, percent));
+      return percent;
+    } catch (IOException | RuntimeException unreadable) {
+      return -1;
+    }
   }
 
   public static boolean needsInstall(String locale) {
@@ -921,6 +959,9 @@ public final class ReactLanguage {
   }
 
   private record CachedMeta(long modified, long size, LanguageMeta meta) {
+  }
+
+  private record CachedCompletion(long modified, long size, int percent) {
   }
 
   private record SavedLanguage(String rawContent, LocalizationSnapshot snapshot) {

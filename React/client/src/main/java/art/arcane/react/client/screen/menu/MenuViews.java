@@ -21,6 +21,8 @@ final class MenuViews {
         return new SamplerPickerView();
       case "monitor.color":
         return new ColorView();
+      case "language":
+        return new LanguageView();
       default:
         return new TileListView();
     }

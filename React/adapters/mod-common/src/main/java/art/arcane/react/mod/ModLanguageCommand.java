@@ -132,7 +132,10 @@ final class ModLanguageCommand {
             message(sender, BukkitLanguageMessages.UNAVAILABLE_FOR_ALL, MessageArgument.untrusted("locale", locale));
             return;
         }
-        message(sender, BukkitLanguageMessages.PREPARING, MessageArgument.untrusted("locale", locale), MessageArgument.untrusted("target", NAME));
+        if (!locale.equalsIgnoreCase("reset")) {
+            message(sender, BukkitLanguageMessages.PREPARING, MessageArgument.untrusted("locale", locale),
+                    MessageArgument.untrusted("target", NAME));
+        }
         CompletableFuture<String> pending;
         if (scope.equals("self")) {
             UUID playerId = sender.playerId().orElseThrow();
