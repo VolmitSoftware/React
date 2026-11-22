@@ -370,7 +370,7 @@ public final class CallDimension implements LoadDimension {
       hide(nav, captures, save, export, delete);
       return;
     }
-    nav.bounds(columns.paneX(split, 0), top, columns.paneW(split, 0), height);
+    columns.place(nav, split, 0, top, height);
     nav.title(words.captures);
     captures.bounds(nav.bodyX(), nav.bodyY(), nav.bodyW(), Math.max(0, nav.bodyH() - Tokens.ROW_FACT));
     int buttonW = (nav.w() - 4 * Tokens.GRID) / 3;
@@ -387,7 +387,7 @@ public final class CallDimension implements LoadDimension {
           retry);
       return;
     }
-    stage.bounds(columns.paneX(split, 1), top, columns.paneW(split, 1), height);
+    columns.place(stage, split, 1, top, height);
     segments.bounds(stage.x() + Tokens.GRID, stage.y(), Math.max(0, stage.w() - 2 * Tokens.GRID), Tokens.PANE_HEAD);
     int toolY = stage.bodyY();
     tools.bounds(stage.x(), toolY, stage.w(), Tokens.ROW_CONTROL);
@@ -412,7 +412,7 @@ public final class CallDimension implements LoadDimension {
       hide(inspector, flame, unfocus, facts);
       return;
     }
-    inspector.bounds(columns.paneX(split, 2), top, columns.paneW(split, 2), height);
+    columns.place(inspector, split, 2, top, height);
     unfocus.bounds(inspector.x() + inspector.w() - Tokens.TARGET, inspector.y(), Tokens.TARGET, Tokens.TARGET);
     flameAreaY = inspector.bodyY();
     flameAreaH = Math.max(0, inspector.bodyH() - DETAIL_H);
@@ -806,7 +806,7 @@ public final class CallDimension implements LoadDimension {
   @Override
   public boolean key(UiKeyEvent event) {
     if (sheet.isOpen()) {
-      return sheetKey(event);
+      return sheet.key(event);
     }
     if (event.action() == UiKeyEvent.Action.RELEASE) {
       return false;
@@ -822,24 +822,13 @@ public final class CallDimension implements LoadDimension {
       chain.focus(list, true);
       return true;
     }
+    if (key == UiKeys.TAB && !event.control()) {
+      return chain.advance(event.shift() ? -1 : 1);
+    }
     if (chain.current() == null && (key == UiKeys.UP || key == UiKeys.DOWN)) {
       chain.focus(list.w() > 0 ? list : captures, true);
     }
     return chain.key(event);
-  }
-
-  /** Enter and Space press the sheet's focused button here, since its own chain loses focus as the sheet closes. */
-  private boolean sheetKey(UiKeyEvent event) {
-    int key = event.key();
-    if (event.action() != UiKeyEvent.Action.RELEASE
-        && (key == UiKeys.ENTER || key == UiKeys.KP_ENTER || key == UiKeys.SPACE)) {
-      Button focused = sheet.focusedButton();
-      if (focused != null) {
-        focused.activate();
-      }
-      return true;
-    }
-    return sheet.key(event);
   }
 
   @Override

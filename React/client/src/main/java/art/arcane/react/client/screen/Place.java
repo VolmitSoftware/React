@@ -3,6 +3,7 @@ package art.arcane.react.client.screen;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.RenderContext;
+import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiMouseEvent;
@@ -64,4 +65,9 @@ public interface Place {
 
   /** A scripted check; the reply is logged, null when the command is not the place's. */
   String qa(String command, String[] args);
+
+  /** How many of the context bar's twelve columns the place's tools take; the breadcrumb gets the rest. */
+  default int toolsColumns() {
+    return Tokens.COLUMNS / 2;
+  }
 }

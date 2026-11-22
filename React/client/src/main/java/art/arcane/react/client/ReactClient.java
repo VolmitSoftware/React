@@ -16,6 +16,7 @@ import art.arcane.react.client.protocol.FrameLimits;
 import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.client.screen.ConsoleScreen;
 import art.arcane.react.client.screen.Places;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiHost;
@@ -166,7 +167,7 @@ public final class ReactClient {
           return false;
         }
         QUEUED.addAll(payloads);
-        drain(current, System.currentTimeMillis());
+        drain(current, Motion.now());
       }
       return true;
     } catch (ClientProtocolException exception) {
@@ -228,7 +229,7 @@ public final class ReactClient {
     ClientPlatform current = platform;
     if (current != null && current.transport().open()) {
       synchronized (QUEUED) {
-        drain(current, System.currentTimeMillis());
+        drain(current, Motion.now());
       }
     }
     FEED.tick(nowMs);

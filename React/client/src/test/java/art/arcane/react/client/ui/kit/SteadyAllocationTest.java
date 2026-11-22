@@ -2,7 +2,6 @@ package art.arcane.react.client.ui.kit;
 
 import art.arcane.react.client.data.FloatRing;
 import art.arcane.react.client.ui.ClientLook;
-import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Icon;
 import art.arcane.react.client.ui.LookReset;
@@ -64,10 +63,6 @@ class SteadyAllocationTest {
     area.series(1, ring(40), "mspt");
     area.unit(" ms");
     all.put("area", area);
-    Donut donut = new Donut();
-    donut.data(new float[] {38, 21, 12, 9, 3, 2, 1, 1}, 8);
-    donut.center("34.1", "ms / tick");
-    all.put("donut", donut);
     Gauge gauge = new Gauge("tps");
     gauge.value(0.9F, "19.8", "", Tokens.GOOD);
     all.put("gauge", gauge);
@@ -165,11 +160,6 @@ class SteadyAllocationTest {
       }
     });
     all.put("tree", tree);
-    StatChip chip = new StatChip("tps", Glyph.TPS);
-    chip.value("19.8", "", Tokens.GOOD);
-    chip.bar(0.9F);
-    all.put("chip", chip);
-    all.put("tabs", new Tabs(List.of("Overview", "Costs", "Profiler"), List.of(Glyph.WORLD, Glyph.OWNER, Glyph.PROFILER)));
     Button button = new Button("Open profiler", Glyph.PROFILER, () -> {
     });
     button.primary(true);
@@ -184,9 +174,6 @@ class SteadyAllocationTest {
     });
     field.focused(true);
     all.put("field", field);
-    Frame frame = new Frame("REACT", FrameRole.CONSOLE);
-    frame.header().value("Survival");
-    all.put("frame", frame);
     Pane pane = new Pane(PaneRole.NAV, true);
     pane.title("Owners");
     pane.meta("68.4 ms/s");
@@ -247,10 +234,6 @@ class SteadyAllocationTest {
     Tooltip tooltip = new Tooltip();
     tooltip.show("19.8 tps", 20, 20);
     all.put("tooltip", tooltip);
-    Confirm confirm = new Confirm();
-    confirm.open("Delete snapshot", "Delete", () -> {
-    });
-    all.put("confirm", confirm);
     return all;
   }
 

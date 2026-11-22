@@ -78,11 +78,6 @@ public final class Chrome {
     lineLeftOf(draw, x + w, y, y + h, 1, argb);
   }
 
-  /** The keyboard focus mark: an outline one GUI unit outside the control. */
-  public static void focusRing(UiDraw draw, int x, int y, int w, int h, Theme theme) {
-    outline(draw, x - 1, y - 1, w + 2, h + 2, theme.line());
-  }
-
   /** A filled rectangle whose corners are cut to a quarter circle of {@code radius} physical pixels. */
   public static void roundFill(UiDraw draw, int x, int y, int w, int h, int radius, int argb) {
     if (w <= 0 || h <= 0 || (argb >>> 24) == 0) {

@@ -1,6 +1,7 @@
 package art.arcane.react.client.data;
 
 import art.arcane.react.client.protocol.RequestMethod;
+import art.arcane.react.client.ui.Motion;
 
 import java.util.function.LongSupplier;
 
@@ -28,7 +29,7 @@ public final class ApiHandle<T> {
   private long retryAtMs = Long.MIN_VALUE;
 
   public ApiHandle(String path, Class<T> type) {
-    this(path, type, RequestMethod.GET, new byte[0], Long.MAX_VALUE, System::currentTimeMillis);
+    this(path, type, RequestMethod.GET, new byte[0], Long.MAX_VALUE, Motion::now);
   }
 
   ApiHandle(String path, Class<T> type, RequestMethod method, byte[] body, long maxAgeMs, LongSupplier clock) {

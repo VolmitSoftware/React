@@ -327,8 +327,8 @@ public final class MapsPlace implements Place {
       return;
     }
     columns.depth(route.depth() >= 2 || large.entry() != null ? 1 : 0);
-    nav.bounds(columns.paneX(SPLIT, 0), columns.y(), columns.paneW(SPLIT, 0), columns.h());
-    stage.bounds(columns.paneX(SPLIT, 1), columns.y(), columns.paneW(SPLIT, 1), columns.h());
+    columns.place(nav, SPLIT, 0);
+    columns.place(stage, SPLIT, 1);
     navScroll.bounds(nav.bodyX(), nav.bodyY(), nav.bodyW(), nav.bodyH());
     int footY = stage.y() + stage.h() - (large.entry() != null || picking != null ? Tokens.ROW_CONTROL : 0);
     int stripH = columns.width() == Columns.Width.COMPACT ? 2 * Tokens.ROW_FACT : FootStrip.HEIGHT;
@@ -1004,6 +1004,9 @@ public final class MapsPlace implements Place {
         break;
       case "inventory":
         ok = large.entry() != null && create(true);
+        break;
+      case "pin":
+        ok = large.entry() != null && pin(new MapPick(large.entry().id(), large.gridW(), large.gridH()));
         break;
       case "back":
         if (!back()) {

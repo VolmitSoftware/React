@@ -94,7 +94,6 @@ public final class ChunkDimension extends PaneDimension {
   private final String activeLabel = Lang.get("react.client.load.chunk.active");
   private long listRevision = -1L;
   private long gridRevision = -1L;
-  private long capturesRevision = -1L;
   private String[] mapNames = new String[0];
   private String[] worldNames = new String[0];
   private String[] captureIds = new String[0];
@@ -216,7 +215,7 @@ public final class ChunkDimension extends PaneDimension {
     int top = columns.y();
     int height = columns.h();
     if (visible(0)) {
-      nav.bounds(paneX(0), top, paneW(0), height);
+      place(nav, 0, top, height);
       navScroll.bounds(nav.bodyX(), nav.bodyY(), nav.bodyW(), Math.max(0, nav.bodyH() - Tokens.ROW_FACT));
       int half = (nav.bodyW() - 3 * Tokens.GRID) / 2;
       save.bounds(nav.bodyX() + Tokens.GRID, nav.footY(), half, Tokens.ROW_CONTROL);
@@ -225,7 +224,7 @@ public final class ChunkDimension extends PaneDimension {
     }
     if (visible(1)) {
       int stageH = height - FootStrip.HEIGHT - Tokens.GRID;
-      stage.bounds(paneX(1), top, paneW(1), stageH);
+      place(stage, 1, top, stageH);
       strip.bounds(paneX(1), top + stageH + Tokens.GRID, paneW(1), FootStrip.HEIGHT);
       int gridH = Math.max(0, stage.bodyH() - 3 * Tokens.GRID - Tokens.ROW_CONTROL);
       grid.bounds(stage.bodyX() + Tokens.GRID, stage.bodyY() + Tokens.GRID, stage.bodyW() - 2 * Tokens.GRID, gridH);

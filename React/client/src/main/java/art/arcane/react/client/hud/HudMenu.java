@@ -1,7 +1,6 @@
 package art.arcane.react.client.hud;
 
 import art.arcane.react.client.ui.Chrome;
-import art.arcane.react.client.ui.FieldState;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.RowState;
 import art.arcane.react.client.ui.Theme;
@@ -20,26 +19,19 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * A popover list for HUD edit: optional filter field typed into directly, caption and item rows that scroll with the
- * wheel, Up and Down to move and Enter to pick, and an optional foot of buttons with a status line. Rows are set when
- * the menu opens, never per frame.
+ * A popover list for HUD edit: caption and item rows that scroll with the wheel, Up and Down to move and Enter to
+ * pick, and an optional foot of buttons with a status line. Rows are set when the menu opens, never per frame.
  */
 final class HudMenu extends Component {
   static final int PAD = 4;
   private static final int CAPTION_H = 12;
-  private static final int FIELD_H = Tokens.ROW_CONTROL;
   private static final int BUTTON_H = Tokens.ROW;
   private static final int BUTTONS_PER_LINE = 3;
 
   private final List<Row> rows = new ArrayList<>();
-  private final List<Row> visible = new ArrayList<>();
   private final List<Button> buttons = new ArrayList<>();
   private final TextFit fit = new TextFit();
-  private final StringBuilder filter = new StringBuilder();
-  private boolean filterable;
-  private String filterText = "";
   private String status = "";
-  private String empty = "";
   private int scroll;
   private int cursor = -1;
 
@@ -53,31 +45,17 @@ final class HudMenu extends Component {
   void clear() {
     rows.clear();
     buttons.clear();
-    filter.setLength(0);
-    filterText = "";
     status = "";
     scroll = 0;
     cursor = -1;
-    refilter();
-  }
-
-  void filterable(boolean value) {
-    filterable = value;
-  }
-
-  /** What the list shows when nothing matches. */
-  void empty(String text) {
-    empty = text;
   }
 
   void caption(String label) {
     rows.add(new Row(label, "", false, null));
-    refilter();
   }
 
   void item(String label, String value, boolean selected, Runnable action) {
     rows.add(new Row(label, value == null ? "" : value, selected, action));
-    refilter();
   }
 
   Button button(Button button) {
@@ -100,7 +78,7 @@ final class HudMenu extends Component {
       list += row.caption() ? CAPTION_H : Tokens.ROW;
       shown++;
     }
-    return 2 * PAD + (filterable ? FIELD_H + PAD : 0) + Math.max(Tokens.ROW, list) + footHeight();
+    return 2 * PAD + Math.max(Tokens.ROW, list) + footHeight();
   }
 
   private int footHeight() {
@@ -126,7 +104,7 @@ final class HudMenu extends Component {
   }
 
   private int listTop() {
-    return y + PAD + (filterable ? FIELD_H + PAD : 0);
+    return y + PAD;
   }
 
   private int listBottom() {
@@ -137,21 +115,11 @@ final class HudMenu extends Component {
   public void render(UiDraw draw, RenderContext context) {
     Theme theme = context.theme();
     int inner = w - 2 * PAD;
-    if (filterable) {
-      context.skin().field(draw, x + PAD, y + PAD, inner, FIELD_H, theme, 0.0F, FieldState.EDITING);
-      draw.text(filterText, x + PAD + 4, Chrome.middle(draw, y + PAD, FIELD_H, UiFont.BODY), theme.text(),
-          UiFont.BODY);
-      int caretX = x + PAD + 5 + draw.textWidth(filterText, UiFont.BODY);
-      draw.fill(caretX, y + PAD + 5, caretX + 1, y + PAD + FIELD_H - 5, theme.line());
-    }
     int top = listTop();
     int bottom = listBottom();
-    if (visible.isEmpty()) {
-      draw.text(empty, x + PAD + 4, top + 4, theme.sub(), UiFont.BODY);
-    }
     int rowY = top;
-    for (int index = scroll; index < visible.size(); index++) {
-      Row row = visible.get(index);
+    for (int index = scroll; index < rows.size(); index++) {
+      Row row = rows.get(index);
       int rowH = row.caption() ? CAPTION_H : Tokens.ROW;
       if (rowY + rowH > bottom) {
         break;
@@ -194,8 +162,8 @@ final class HudMenu extends Component {
       return contains(event.x(), event.y());
     }
     int rowY = listTop();
-    for (int index = scroll; index < visible.size(); index++) {
-      Row row = visible.get(index);
+    for (int index = scroll; index < rows.size(); index++) {
+      Row row = rows.get(index);
       int rowH = row.caption() ? CAPTION_H : Tokens.ROW;
       if (rowY + rowH > listBottom()) {
         break;
@@ -214,7 +182,7 @@ final class HudMenu extends Component {
     if (!contains(mouseX, mouseY)) {
       return false;
     }
-    scroll = Math.max(0, Math.min(Math.max(0, visible.size() - 1), scroll + (amount > 0 ? -1 : 1)));
+    scroll = Math.max(0, Math.min(Math.max(0, rows.size() - 1), scroll + (amount > 0 ? -1 : 1)));
     return true;
   }
 
@@ -232,37 +200,20 @@ final class HudMenu extends Component {
         return true;
       case UiKeys.ENTER:
       case UiKeys.KP_ENTER:
-        if (cursor >= 0 && cursor < visible.size() && !visible.get(cursor).caption()) {
-          visible.get(cursor).action().run();
+        if (cursor >= 0 && cursor < rows.size() && !rows.get(cursor).caption()) {
+          rows.get(cursor).action().run();
         }
         return true;
-      case UiKeys.BACKSPACE:
-        if (filterable && filter.length() > 0) {
-          filter.setLength(filter.length() - 1);
-          refilter();
-          return true;
-        }
-        return false;
       default:
         return false;
     }
   }
 
-  @Override
-  public boolean character(int codePoint, int modifiers) {
-    if (!filterable || Character.isISOControl(codePoint)) {
-      return false;
-    }
-    filter.appendCodePoint(codePoint);
-    refilter();
-    return true;
-  }
-
   private void moveCursor(int direction) {
     int next = cursor;
-    for (int step = 0; step < visible.size(); step++) {
-      next = Math.floorMod(next + direction, visible.size());
-      if (!visible.get(next).caption()) {
+    for (int step = 0; step < rows.size(); step++) {
+      next = Math.floorMod(next + direction, rows.size());
+      if (!rows.get(next).caption()) {
         cursor = next;
         break;
       }
@@ -270,29 +221,5 @@ final class HudMenu extends Component {
     if (cursor < scroll) {
       scroll = cursor;
     }
-  }
-
-  /** Rows whose label starts with the filter come first, then rows containing it anywhere. */
-  private void refilter() {
-    filterText = filter.toString();
-    visible.clear();
-    String query = filterText.toLowerCase(Locale.ROOT);
-    if (query.isEmpty()) {
-      visible.addAll(rows);
-    } else {
-      for (Row row : rows) {
-        if (!row.caption() && row.label().toLowerCase(Locale.ROOT).startsWith(query)) {
-          visible.add(row);
-        }
-      }
-      for (Row row : rows) {
-        String label = row.label().toLowerCase(Locale.ROOT);
-        if (!row.caption() && !label.startsWith(query) && label.contains(query)) {
-          visible.add(row);
-        }
-      }
-    }
-    scroll = 0;
-    cursor = query.isEmpty() ? -1 : 0;
   }
 }

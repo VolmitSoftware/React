@@ -6,6 +6,7 @@ import art.arcane.react.client.ClientPlatform;
 import art.arcane.react.client.ClientTransport;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.UiHost;
 import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiSurfaces;
@@ -90,7 +91,7 @@ public final class MinecraftClientPlatform implements ClientPlatform {
     public static void renderHud(GuiGraphicsExtractor graphics) {
         MinecraftClientPlatform current = platform;
         if (current != null && !McCompat.hudHidden() && !(McCompat.screen() instanceof MinecraftUiScreen)) {
-            ReactClient.renderHud(current.hud.bind(graphics), System.currentTimeMillis());
+            ReactClient.renderHud(current.hud.bind(graphics), Motion.now());
         }
     }
 
@@ -100,7 +101,7 @@ public final class MinecraftClientPlatform implements ClientPlatform {
         if (current == null) {
             return;
         }
-        ReactClient.tick(System.currentTimeMillis());
+        ReactClient.tick(Motion.now());
         if (current.qa != null) {
             current.qa.tick(current.host);
         }

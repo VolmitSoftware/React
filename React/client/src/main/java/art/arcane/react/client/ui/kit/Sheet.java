@@ -53,11 +53,6 @@ public final class Sheet extends Component {
     return open;
   }
 
-  /** The focused button: the cancel button until the player moves focus. */
-  public Button focusedButton() {
-    return (Button) chain.current();
-  }
-
   private void confirmed() {
     open = false;
     chain.blur();

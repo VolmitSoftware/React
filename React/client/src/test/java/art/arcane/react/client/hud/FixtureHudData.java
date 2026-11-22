@@ -138,11 +138,6 @@ final class FixtureHudData implements HudData {
   }
 
   @Override
-  public List<String> samplerIds() {
-    return new ArrayList<>(names.keySet());
-  }
-
-  @Override
   public List<MapChoice> maps() {
     return List.of();
   }

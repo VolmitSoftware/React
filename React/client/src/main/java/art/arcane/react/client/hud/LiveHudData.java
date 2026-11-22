@@ -36,7 +36,6 @@ final class LiveHudData implements HudData {
   private final Map<String, String> catalogNames = new HashMap<>();
   private final Map<String, String> labels = new HashMap<>();
   private final Map<String, String[]> units = new HashMap<>();
-  private final List<String> samplerIds = new ArrayList<>();
   private final List<MapChoice> maps = new ArrayList<>();
   private long labelsRevision;
   private ApiHandle<JsonNode> ownersHandle;
@@ -100,7 +99,7 @@ final class LiveHudData implements HudData {
     }
   }
 
-  /** Asks for the full sampler catalog and the map listing, for the editor's pickers. */
+  /** Asks for the full sampler catalog, for labels, and the map listing, for map names. */
   void wantPickers() {
     if (ReactClient.session().has(ClientCapabilities.API) && catalogHandle == null) {
       catalogHandle = ReactClient.api().get(CATALOG_PATH, JsonNode.class, CATALOG_MAX_AGE_MS);
@@ -183,11 +182,6 @@ final class LiveHudData implements HudData {
   }
 
   @Override
-  public List<String> samplerIds() {
-    return samplerIds;
-  }
-
-  @Override
   public List<MapChoice> maps() {
     return maps;
   }
@@ -206,11 +200,9 @@ final class LiveHudData implements HudData {
 
   private void readCatalog(JsonNode answer) {
     JsonNode list = answer.has("data") ? answer.path("data") : answer;
-    samplerIds.clear();
     for (JsonNode descriptor : list) {
       String id = descriptor.path("id").asText("");
       if (!id.isEmpty()) {
-        samplerIds.add(id);
         catalogNames.put(id, descriptor.path("name").asText(id));
       }
     }

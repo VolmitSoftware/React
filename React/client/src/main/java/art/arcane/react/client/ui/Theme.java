@@ -26,7 +26,8 @@ public record Theme(String id, int line, int lineRgb, int dim, int faint, int te
   }
 
   public static Theme byId(String id) {
-    for (Theme theme : ALL) {
+    for (int index = 0; index < ALL.size(); index++) {
+      Theme theme = ALL.get(index);
       if (theme.id.equals(id)) {
         return theme;
       }

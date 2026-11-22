@@ -147,7 +147,7 @@ public final class Table extends Component {
       String title = fit.fit(draw, column, titles[column], columnW[column], UiFont.CAPTION, true);
       draw.text(title, alignX(draw, column, title, UiFont.CAPTION, true, 0), captionY, theme.sub(), UiFont.CAPTION, true);
     }
-    context.skin().divider(draw, x, x + w, y + Tokens.ROW - 1, theme);
+    context.skin().divider(draw, x, y + Tokens.ROW - 1, x + w, y + Tokens.ROW - 1, theme);
     boolean overBody = body.contains(context.mouseX(), context.mouseY()) && context.mouseX() < x + contentW;
     int over = overBody ? (int) ((context.mouseY() - body.y() + body.offset()) / Tokens.ROW) : -1;
     if (over >= rows) {

@@ -1,6 +1,7 @@
 package art.arcane.react.client.ui.kit;
 
 import art.arcane.react.client.data.FloatRing;
+import art.arcane.react.client.ui.ButtonWeight;
 import art.arcane.react.client.ui.LookReset;
 import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.NullDraw;
@@ -317,20 +318,6 @@ class KitLogicTest {
   }
 
   @Test
-  void donutFoldsRanksPastSixIntoOther() {
-    Donut donut = new Donut();
-    donut.bounds(0, 0, 60, 60);
-    donut.data(new float[] {9, 8, 7, 6, 5, 4, 3, 2, 1}, 9);
-    donut.render(new NullDraw(200, 200, 1.0), new RenderContext().set(-1, -1, now[0]));
-    assertEquals(Tokens.SERIES_COUNT + 1, donut.slices());
-    donut.data(new float[] {3, 1}, 2);
-    donut.render(new NullDraw(200, 200, 1.0), new RenderContext().set(-1, -1, now[0]));
-    assertEquals(2, donut.slices());
-    assertEquals(0, donut.sliceAt(55, 30, 1.0));
-    assertEquals(-1, donut.sliceAt(30, 30, 1.0));
-  }
-
-  @Test
   void gaugeTweensItsFill() {
     Gauge gauge = new Gauge("tps");
     gauge.value(1.0F, "20", "", 0);
@@ -375,34 +362,37 @@ class KitLogicTest {
   }
 
   @Test
-  void confirmCancelsWithEscapeAndConfirmsWithEnter() {
+  void sheetConfirmsWithEnterAfterTabAndCancelsFirst() {
     int[] confirmed = {0};
-    Confirm confirm = new Confirm();
-    confirm.bounds(0, 0, 400, 300);
-    confirm.open("Delete snapshot", "Delete", () -> confirmed[0]++);
-    assertTrue(confirm.key(press(UiKeys.ENTER, 0)));
+    Sheet sheet = new Sheet();
+    sheet.bounds(0, 0, 400, 300);
+    sheet.open("Delete capture", "", "Delete", ButtonWeight.DESTRUCTIVE, () -> confirmed[0]++);
+    sheet.render(new NullDraw(400, 300, 1.0), new RenderContext().set(-1, -1, now[0]));
+    assertTrue(sheet.key(press(UiKeys.ENTER, 0)));
     assertEquals(0, confirmed[0]);
-    assertFalse(confirm.isOpen());
-    confirm.open("Delete snapshot", "Delete", () -> confirmed[0]++);
-    confirm.key(press(UiKeys.TAB, 0));
-    confirm.key(press(UiKeys.ENTER, 0));
+    assertFalse(sheet.isOpen());
+    sheet.open("Delete capture", "", "Delete", ButtonWeight.DESTRUCTIVE, () -> confirmed[0]++);
+    sheet.key(press(UiKeys.TAB, 0));
+    assertTrue(sheet.key(press(UiKeys.ENTER, 0)));
     assertEquals(1, confirmed[0]);
-    confirm.open("Delete snapshot", "Delete", () -> confirmed[0]++);
-    assertTrue(confirm.key(press(UiKeys.ESCAPE, 0)));
-    assertFalse(confirm.isOpen());
-    assertFalse(confirm.key(press(UiKeys.ESCAPE, 0)));
+    assertFalse(sheet.isOpen());
+    sheet.open("Delete capture", "", "Delete", ButtonWeight.DESTRUCTIVE, () -> confirmed[0]++);
+    sheet.key(press(UiKeys.TAB, 0));
+    assertTrue(sheet.key(press(UiKeys.SPACE, 0)));
+    assertEquals(2, confirmed[0]);
+    assertFalse(sheet.key(press(UiKeys.ESCAPE, 0)));
   }
 
   @Test
-  void tabsMoveWithArrowsAndClicks() {
-    List<Integer> picks = new ArrayList<>();
-    Tabs tabs = new Tabs(List.of("One", "Two", "Three"), List.of());
-    tabs.bounds(0, 0, 90, 16);
-    tabs.onSelect(picks::add);
-    tabs.render(new NullDraw(200, 100, 1.0), new RenderContext().set(-1, -1, now[0]));
-    tabs.key(press(UiKeys.LEFT, 0));
-    tabs.mouse(mouse(UiMouseEvent.Action.PRESS, 40, 5));
-    assertEquals(List.of(2, 1), picks);
+  void slipShowsAnAnswerAgainstTheRenderClockThenFades() {
+    Slip slip = new Slip();
+    slip.bounds(0, 0, 200, Tokens.STATUS);
+    slip.ok("Sent");
+    slip.render(new NullDraw(200, 40, 1.0), new RenderContext().set(-1, -1, Motion.now()));
+    assertEquals(Slip.Kind.OK, slip.kind());
+    now[0] += Tokens.SLIP_HOLD_MS + Tokens.SLIP_OUT_MS;
+    slip.render(new NullDraw(200, 40, 1.0), new RenderContext().set(-1, -1, Motion.now()));
+    assertEquals(Slip.Kind.NONE, slip.kind());
   }
 
   @Test

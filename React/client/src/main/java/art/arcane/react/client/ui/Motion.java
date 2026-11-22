@@ -4,7 +4,7 @@ import java.util.function.LongSupplier;
 
 /** Time-based animation. Never count frames. */
 public final class Motion {
-  private static final LongSupplier SYSTEM = () -> System.nanoTime() / 1_000_000L;
+  private static final LongSupplier SYSTEM = System::currentTimeMillis;
   private static volatile LongSupplier clock = SYSTEM;
   private static volatile boolean reduced;
 
@@ -60,14 +60,6 @@ public final class Motion {
     public static float outCubic(float t) {
       float inverse = 1.0F - t;
       return 1.0F - inverse * inverse * inverse;
-    }
-
-    public static float inOutCubic(float t) {
-      if (t < 0.5F) {
-        return 4.0F * t * t * t;
-      }
-      float inverse = -2.0F * t + 2.0F;
-      return 1.0F - inverse * inverse * inverse / 2.0F;
     }
   }
 }

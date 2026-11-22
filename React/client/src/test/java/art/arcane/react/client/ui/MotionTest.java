@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MotionTest {
   @AfterEach
@@ -27,10 +28,16 @@ class MotionTest {
   }
 
   @Test
+  void systemClockIsTheWallClockScreensRenderWith() {
+    long before = System.currentTimeMillis();
+    long now = Motion.now();
+    assertTrue(now >= before && now <= System.currentTimeMillis());
+  }
+
+  @Test
   void easingAndMixHitTheirEnds() {
     assertEquals(0.0F, Motion.Ease.outCubic(0.0F));
     assertEquals(1.0F, Motion.Ease.outCubic(1.0F));
-    assertEquals(0.5F, Motion.Ease.inOutCubic(0.5F));
     assertEquals(0xFF000000, Motion.mix(0xFF000000, 0x00FFFFFF, 0.0F));
     assertEquals(0x00FFFFFF, Motion.mix(0xFF000000, 0x00FFFFFF, 1.0F));
     assertEquals(0x80808080, Motion.mix(0x00000000, 0xFFFFFFFF, 0.5F));

@@ -7,6 +7,7 @@ import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.kit.Columns;
 import art.arcane.react.client.ui.kit.Component;
+import art.arcane.react.client.ui.kit.Pane;
 
 import java.util.List;
 
@@ -59,6 +60,11 @@ abstract class PaneDimension implements LoadDimension {
 
   protected final boolean visible(int pane) {
     return columns != null && columns.visible(split, pane);
+  }
+
+  /** Places {@code target} as pane {@code pane} of the split, with its separator, between {@code top} and its height. */
+  protected final void place(Pane target, int pane, int top, int height) {
+    columns.place(target, split, pane, top, height);
   }
 
   protected final int paneX(int pane) {
@@ -118,10 +124,6 @@ abstract class PaneDimension implements LoadDimension {
     if (host != null) {
       host.go(route);
     }
-  }
-
-  protected final int contentBottom() {
-    return columns.y() + columns.h();
   }
 
   protected static int rows(int height) {

@@ -2,10 +2,10 @@ package art.arcane.react.client.hud;
 
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
-import art.arcane.react.client.data.HudFeed;
 import art.arcane.react.client.maps.MapPick;
 import art.arcane.react.client.screen.ConsoleScreen;
 import art.arcane.react.client.screen.MapPickRequest;
+import art.arcane.react.client.screen.PaletteEntry;
 import art.arcane.react.client.screen.Route;
 import art.arcane.react.client.ui.ButtonWeight;
 import art.arcane.react.client.ui.RenderContext;
@@ -808,24 +808,16 @@ public final class HudEditScreen implements UiScreen {
     }
   }
 
+  /** The metric source: the console palette narrowed to metrics, returning here on either outcome. */
   private void openSources(HudWidgetSpec spec) {
-    renderer.wantPickers();
-    menu.clear();
-    menu.filterable(true);
-    menu.empty(Lang.get("react.client.hud.edit.no_match"));
-    HudData data = renderer.data();
     String key = spec.key();
-    for (String id : sourceChoices()) {
-      HudFeed.Sample sample = data.sample(id);
-      menu.item(data.label(id), sample.available ? sample.display : "", id.equals(spec.source()), () -> {
-        HudWidgetSpec current = layout.widget(key);
-        if (current != null) {
-          commit(layout.replaced(current.sourced(id)));
-        }
-        popover.close();
-      });
-    }
-    openMenu(strip.sourceButton(), MENU_W, menu.preferredHeight(MENU_ROWS), menu);
+    ConsoleScreen.pick(PaletteEntry.Kind.METRIC, (PaletteEntry entry) -> {
+      HudWidgetSpec current = layout.widget(key);
+      if (current != null) {
+        commit(layout.replaced(current.sourced(entry.id())));
+      }
+      ReactClient.host().open(this);
+    }, () -> ReactClient.host().open(this));
   }
 
   private void variant(int index) {
@@ -868,7 +860,6 @@ public final class HudEditScreen implements UiScreen {
   private void fillLayouts() {
     HudConfig config = renderer.config();
     menu.clear();
-    menu.filterable(false);
     for (HudLayout each : config.layouts()) {
       String name = each.name();
       menu.item(name, "", name.equals(config.active()), () -> layoutAction(() -> layouts.use(name)));
@@ -912,35 +903,6 @@ public final class HudEditScreen implements UiScreen {
     keepOut.place(Math.min(w, width - 8), Math.min(h, height - 8), placed.set(opener.x(), opener.y(), opener.w(),
         opener.h()), dock.rect, 4, placed);
     popover.open(placed.x, placed.y, placed.w, placed.h, null);
-  }
-
-  /** Sampler ids: the full catalog when it has arrived, else the monitor's and the HUD's. */
-  List<String> sourceChoices() {
-    List<String> choices = new ArrayList<>();
-    HudData data = renderer.data();
-    if (!data.samplerIds().isEmpty()) {
-      choices.addAll(data.samplerIds());
-      return choices;
-    }
-    addOnce(choices, HudStatus.TPS);
-    addOnce(choices, HudStatus.MSPT);
-    for (HudFeed.Group group : data.groups()) {
-      for (String id : group.samplerIds()) {
-        addOnce(choices, id);
-      }
-    }
-    for (String id : renderer.subscription()) {
-      if (!id.startsWith("*")) {
-        addOnce(choices, id);
-      }
-    }
-    return choices;
-  }
-
-  private static void addOnce(List<String> list, String value) {
-    if (!list.contains(value)) {
-      list.add(value);
-    }
   }
 
   /** Opens the {@code add}, {@code layouts} or {@code source} popover; false for another name or no source. */

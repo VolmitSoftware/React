@@ -48,6 +48,7 @@ public final class Palette extends Component {
   private final TextFit values = new TextFit();
   private final Fade[] hover = new Fade[ROWS];
   private Consumer<PaletteEntry> onPick;
+  private Runnable onDismiss;
   private PaletteEntry.Kind filter;
   private boolean open;
   private boolean navigated;
@@ -77,7 +78,13 @@ public final class Palette extends Component {
 
   /** Opens with {@code text} typed, narrowed to {@code kind} when not null; a pick callback replaces Enter's action. */
   public void open(String text, PaletteEntry.Kind kind, Consumer<PaletteEntry> pick) {
+    open(text, kind, pick, null);
+  }
+
+  /** As {@link #open(String, PaletteEntry.Kind, Consumer)}; {@code dismiss} runs when it closes without a pick. */
+  public void open(String text, PaletteEntry.Kind kind, Consumer<PaletteEntry> pick, Runnable dismiss) {
     open = true;
+    onDismiss = dismiss;
     filter = kind;
     onPick = pick;
     navigated = false;
@@ -94,6 +101,11 @@ public final class Palette extends Component {
     filter = null;
     field.focused(false);
     shown.clear();
+    Runnable dismiss = onDismiss;
+    onDismiss = null;
+    if (dismiss != null) {
+      dismiss.run();
+    }
   }
 
   public boolean isOpen() {
@@ -331,6 +343,7 @@ public final class Palette extends Component {
   private void commit(PaletteEntry entry) {
     used(entry);
     Consumer<PaletteEntry> pick = onPick;
+    onDismiss = null;
     close();
     if (pick != null) {
       pick.accept(entry);

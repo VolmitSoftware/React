@@ -6,8 +6,6 @@ import art.arcane.react.core.incident.IncidentRecord;
 
 import java.time.Instant;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 /** One incident from the server with the text its row and the inspector print. */
 final class Incident {

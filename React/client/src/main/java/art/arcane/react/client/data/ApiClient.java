@@ -8,6 +8,7 @@ import art.arcane.react.client.protocol.ClientProtocolException;
 import art.arcane.react.client.protocol.FrameLimits;
 import art.arcane.react.client.protocol.RequestMethod;
 import art.arcane.react.client.protocol.ServerFrame;
+import art.arcane.react.client.ui.Motion;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.io.IOException;
@@ -55,7 +56,7 @@ public final class ApiClient {
   private int nextId = 1;
 
   public ApiClient() {
-    this(ReactClient::send, () -> ReactClient.session().has(ClientCapabilities.API), System::currentTimeMillis,
+    this(ReactClient::send, () -> ReactClient.session().has(ClientCapabilities.API), Motion::now,
         decoderThread());
   }
 

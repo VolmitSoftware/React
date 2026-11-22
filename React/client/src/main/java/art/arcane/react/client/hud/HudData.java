@@ -35,9 +35,6 @@ public interface HudData {
 
   AlertBoard alerts();
 
-  /** Sampler ids the server knows, for pickers. */
-  List<String> samplerIds();
-
   /** Map renderer ids the server offers, for pickers. */
   List<MapChoice> maps();
 

@@ -1,5 +1,6 @@
 package art.arcane.react.mc.client;
 
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiMouseEvent;
@@ -106,7 +107,7 @@ final class MinecraftUiScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        content.render(draw.bind(graphics), mouseX, mouseY, System.currentTimeMillis());
+        content.render(draw.bind(graphics), mouseX, mouseY, Motion.now());
     }
 
     @Override

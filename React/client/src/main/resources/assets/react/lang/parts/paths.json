@@ -1,7 +1,3 @@
 {
-  "react.client.language.self": "You",
-  "react.client.language.server": "Server",
-  "react.client.language.reset": "Use server default",
-  "react.client.language.server_default": "Server",
   "react.client.maps.all": "All"
 }

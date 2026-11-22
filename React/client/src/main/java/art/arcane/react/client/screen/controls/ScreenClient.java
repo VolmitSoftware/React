@@ -10,6 +10,7 @@ import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.client.screen.ConsoleScreen;
 import art.arcane.react.client.screen.DeepLink;
 import art.arcane.react.client.screen.Route;
+import art.arcane.react.client.ui.Motion;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -26,6 +27,12 @@ import java.util.function.Supplier;
  */
 public final class ScreenClient {
   private static final ObjectMapper JSON = new ObjectMapper();
+  /**
+   * After the player leaves a menu the server steps back through its parents, as a chest menu does. Menus of the same
+   * kind that arrive this soon after the last close are those steps: each is closed in turn and none reopens the
+   * console.
+   */
+  static final long CLOSE_GRACE_MS = 1500L;
   private static final ScreenClient DEFAULT = new ScreenClient(ReactClient::send, () -> ReactClient.session().role(),
       ConsoleScreen::open);
 
@@ -41,6 +48,8 @@ public final class ScreenClient {
   private final Consumer<Route> opener;
   private final MenuSession session;
   private Console console;
+  private long closingUntilMs = Long.MIN_VALUE;
+  private MenuSession.Kind closing = MenuSession.Kind.OTHER;
 
   public ScreenClient(Predicate<ClientFrame> sender, Supplier<ClientRole> role, Consumer<Route> opener) {
     this.sender = sender;
@@ -82,6 +91,15 @@ public final class ScreenClient {
     return session;
   }
 
+  /** The player left the menu panes: closes the server menu and the parents it steps back to. */
+  public void close() {
+    if (session.open()) {
+      closing = session.kind();
+      closingUntilMs = Motion.now() + CLOSE_GRACE_MS;
+    }
+    session.close();
+  }
+
   /** The console opened; menus that arrive now route inside it. */
   public void attach(Console value) {
     console = value;
@@ -118,6 +136,12 @@ public final class ScreenClient {
 
   private void menu(MenuModel model) {
     MenuSession.Kind kind = MenuSession.Kind.of(model.view);
+    long now = Motion.now();
+    if (now < closingUntilMs && kind == closing) {
+      closingUntilMs = now + CLOSE_GRACE_MS;
+      sender.test(new ClientFrame.ScreenClosed(model.screenId));
+      return;
+    }
     if (kind == MenuSession.Kind.SETTINGS && Access.admin(role.get())) {
       sender.test(new ClientFrame.ScreenClosed(model.screenId));
       go(target(model).prefix(2));

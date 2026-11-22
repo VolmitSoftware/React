@@ -49,7 +49,6 @@ public final class AreaGraph extends Component {
   private int hoverIndex = -1;
   private long hoverRevision = Long.MIN_VALUE;
   private String hoverText = "";
-  private int scrubIndex = -1;
 
   public void series(int index, FloatRing data, String label) {
     series[index] = data;
@@ -93,17 +92,6 @@ public final class AreaGraph extends Component {
   /** Puts the shared cursor at screen {@code x}; {@link Integer#MIN_VALUE} removes it. */
   public void scrub(int screenX) {
     scrubX = screenX;
-  }
-
-  /** The screen x the pointer scrubs at over this graph, or {@link Integer#MIN_VALUE} when it is elsewhere. */
-  public int scrubAt(RenderContext context) {
-    return hovered(context) ? context.mouseX() : Integer.MIN_VALUE;
-  }
-
-  /** Series 0's value under the cursor, or NaN when there is none. */
-  public float scrubValue() {
-    FloatRing lead = lead();
-    return lead == null || scrubIndex < 0 || scrubIndex >= lead.size() ? Float.NaN : lead.get(scrubIndex);
   }
 
   private FloatRing lead() {
@@ -175,13 +163,11 @@ public final class AreaGraph extends Component {
     if (cursorX == Integer.MIN_VALUE || cursorX < x || cursorX >= x + w) {
       tooltip.hide();
       hoverIndex = -1;
-      scrubIndex = -1;
       return;
     }
     int n = lead.size();
     float fromRight = (float) ((x + w - cursorX) * scale - (stepPx - shift));
     int index = n - 1 - Math.round(fromRight / stepPx);
-    scrubIndex = index;
     if (index < 0 || index >= n) {
       tooltip.hide();
       return;

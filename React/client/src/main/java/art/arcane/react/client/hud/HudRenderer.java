@@ -2,6 +2,8 @@ package art.arcane.react.client.hud;
 
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
+import art.arcane.react.client.maps.MapPick;
+import art.arcane.react.client.maps.MapPin;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.Tokens;
@@ -16,6 +18,7 @@ import java.util.function.Consumer;
 
 /** Lays out and draws the visible widgets over the game, and owns the client settings file. */
 public final class HudRenderer {
+  private static final double PIN_INSET = 8.0;
   private final List<HudWidget> widgets = new ArrayList<>();
   private final List<HudWidgetSpec> specs = new ArrayList<>();
   private final List<HudFrame> frames = new ArrayList<>();
@@ -74,6 +77,22 @@ public final class HudRenderer {
     });
     rebuild();
     reportMode(false);
+    MapPin.handler(this::pinMap);
+  }
+
+  /**
+   * Adds a map widget for {@code pick} to the active layout, at the bottom left with the player's default scale and
+   * opacity, and makes the HUD visible so the pin shows.
+   */
+  public void pinMap(MapPick pick) {
+    HudLayout layout = config.activeLayout();
+    HudWidgetSpec spec = new HudWidgetSpec(layout.freshKey(HudWidgetType.MAP), HudWidgetType.MAP, pick.rendererId(),
+        pick.gridW() + "x" + pick.gridH(), new HudPlacement(HudAnchor.BOTTOM_LEFT, PIN_INSET, -PIN_INSET, 0.0, 0.0,
+            config.defaultScale(), config.defaultOpacity(), true));
+    applyLayout(layout.added(spec));
+    if (!visible) {
+      toggle();
+    }
   }
 
   public void tick(long nowMs) {

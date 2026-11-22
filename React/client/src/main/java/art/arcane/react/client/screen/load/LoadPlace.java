@@ -12,7 +12,9 @@ import art.arcane.react.client.screen.PlaceHost;
 import art.arcane.react.client.screen.Route;
 import art.arcane.react.client.screen.load.call.CallDimension;
 import art.arcane.react.client.ui.Glyph;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.RenderContext;
+import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
@@ -21,6 +23,7 @@ import art.arcane.react.client.ui.UiScreen;
 import art.arcane.react.client.ui.kit.Columns;
 import art.arcane.react.client.ui.kit.Component;
 import art.arcane.react.client.ui.kit.FocusChain;
+import art.arcane.react.client.ui.kit.Reserve;
 import art.arcane.react.client.ui.kit.Segments;
 
 import java.util.ArrayList;
@@ -32,7 +35,7 @@ import java.util.List;
  * share the chart window, stepped with {@code [} and {@code ]}.
  */
 public final class LoadPlace implements Place {
-  static final int SWITCH_CELL = 48;
+  private static final int LOAD_TOOLS = 9;
   private final List<LoadDimension> dimensions = new ArrayList<>();
   private final LoadWindow.Shared window;
   private final Segments switcher;
@@ -106,7 +109,7 @@ public final class LoadPlace implements Place {
   @Override
   public void attach(PlaceHost value) {
     host = value;
-    window.set(LoadWindow.parse(value.memory().window(), System.currentTimeMillis()));
+    window.set(LoadWindow.parse(value.memory().window(), Motion.now()));
     for (LoadDimension dimension : dimensions) {
       dimension.attach(value);
     }
@@ -226,7 +229,11 @@ public final class LoadPlace implements Place {
   }
 
   private void layoutCurrent() {
-    int switchW = Math.min(toolsW, dimensions.size() * SWITCH_CELL);
+    int cell = 0;
+    for (String label : switcher.labels()) {
+      cell = Math.max(cell, Reserve.text(label));
+    }
+    int switchW = Math.min(toolsW, dimensions.size() * (cell + 2 * Tokens.PAD));
     switcher.bounds(toolsX, toolsY, switchW, toolsH);
     int gap = switchW + 8;
     current.layout(columns, toolsX + gap, toolsY, Math.max(0, toolsW - gap), toolsH);
@@ -271,8 +278,8 @@ public final class LoadPlace implements Place {
     if (current instanceof PaneDimension && ((PaneDimension) current).modal()) {
       return current.key(event);
     }
-    if (!(current instanceof PaneDimension) && current.key(event)) {
-      return true;
+    if (!(current instanceof PaneDimension)) {
+      return ownChainKey(event);
     }
     if (host != null && event.action() != UiKeyEvent.Action.RELEASE) {
       FocusChain focus = host.focus();
@@ -286,6 +293,40 @@ public final class LoadPlace implements Place {
       }
     }
     return current.key(event);
+  }
+
+  /**
+   * Keys for a dimension that keeps its own focus chain: Tab walks the switch, then the dimension's controls, then back
+   * to the switch.
+   */
+  private boolean ownChainKey(UiKeyEvent event) {
+    if (host == null) {
+      return current.key(event);
+    }
+    boolean tab = event.key() == UiKeys.TAB && !event.control() && event.action() != UiKeyEvent.Action.RELEASE;
+    FocusChain focus = host.focus();
+    if (focus.current() == switcher) {
+      if (tab) {
+        focus.blur();
+        if (!current.key(event)) {
+          focus.focus(switcher, true);
+        }
+        return true;
+      }
+      if (focus.key(event)) {
+        return true;
+      }
+      focus.blur();
+      return current.key(event);
+    }
+    if (current.key(event)) {
+      return true;
+    }
+    if (tab) {
+      focus.focus(switcher, true);
+      return true;
+    }
+    return false;
   }
 
   @Override
@@ -305,6 +346,11 @@ public final class LoadPlace implements Place {
     for (LoadDimension dimension : dimensions) {
       dimension.index(sink);
     }
+  }
+
+  @Override
+  public int toolsColumns() {
+    return LOAD_TOOLS;
   }
 
   @Override

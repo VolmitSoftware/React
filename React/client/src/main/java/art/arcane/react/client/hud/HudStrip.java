@@ -43,7 +43,6 @@ final class HudStrip {
   private final Slider scale;
   private final String opacityLabel = Lang.get("react.client.hud.edit.opacity").toUpperCase(Locale.ROOT);
   private final String scaleLabel = Lang.get("react.client.hud.edit.scale").toUpperCase(Locale.ROOT);
-  private final HudRect anchor = new HudRect();
   private boolean hasSource;
   private boolean hasVariant;
   private boolean labels;
@@ -62,11 +61,6 @@ final class HudStrip {
         onVariant);
     opacity = new Slider(HudPlacement.MIN_OPACITY, 1.0, 0.0, 1.0, onOpacity);
     scale = new Slider(HudPlacement.MIN_SCALE, HudPlacement.MAX_SCALE, 0.0, 1.0, onScale);
-  }
-
-  /** The source button, which the sampler list opens from. */
-  Component sourceButton() {
-    return source;
   }
 
   boolean dragging() {

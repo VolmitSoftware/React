@@ -146,7 +146,12 @@ public final class Columns {
    * draws the separator on its left.
    */
   public void place(Pane pane, Split split, int index) {
-    pane.bounds(paneX(split, index), y, paneW(split, index), h);
+    place(pane, split, index, y, h);
+  }
+
+  /** As {@link #place(Pane, Split, int)}, with the pane's own top and height inside the content band. */
+  public void place(Pane pane, Split split, int index, int top, int height) {
+    pane.bounds(paneX(split, index), top, paneW(split, index), height);
     boolean after = false;
     for (int at = 0; at < index; at++) {
       after |= visible(split, at);

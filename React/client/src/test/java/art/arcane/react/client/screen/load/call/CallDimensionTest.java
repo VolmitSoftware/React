@@ -23,6 +23,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -293,6 +294,21 @@ class CallDimensionTest {
       place.key(new UiKeyEvent(UiKeyEvent.Action.RELEASE, key, 0, 0));
     }
     assertEquals(Map.of("action", "reset"), api.calls().get(0).map());
+  }
+
+  @Test
+  void tabLeavesCallForTheDimensionSwitchAndComesBack() {
+    TraceRig rig = new TraceRig(TraceApi.server(), ClientRole.OPERATOR).render();
+    LoadPlace place = new LoadPlace(new LoadWindow.Shared(), rig.dimension);
+    place.attach(rig.host);
+    int presses = 0;
+    while (rig.host.focus().current() == null && presses++ < 64) {
+      assertTrue(place.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.TAB, 0, 0)));
+    }
+    assertNotNull(rig.host.focus().current(), "Tab past CALL's last control reaches the dimension switch");
+    assertTrue(presses > 1);
+    place.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.TAB, 0, 0));
+    assertNull(rig.host.focus().current(), "Tab from the switch goes back into CALL");
   }
 
   private static void clickBar(TraceRig rig, int bar) {

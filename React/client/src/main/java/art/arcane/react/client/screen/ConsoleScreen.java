@@ -157,6 +157,23 @@ public final class ConsoleScreen implements UiScreen {
     screen.palette("");
   }
 
+  /**
+   * Opens the palette narrowed to {@code kind} for a screen outside the console, over the console on its last route.
+   * {@code onPick} gets the chosen entry; {@code onCancel} runs when the palette closes without one or cannot open.
+   */
+  public static void pick(PaletteEntry.Kind kind, Consumer<PaletteEntry> onPick, Runnable onCancel) {
+    ConsoleScreen screen = shown;
+    if (screen == null) {
+      screen = new ConsoleScreen();
+      ReactClient.host().open(screen);
+    }
+    if (screen.session.state() != ClientSession.State.READY) {
+      onCancel.run();
+      return;
+    }
+    screen.palette.open("", kind, onPick, onCancel);
+  }
+
   /** Opens MAPS in pick mode for a HUD map widget; the request's callbacks report the outcome. */
   public static void pickMap(MapPickRequest request) {
     MapPickRequest.pending(request);
@@ -295,6 +312,13 @@ public final class ConsoleScreen implements UiScreen {
     draw.text(statusText, frameX + Tokens.PAD, Chrome.middle(draw, statusY, Tokens.STATUS, UiFont.CAPTION),
         theme.sub(), UiFont.CAPTION);
     slip.render(draw, context);
+    long restyled = context.restyledAtMs();
+    if (restyled != Long.MIN_VALUE) {
+      float settled = Motion.Ease.outCubic(Motion.progress(restyled, Tokens.THEME_FADE_MS));
+      if (settled < 1.0F) {
+        draw.fill(frameX, frameY, frameX + frameW, frameY + frameH, Tokens.alpha(theme.panel(), 1.0F - settled));
+      }
+    }
     if (palette.isOpen()) {
       float over = Motion.Ease.outCubic(Motion.progress(palette.openedAtMs(), Tokens.POPOVER_MS));
       draw.fill(frameX, frameY + Tokens.TOPBAR, frameX + frameW, frameY + frameH, Chrome.fade(SCRIM_OVER, over));
@@ -558,10 +582,7 @@ public final class ConsoleScreen implements UiScreen {
         Math.max(0, contentH - 2 * Tokens.GRID), frameW);
     topBar.compact(columns.width() == Columns.Width.COMPACT);
     topBar.bounds(frameX, frameY, frameW, Tokens.TOPBAR);
-    toolsW = frameW / 2;
-    toolsX = frameX + frameW - Tokens.PAD - toolsW;
     toolsY = contextY;
-    crumbs.bounds(frameX + Tokens.PAD, contextY, toolsX - frameX - 2 * Tokens.PAD, Tokens.CONTEXT);
     slip.bounds(frameX + frameW / 2, contentY + contentH, frameW / 2 - Tokens.PAD, Tokens.STATUS);
     int paletteW = columns.width() == Columns.Width.WIDE ? columns.span(6)
         : columns.width() == Columns.Width.REGULAR ? columns.span(8) : columns.w();
@@ -574,6 +595,10 @@ public final class ConsoleScreen implements UiScreen {
   }
 
   private void layoutPlace() {
+    int share = current == null ? Tokens.COLUMNS / 2 : Math.max(0, Math.min(Tokens.COLUMNS, current.toolsColumns()));
+    toolsW = (frameW - 2 * Tokens.PAD) * share / Tokens.COLUMNS;
+    toolsX = frameX + frameW - Tokens.PAD - toolsW;
+    crumbs.bounds(frameX + Tokens.PAD, toolsY, Math.max(0, toolsX - frameX - 2 * Tokens.PAD), Tokens.CONTEXT);
     if (current != null) {
       current.layout(columns, toolsX, toolsY, toolsW, Tokens.CONTEXT);
     }

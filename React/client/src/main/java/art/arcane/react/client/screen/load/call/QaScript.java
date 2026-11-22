@@ -2,6 +2,7 @@ package art.arcane.react.client.screen.load.call;
 
 import art.arcane.react.client.qa.Qa;
 import art.arcane.react.client.qa.QaTask;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiMouseEvent;
@@ -68,7 +69,7 @@ abstract class QaScript implements QaTask {
       return true;
     }
     Step step = steps.get(index);
-    long now = System.currentTimeMillis();
+    long now = Motion.now();
     if (startedAtMs < 0L) {
       startedAtMs = now;
     }

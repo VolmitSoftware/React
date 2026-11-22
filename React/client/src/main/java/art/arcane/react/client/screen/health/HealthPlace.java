@@ -411,6 +411,10 @@ public final class HealthPlace implements Place {
     signalFacts.reserve(signalRows);
     int inspectorY = columnY + columnH - inspectorH;
     inspector.bounds(columnX, inspectorY, columnW, inspectorH);
+    boolean edge = width == Columns.Width.WIDE;
+    incidentsPane.edges(edge, false);
+    signalsPane.edges(edge, false);
+    inspector.edges(edge, false);
     facts.bounds(columnX, inspector.bodyY(), columnW, FACT_ROWS * Tokens.ROW_FACT);
     facts.reserve(FACT_ROWS);
   }

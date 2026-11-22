@@ -6,6 +6,7 @@ import art.arcane.react.client.protocol.RequestMethod;
 import art.arcane.react.client.qa.Qa;
 import art.arcane.react.client.qa.QaTask;
 import art.arcane.react.client.screen.Route;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -420,7 +421,7 @@ final class ControlsSweep {
 
   private void monitor() {
     MonitorView view = monitorView();
-    String name = "QA" + (System.currentTimeMillis() % 10000L);
+    String name = "QA" + (Motion.now() % 10000L);
     client(() -> {
       view.commit(MonitorView.NEW);
       view.create(name);
@@ -781,13 +782,13 @@ final class ControlsSweep {
   }
 
   private <T> T until(String what, Supplier<T> probe) {
-    long deadline = System.currentTimeMillis() + STEP_MS;
+    long deadline = Motion.now() + STEP_MS;
     while (true) {
       T value = client(probe);
       if (value != null) {
         return value;
       }
-      if (System.currentTimeMillis() >= deadline) {
+      if (Motion.now() >= deadline) {
         throw new IllegalStateException(what + " timed out");
       }
       pause();
@@ -795,9 +796,9 @@ final class ControlsSweep {
   }
 
   private boolean poll(BooleanSupplier condition, long timeoutMs) {
-    long deadline = System.currentTimeMillis() + timeoutMs;
+    long deadline = Motion.now() + timeoutMs;
     while (!condition.getAsBoolean()) {
-      if (System.currentTimeMillis() >= deadline) {
+      if (Motion.now() >= deadline) {
         return false;
       }
       pause();

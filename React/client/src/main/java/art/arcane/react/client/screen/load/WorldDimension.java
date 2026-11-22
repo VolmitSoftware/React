@@ -14,6 +14,7 @@ import art.arcane.react.client.screen.PaletteSink;
 import art.arcane.react.client.screen.Route;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Icon;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.PaneRole;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.RowState;
@@ -173,7 +174,7 @@ public final class WorldDimension extends PaneDimension {
 
   @Override
   public void navigate(Route next) {
-    window.set(LoadWindow.parse(next.param("window"), System.currentTimeMillis()));
+    window.set(LoadWindow.parse(next.param("window"), Motion.now()));
     String key = next.param("world");
     if (key != null && !key.isEmpty()) {
       pendingSelect = key;
@@ -231,11 +232,11 @@ public final class WorldDimension extends PaneDimension {
     int top = columns.y();
     int height = columns.h();
     if (visible(0)) {
-      nav.bounds(paneX(0), top, paneW(0), height);
+      place(nav, 0, top, height);
     }
     if (visible(1)) {
       int stageH = footStrip() ? height - FootStrip.HEIGHT - Tokens.GRID : height;
-      stage.bounds(paneX(1), top, paneW(1), stageH);
+      place(stage, 1, top, stageH);
       strip.bounds(paneX(1), top + stageH + Tokens.GRID, paneW(1), FootStrip.HEIGHT);
       int chartH = Math.max(MIN_CHART, stage.bodyH() * 3 / 10);
       chart.bounds(stage.bodyX() + Tokens.GRID, stage.bodyY() + Tokens.GRID, stage.bodyW() - 2 * Tokens.GRID, chartH);
@@ -245,7 +246,7 @@ public final class WorldDimension extends PaneDimension {
       kindScroll.contentHeight(Tokens.ROW * (2 + ENTITIES.size() + BLOCKS.size()));
     }
     if (visible(2)) {
-      inspector.bounds(paneX(2), top, paneW(2), height);
+      place(inspector, 2, top, height);
       playerScroll.bounds(inspector.bodyX(), inspector.bodyY(), inspector.bodyW(), inspector.bodyH());
     }
   }

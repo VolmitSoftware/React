@@ -36,19 +36,16 @@ public final class Tokens {
   public static final int BREAK_HYSTERESIS = 8;
 
   public static final long OPEN_MS = 160L;
-  public static final long TAB_MS = 120L;
   public static final long HOVER_MS = 80L;
   public static final long PRESS_MS = 60L;
   public static final long FOCUS_MS = 100L;
   public static final long SELECT_MS = 120L;
-  public static final long SWAP_MS = 120L;
   public static final long PLACE_MS = 120L;
   public static final long DEPTH_MS = 140L;
   public static final long POPOVER_MS = 80L;
   public static final long TOOLTIP_DWELL_MS = 400L;
   public static final long TOOLTIP_MS = 100L;
   public static final long KNOB_MS = 120L;
-  public static final long SETTLE_MS = 200L;
   public static final long PULSE_MS = 400L;
   public static final long TWEEN_MS = 150L;
   /** Time constant of eased bars, gauges, re-anchors and reflow. */
@@ -64,7 +61,7 @@ public final class Tokens {
   public static final long SWEEP_MS = 900L;
 
   /** Panel alpha of the console, of sheets, palettes, tooltips and popovers, and the HUD factor on widget opacity. */
-  public static final float PANEL_CONSOLE = 0.94F;
+  public static final float PANEL_CONSOLE = 1.0F;
   public static final float PANEL_OVERLAY = 0.98F;
   public static final float PANEL_HUD = 0.80F;
   /** Below this effective HUD panel alpha, labels draw in {@code theme.text}. */

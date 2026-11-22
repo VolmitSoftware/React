@@ -156,12 +156,15 @@ public final class FocusChain {
       case UiKeys.ENTER:
       case UiKeys.KP_ENTER:
       case UiKeys.SPACE:
-        if (current != null && current.activate()) {
-          visible = true;
-          current.focus(true, !glide);
-          return true;
+        Component target = current;
+        if (target == null || !target.activate()) {
+          return false;
         }
-        return false;
+        if (current == target) {
+          visible = true;
+          target.focus(true, !glide);
+        }
+        return true;
       case UiKeys.LEFT:
         return toward(-1, 0);
       case UiKeys.RIGHT:
@@ -214,6 +217,24 @@ public final class FocusChain {
         return;
       }
     }
+  }
+
+  /**
+   * Moves focus {@code direction} steps without wrapping. Past the last (or before the first) focusable member it clears
+   * focus and returns false, so an enclosing chain can take the key.
+   */
+  public boolean advance(int direction) {
+    int count = members.size();
+    int start = current == null ? (direction > 0 ? -1 : count) : members.indexOf(current);
+    for (int index = start + direction; index >= 0 && index < count; index += direction) {
+      Component candidate = members.get(index);
+      if (candidate.focusable()) {
+        focus(candidate, true);
+        return true;
+      }
+    }
+    blur();
+    return false;
   }
 
   private boolean toward(int dx, int dy) {

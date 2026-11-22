@@ -1,7 +1,5 @@
 package art.arcane.react.client.ui;
 
-import art.arcane.react.client.ui.kit.Header;
-import art.arcane.react.client.ui.kit.Frame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,32 +40,6 @@ class LookTest {
     now[0] += Tokens.THEME_FADE_MS;
     context.set(0, 0, now[0]);
     assertSame(Theme.AMBER, context.theme());
-  }
-
-  @Test
-  void styleChangeRedrawsTheFrameAccent() {
-    Frame frame = new Frame("REACT", FrameRole.PANEL);
-    frame.bounds(0, 0, 100, 60);
-    RenderContext context = new RenderContext();
-    frame.render(new NullDraw(200, 100, 2.0), context.set(0, 0, now[0]));
-    assertEquals(1.0F, frame.reveal());
-    Tokens.style(Style.SLAB);
-    frame.render(new NullDraw(200, 100, 2.0), context.set(0, 0, now[0]));
-    assertEquals(0.0F, frame.reveal());
-    now[0] += Tokens.OPEN_MS;
-    frame.render(new NullDraw(200, 100, 2.0), context.set(0, 0, now[0]));
-    assertEquals(1.0F, frame.reveal());
-  }
-
-  @Test
-  void themeChipCyclesTheTheme() {
-    Header header = new Header("REACT");
-    header.bounds(0, 0, 200, Tokens.HEADER);
-    assertTrue(header.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, 200 - 4, 8, 0, 0)));
-    assertSame(Theme.CYAN, Tokens.current().theme());
-    assertTrue(header.activate());
-    assertSame(Theme.AMBER, Tokens.current().theme());
-    assertTrue(!header.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, 20, 8, 0, 0)));
   }
 
   @Test

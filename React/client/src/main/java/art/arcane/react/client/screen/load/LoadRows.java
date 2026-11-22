@@ -2,6 +2,7 @@ package art.arcane.react.client.screen.load;
 
 import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.Glyph;
+import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.RowState;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -9,7 +10,6 @@ import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.kit.Digits;
 import art.arcane.react.client.ui.kit.Reserve;
-import art.arcane.react.client.ui.RenderContext;
 
 /** Row pieces the LOAD dimensions share: list rows, fixed value cells, share bars, section heads. */
 final class LoadRows {

@@ -18,6 +18,7 @@ import art.arcane.react.client.ui.UiMouseEvent;
 import art.arcane.react.client.ui.kit.Component;
 import art.arcane.react.client.ui.kit.Dropdown;
 import art.arcane.react.client.ui.kit.ScrollArea;
+import art.arcane.react.client.ui.kit.Reserve;
 import art.arcane.react.client.ui.kit.Segments;
 import art.arcane.react.client.ui.kit.Slider;
 import art.arcane.react.client.ui.kit.TextField;
@@ -36,6 +37,7 @@ import java.util.List;
 public final class Editors extends Component {
   private static final int EDITOR_MIN = 64;
   private static final int EDITOR_MAX = 140;
+  private static final int LABEL_MIN = 64;
   private static final int GLYPH = 6;
   private static final int VALUE_W = 44;
 
@@ -120,6 +122,16 @@ public final class Editors extends Component {
     return Math.max(EDITOR_MIN, Math.min(EDITOR_MAX, w * 45 / 100));
   }
 
+  /** Wide enough that no option is cut, when the row leaves {@link #LABEL_MIN} for the field's label. */
+  private static int segmentsW(Segments segments, int editorW, int width) {
+    int cell = 0;
+    for (String label : segments.labels()) {
+      cell = Math.max(cell, Reserve.text(label));
+    }
+    int needed = segments.labels().size() * (cell + 2 * Tokens.GRID);
+    return Math.max(editorW, Math.min(needed, width - 2 * Tokens.GRID - LABEL_MIN));
+  }
+
   private void layout() {
     scroll.step(Motion.now());
     int width = scroll.contentWidth();
@@ -137,7 +149,8 @@ public final class Editors extends Component {
         editor.slider.bounds(editorX + VALUE_W, editorY, editorW - VALUE_W, Tokens.ROW);
       }
       if (editor.segments != null) {
-        editor.segments.bounds(editorX, editorY, editorW, Tokens.ROW);
+        int segmentsW = segmentsW(editor.segments, editorW, width);
+        editor.segments.bounds(x + width - Tokens.GRID - segmentsW, editorY, segmentsW, Tokens.ROW);
       }
       if (editor.dropdown != null) {
         editor.dropdown.bounds(editorX, editorY, editorW, Tokens.ROW);
@@ -180,8 +193,9 @@ public final class Editors extends Component {
     int textY = Chrome.middle(draw, top, Tokens.ROW_CONTROL, UiFont.BODY);
     int editorW = editorW();
     int editorX = x + width - Tokens.GRID - editorW;
+    int controlX = editor.segments != null ? editor.segments.x() : editorX;
     int labelRight = field.kind() == Field.Kind.BOOL ? x + width - Tokens.GRID - Toggle.TRACK_W - Tokens.PAD
-        : editorX - Tokens.GRID;
+        : controlX - Tokens.GRID;
     int ink = field.kind() == Field.Kind.BOOL && !"true".equals(field.draft()) ? theme.sub() : theme.text();
     draw.text(labels.fit(draw, index, field.label(), Math.max(0, labelRight - x - Tokens.GRID), UiFont.BODY, false),
         x + Tokens.GRID, textY, ink, UiFont.BODY);
@@ -546,11 +560,6 @@ public final class Editors extends Component {
     } catch (NumberFormatException invalid) {
       return 0.0;
     }
-  }
-
-  /** The cursor row's field, or null. */
-  public Field cursorField() {
-    return cursor >= 0 && cursor < fields.size() ? fields.get(cursor) : null;
   }
 
   public void cursor(int index) {

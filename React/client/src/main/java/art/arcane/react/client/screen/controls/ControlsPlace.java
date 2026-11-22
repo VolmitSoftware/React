@@ -92,7 +92,6 @@ public final class ControlsPlace implements Place {
   private Columns columns;
   private String node = "features";
   private ControlView view;
-  private String viewKey;
   private List<Crumb> crumbs = List.of();
   private Route lastRoute = Route.of("controls");
   private int focus;
@@ -216,7 +215,7 @@ public final class ControlsPlace implements Place {
     if (view != null) {
       view.closed();
     }
-    ScreenClient.get().session().close();
+    ScreenClient.get().close();
   }
 
   @Override
@@ -549,12 +548,13 @@ public final class ControlsPlace implements Place {
     int h = columns.h();
     Pane stagePane = view != null && view.stageFoot() ? stageFooted : stage;
     Pane inspectorPane = view != null && view.inspectorFoot() ? inspectorFooted : inspector;
-    nav.bounds(columns.paneX(SPLIT, 0), y, columns.paneW(SPLIT, 0), h);
-    stagePane.bounds(columns.paneX(SPLIT, 1), y, columns.paneW(SPLIT, 1), h);
+    columns.place(nav, SPLIT, 0, y, h);
+    columns.place(stagePane, SPLIT, 1, y, h);
     if (wide() || columns.width() == Columns.Width.COMPACT) {
-      inspectorPane.bounds(columns.paneX(SPLIT, 2), y, columns.paneW(SPLIT, 2), h);
+      columns.place(inspectorPane, SPLIT, 2, y, h);
     } else {
       inspectorPane.bounds(stagePane.x(), y, stagePane.w(), h);
+      inspectorPane.edges(columns.visible(SPLIT, 0), false);
     }
     tree.bounds(nav.bodyX(), nav.bodyY(), nav.bodyW(), nav.bodyH());
     sheet.bounds(columns.x(), y, columns.w(), h);
@@ -717,11 +717,6 @@ public final class ControlsPlace implements Place {
       return false;
     }
     if (sheet.isOpen()) {
-      if (event.action() != UiKeyEvent.Action.RELEASE && (event.key() == UiKeys.ENTER
-          || event.key() == UiKeys.KP_ENTER || event.key() == UiKeys.SPACE)) {
-        pressSheet();
-        return true;
-      }
       return sheet.key(event);
     }
     boolean down = event.action() != UiKeyEvent.Action.RELEASE;
@@ -782,18 +777,6 @@ public final class ControlsPlace implements Place {
   @Override
   public boolean character(int codePoint, int modifiers) {
     return view != null && !sheet.isOpen() && view.character(codePoint, modifiers);
-  }
-
-  /** Presses the sheet's focused button the way a click does. */
-  void pressSheet() {
-    art.arcane.react.client.ui.kit.Button button = sheet.focusedButton();
-    if (button == null) {
-      return;
-    }
-    double x = button.x() + button.w() / 2.0;
-    double y = button.y() + button.h() / 2.0;
-    sheet.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, x, y, UiKeys.MOUSE_LEFT, 0));
-    sheet.mouse(new UiMouseEvent(UiMouseEvent.Action.RELEASE, x, y, UiKeys.MOUSE_LEFT, 0));
   }
 
   /** Ctrl+Z: sends the newest commit's previous value back. */

@@ -1,6 +1,5 @@
 package art.arcane.react.client.ui.kit;
 
-import art.arcane.react.client.data.FloatRing;
 import art.arcane.react.client.ui.ButtonWeight;
 import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.ControlState;

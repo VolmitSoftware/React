@@ -78,6 +78,7 @@ public final class Rows extends Component {
   private final TextFit metas = new TextFit();
   private final Listener listener;
   private String selected;
+  private boolean revealSelected;
   private int cursor = -1;
   private int hovered = -1;
   private boolean locked;
@@ -103,7 +104,11 @@ public final class Rows extends Component {
     return rows;
   }
 
+  /** Selects {@code id}; a new selection scrolls into view at the next frame. */
   public void select(String id) {
+    if (!Objects.equals(selected, id)) {
+      revealSelected = true;
+    }
     selected = id;
   }
 
@@ -172,6 +177,13 @@ public final class Rows extends Component {
             Chrome.middle(draw, y, Tokens.ROW, UiFont.BODY), theme.sub(), UiFont.BODY);
       }
       return;
+    }
+    if (revealSelected && h > 0) {
+      revealSelected = false;
+      int index = indexOf(selected);
+      if (index >= 0) {
+        scroll.reveal(index * Tokens.ROW, (index + 1) * Tokens.ROW);
+      }
     }
     int over = hovered(context) ? (int) ((context.mouseY() - y + scroll.offset()) / Tokens.ROW) : -1;
     if (over >= rows.size() || over >= 0 && rows.get(over).caption()) {
@@ -338,11 +350,6 @@ public final class Rows extends Component {
       }
     }
     return true;
-  }
-
-  /** Rows the selection memory can restore to: the current scroll offset. */
-  public int scrollOffset() {
-    return scroll.target();
   }
 
   public void scrollTo(int offset) {

@@ -52,10 +52,6 @@ public class Pane extends Component {
     return role;
   }
 
-  public boolean hasFoot() {
-    return foot;
-  }
-
   /** The caption; shown upper case. */
   public void title(String text) {
     title = text == null ? "" : text.toUpperCase(Locale.ROOT);

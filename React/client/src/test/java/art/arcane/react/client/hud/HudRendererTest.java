@@ -1,5 +1,7 @@
 package art.arcane.react.client.hud;
 
+import art.arcane.react.client.maps.MapPick;
+import art.arcane.react.client.maps.MapPin;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
@@ -41,7 +43,23 @@ class HudRendererTest {
   @AfterEach
   void tearDown() {
     renderer.close();
+    MapPin.handler(null);
     Tokens.look(ClientLook.DEFAULT);
+  }
+
+  @Test
+  void mapsPinAddsASavedMapWidget() {
+    assertTrue(MapPin.available());
+    int before = renderer.config().activeLayout().widgets().size();
+    assertTrue(MapPin.pin(new MapPick("tick-stability", 2, 3)));
+    HudLayout layout = renderer.config().activeLayout();
+    assertEquals(before + 1, layout.widgets().size());
+    HudWidgetSpec map = layout.widgets().get(layout.widgets().size() - 1);
+    assertEquals(HudWidgetType.MAP, map.type());
+    assertEquals("tick-stability", map.source());
+    assertEquals("2x3", map.variant());
+    assertEquals(HudAnchor.BOTTOM_LEFT, map.placement().anchor());
+    assertTrue(store.load().activeLayout().widgets().contains(map));
   }
 
   @Test

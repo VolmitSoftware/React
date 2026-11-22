@@ -10,6 +10,7 @@ import art.arcane.react.client.screen.PaletteSink;
 import art.arcane.react.client.screen.Route;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Icon;
+import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.PaneRole;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.RowState;
@@ -165,7 +166,7 @@ public final class OwnerDimension extends PaneDimension {
 
   @Override
   public void navigate(Route next) {
-    LoadWindow named = LoadWindow.parse(next.param("window"), System.currentTimeMillis());
+    LoadWindow named = LoadWindow.parse(next.param("window"), Motion.now());
     window.set(named);
     String owner = next.param("owner");
     if (owner != null && !owner.isEmpty()) {
@@ -227,12 +228,12 @@ public final class OwnerDimension extends PaneDimension {
     int top = columns.y();
     int height = columns.h();
     if (visible(0)) {
-      nav.bounds(paneX(0), top, paneW(0), height);
+      place(nav, 0, top, height);
       navScroll.bounds(nav.bodyX(), nav.bodyY(), nav.bodyW(), nav.bodyH());
     }
     if (visible(1)) {
       int stageH = footStrip() ? height - FootStrip.HEIGHT - Tokens.GRID : height;
-      stage.bounds(paneX(1), top, paneW(1), stageH);
+      place(stage, 1, top, stageH);
       strip.bounds(paneX(1), top + stageH + Tokens.GRID, paneW(1), FootStrip.HEIGHT);
       int chartH = Math.max(MIN_CHART, stage.bodyH() * 3 / 8);
       chart.bounds(stage.bodyX() + Tokens.GRID, stage.bodyY() + Tokens.GRID, stage.bodyW() - 2 * Tokens.GRID, chartH);
@@ -242,7 +243,7 @@ public final class OwnerDimension extends PaneDimension {
       stageBottom = stage.y() + stage.h();
     }
     if (visible(2)) {
-      inspector.bounds(paneX(2), top, paneW(2), height);
+      place(inspector, 2, top, height);
       facts.bounds(inspector.bodyX(), inspector.bodyY() + Tokens.GRID, inspector.bodyW(), facts.height());
       refusalY = inspector.footY() - Tokens.ROW_FACT;
       buttons(inspector.bodyX() + Tokens.GRID, inspector.footY(), inspector.bodyW() - 2 * Tokens.GRID,

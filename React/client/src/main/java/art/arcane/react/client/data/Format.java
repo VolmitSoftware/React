@@ -4,9 +4,6 @@ import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiFont;
 
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -16,7 +13,6 @@ public final class Format {
   private static final Pattern GENERATED_LEAD = Pattern.compile("^Configuration for [^.:]+[.:]\\s*");
   private static final String STOCK_FEATURE_LINE =
       "This feature continuously monitors server behavior and applies guardrails during runtime.";
-  private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT);
   private static final String[] BINARY_UNITS = {"B", "KB", "MB", "GB", "TB"};
 
   private Format() {
@@ -162,10 +158,6 @@ public final class Format {
       return "";
     }
     return Character.toUpperCase(rest.charAt(0)) + rest.substring(1);
-  }
-
-  public static String stamp(long epochMs, ZoneId zone) {
-    return STAMP.format(Instant.ofEpochMilli(epochMs).atZone(zone));
   }
 
   /** {@code a.b.c.Type.method} as {@code Type.method}; frames the server already shortened pass through. */

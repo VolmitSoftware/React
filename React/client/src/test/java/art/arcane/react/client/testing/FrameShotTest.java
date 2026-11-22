@@ -9,7 +9,6 @@ import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.UiScreen;
-import art.arcane.react.client.ui.kit.Frame;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,26 +41,30 @@ class FrameShotTest {
   }
 
   private static final class StubScreen implements UiScreen {
-    private final Frame frame = new Frame("REACT", FrameRole.CONSOLE);
+    private static final int X = 10;
+    private static final int Y = 10;
+    private static final int INSET = 8;
     private final RenderContext context = new RenderContext();
 
     @Override
     public void init(int width, int height) {
-      frame.bounds(10, 10, 180, 90);
     }
 
     @Override
     public void render(UiDraw draw, int mouseX, int mouseY, long nowMs) {
-      frame.render(draw, context.set(mouseX, mouseY, nowMs));
+      context.set(mouseX, mouseY, nowMs);
       Theme theme = context.theme();
-      draw.text("19.98", frame.contentX(), frame.contentY(), theme.text(), UiFont.TITLE, true);
-      draw.text("TPS", frame.contentX(), frame.contentY() + 16, theme.sub(), UiFont.CAPTION);
-      draw.item("minecraft:diamond", frame.contentX() + 60, frame.contentY(), 16);
-      draw.entity("minecraft:zombie", frame.contentX() + 80, frame.contentY(), 16);
-      draw.block("minecraft:hopper", frame.contentX() + 100, frame.contentY(), 16);
-      draw.ownerIcon("mod-create", frame.contentX() + 120, frame.contentY(), 16);
-      draw.glyph(Glyph.TPS, frame.contentX() + 140, frame.contentY(), 16, theme.line());
-      draw.text("4.5", frame.contentX(), frame.contentY() + 30, Tokens.GOOD, UiFont.BODY);
+      context.skin().frame(draw, X, Y, 180, 90, theme, FrameRole.CONSOLE, 1.0F, 0);
+      int x = X + INSET;
+      int y = Y + INSET;
+      draw.text("19.98", x, y, theme.text(), UiFont.TITLE, true);
+      draw.text("TPS", x, y + 16, theme.sub(), UiFont.CAPTION);
+      draw.item("minecraft:diamond", x + 60, y, 16);
+      draw.entity("minecraft:zombie", x + 80, y, 16);
+      draw.block("minecraft:hopper", x + 100, y, 16);
+      draw.ownerIcon("mod-create", x + 120, y, 16);
+      draw.glyph(Glyph.TPS, x + 140, y, 16, theme.line());
+      draw.text("4.5", x, y + 30, Tokens.GOOD, UiFont.BODY);
     }
   }
 }
