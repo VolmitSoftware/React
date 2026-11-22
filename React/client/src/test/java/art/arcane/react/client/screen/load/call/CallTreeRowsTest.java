@@ -1,4 +1,4 @@
-package art.arcane.react.client.screen.operate;
+package art.arcane.react.client.screen.load.call;
 
 import art.arcane.react.api.web.profiler.ProfileDtos;
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CallTreeRowsTest {
   private static ProfileDtos.Tree tree() {
-    return FakeOperateApi.read("profiler-tree.json", Bodies.Tree.class).data();
+    return TraceApi.read("profiler-tree.json", TraceBodies.Tree.class).data();
   }
 
   @Test

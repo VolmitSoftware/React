@@ -27,8 +27,7 @@ import java.util.function.Supplier;
 
 /**
  * Scripted QA pass over the operate tabs: every feature and tweak is switched off and on, every knob and every global
- * config value is changed and restored, one preset is applied and undone, and every action runs with its defaults; or
- * the Profiler tab's start and stop buttons are clicked for a number of runs. All
+ * config value is changed and restored, one preset is applied and undone, and every action runs with its defaults. All
  * input goes through the tabs' own hit codes, keys and typing, so requests leave through the same apply path a click
  * takes; each change is then read back with a fresh GET. Runs on its own thread and hands UI work to the client thread
  * through {@link #pump()}.
@@ -55,7 +54,6 @@ public final class OperateSweep {
 
   private final Console console;
   private final Consumer<String> log;
-  private final int profilerRuns;
   private final String pose;
   private final Queue<FutureTask<?>> calls = new ConcurrentLinkedQueue<>();
   private volatile boolean done;
@@ -63,16 +61,15 @@ public final class OperateSweep {
   private int failed;
   private int skipped;
 
-  private OperateSweep(Console console, Consumer<String> log, int profilerRuns, String pose) {
+  private OperateSweep(Console console, Consumer<String> log, String pose) {
     this.console = console;
     this.log = log;
-    this.profilerRuns = profilerRuns;
     this.pose = pose;
   }
 
   /** Every toggle, knob, config value, one preset and every action. */
   public static OperateSweep controls(Console console, Consumer<String> log) {
-    return new OperateSweep(console, log, 0, null);
+    return new OperateSweep(console, log, null);
   }
 
   /**
@@ -80,12 +77,7 @@ public final class OperateSweep {
    * applying; any other id reverts both.
    */
   public static OperateSweep pose(Console console, Consumer<String> log, String tab) {
-    return new OperateSweep(console, log, 0, tab);
-  }
-
-  /** {@code runs} start and stop cycles, clicking the Profiler tab's own buttons. */
-  public static OperateSweep profiler(Console console, Consumer<String> log, int runs) {
-    return new OperateSweep(console, log, runs, null);
+    return new OperateSweep(console, log, tab);
   }
 
   public void start() {
@@ -108,10 +100,6 @@ public final class OperateSweep {
 
   private void run() {
     try {
-      if (profilerRuns > 0) {
-        profiler();
-        return;
-      }
       if (pose != null) {
         pose();
         return;
@@ -124,7 +112,7 @@ public final class OperateSweep {
     } catch (RuntimeException failure) {
       fail("sweep aborted: " + failure);
     } finally {
-      String mode = pose != null ? "pose " + pose : profilerRuns > 0 ? "profiler" : "sweep";
+      String mode = pose != null ? "pose " + pose : "sweep";
       log.accept(mode + " total=" + (passed + failed + skipped) + " pass="
           + passed + " fail=" + failed + " skip=" + skipped);
       done = true;
@@ -361,31 +349,6 @@ public final class OperateSweep {
     }
   }
 
-  private void profiler() {
-    ProfilerTab tab = show(ProfilerTab.class, "profiler");
-    if (read(Bodies.PROFILER).path("data").path("running").asBoolean()) {
-      click(tab, ProfilerTab.STOP);
-      poll(() -> !read(Bodies.PROFILER).path("data").path("running").asBoolean(), STEP_MS);
-    }
-    for (int run = 1; run <= profilerRuns; run++) {
-      click(tab, ProfilerTab.START);
-      boolean started = poll(() -> read(Bodies.PROFILER).path("data").path("running").asBoolean(), STEP_MS);
-      poll(() -> read(Bodies.PROFILER).path("data").path("samples").asLong() >= 50L, STEP_MS);
-      long running = read(Bodies.PROFILER).path("data").path("samples").asLong();
-      click(tab, ProfilerTab.STOP);
-      boolean stopped = poll(() -> !read(Bodies.PROFILER).path("data").path("running").asBoolean(), STEP_MS);
-      JsonNode state = read(Bodies.PROFILER).path("data");
-      String line = "profiler run " + run + ": start -> running=" + started + " samples=" + running + " -> stop -> running="
-          + state.path("running").asBoolean() + " samples=" + state.path("samples").asLong() + " duration="
-          + state.path("durationMs").asLong() + "ms";
-      if (started && stopped && state.path("samples").asLong() > 0L) {
-        pass(line);
-      } else {
-        fail(line);
-      }
-    }
-  }
-
   private void pose() {
     if ("controls".equals(pose)) {
       ControlsTab tab = show(ControlsTab.class, "controls");
@@ -444,22 +407,6 @@ public final class OperateSweep {
           return;
         }
       }
-    });
-  }
-
-  /** Waits for the button with {@code code} to be drawn enabled, then clicks its centre through the console. */
-  private void click(ProfilerTab tab, int code) {
-    until("button " + code, () -> {
-      Hits hits = tab.hits();
-      int hit = hits.indexOf(code, 0);
-      if (hit == Hits.NONE) {
-        return null;
-      }
-      double x = hits.centerX(hit);
-      double y = hits.centerY(hit);
-      console.mouse(new UiMouseEvent(UiMouseEvent.Action.PRESS, x, y, UiKeys.MOUSE_LEFT, 0));
-      console.mouse(new UiMouseEvent(UiMouseEvent.Action.RELEASE, x, y, UiKeys.MOUSE_LEFT, 0));
-      return Boolean.TRUE;
     });
   }
 

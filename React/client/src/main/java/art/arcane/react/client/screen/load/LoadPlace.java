@@ -271,6 +271,9 @@ public final class LoadPlace implements Place {
     if (current instanceof PaneDimension && ((PaneDimension) current).modal()) {
       return current.key(event);
     }
+    if (!(current instanceof PaneDimension) && current.key(event)) {
+      return true;
+    }
     if (host != null && event.action() != UiKeyEvent.Action.RELEASE) {
       FocusChain focus = host.focus();
       if (focus.current() != null && focus.current().showsFocus() && focus.current().key(event)) {

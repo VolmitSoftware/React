@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -52,23 +51,6 @@ class OperateShotsTest {
       for (Theme theme : THEMES) {
         Tokens.look(new ClientLook(theme, style));
         String suffix = "-" + style.id() + "-" + theme.id() + ".png";
-        written.add(shot("profiler-owners" + suffix, profiler(ClientRole.ADMIN, ProfileView.View.OWNERS, null)));
-        written.add(shot("profiler-hot" + suffix, profiler(ClientRole.ADMIN, ProfileView.View.HOT, null)));
-        written.add(shot("profiler-tree" + suffix, profiler(ClientRole.ADMIN, ProfileView.View.TREE, null)));
-        written.add(shot("profiler-tree-react" + suffix, profiler(ClientRole.ADMIN, ProfileView.View.TREE, "React")));
-        written.add(shot("profiler-flame" + suffix, profiler(ClientRole.ADMIN, ProfileView.View.FLAME, null)));
-        written.add(shot("profiler-viewer" + suffix, profiler(ClientRole.VIEWER, ProfileView.View.OWNERS, null)));
-        written.add(shot("snapshots-list" + suffix, snapshots(ClientRole.OPERATOR, (TabDriver driver) -> {
-        })));
-        written.add(shot("snapshots-frozen-profile" + suffix, snapshots(ClientRole.OPERATOR,
-            (TabDriver driver) -> driver.click(SnapshotsTab.OPEN, 1).click(ProfileView.VIEW_TAB,
-                ProfileView.View.TREE.ordinal()))));
-        written.add(shot("snapshots-frozen-heatmap" + suffix, snapshots(ClientRole.OPERATOR,
-            (TabDriver driver) -> driver.click(SnapshotsTab.OPEN, 0))));
-        written.add(shot("snapshots-delete-confirm" + suffix, snapshots(ClientRole.OPERATOR,
-            (TabDriver driver) -> driver.click(SnapshotsTab.DELETE, 0))));
-        written.add(shot("snapshots-viewer" + suffix, snapshots(ClientRole.VIEWER, (TabDriver driver) -> {
-        })));
         written.add(shot("controls-features" + suffix, controls(ClientRole.OPERATOR, (TabDriver driver) -> {
         })));
         written.add(shot("controls-tweak-edit" + suffix, controls(ClientRole.OPERATOR, (TabDriver driver) -> {
@@ -97,23 +79,6 @@ class OperateShotsTest {
     for (Path path : written) {
       assertTrue(Files.size(path) > 0, path.toString());
     }
-  }
-
-  private static ConsoleTab profiler(ClientRole role, ProfileView.View view, String owner) {
-    FakeOperateApi api = Fixtures.server().get("/api/v1/profiler", "profiler-state-running.json");
-    ProfilerTab tab = new ProfilerTab(api, () -> role, "Plugin");
-    TabDriver driver = new TabDriver(tab, tab::hits).render();
-    if (owner != null) {
-      tab.profile().owner(owner);
-    }
-    driver.click(ProfileView.VIEW_TAB, view.ordinal());
-    return tab;
-  }
-
-  private static ConsoleTab snapshots(ClientRole role, Consumer<TabDriver> steps) {
-    SnapshotsTab tab = new SnapshotsTab(Fixtures.server(), () -> role, "Plugin", ZoneOffset.UTC);
-    steps.accept(new TabDriver(tab, tab::hits).render());
-    return tab;
   }
 
   private static ConsoleTab controls(ClientRole role, Consumer<TabDriver> steps) {
