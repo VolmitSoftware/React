@@ -5,8 +5,8 @@ import art.arcane.react.api.web.heatmap.HeatmapCellDto;
 import art.arcane.react.api.web.heatmap.HeatmapDto;
 import art.arcane.react.api.web.heatmap.HeatmapSummaryDto;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.Format;
 import art.arcane.react.client.screen.Loading;
-import art.arcane.react.client.screen.Text;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Theme;
@@ -416,7 +416,7 @@ public final class HeatmapTab extends ObserveTab {
     }
     values = cells(dto);
     grid.data(Math.max(0, dto.width), Math.max(0, dto.height), values, (float) dto.min, (float) dto.max);
-    rangeText = Text.number(dto.min) + " - " + Text.number(dto.max);
+    rangeText = Format.number(dto.min) + " - " + Format.number(dto.max);
     windowText = chunkLabel + " " + dto.centerChunkX + ", " + dto.centerChunkZ + "   r " + dto.radius;
   }
 
@@ -447,8 +447,8 @@ public final class HeatmapTab extends ObserveTab {
     int chunkZ = dto.originChunkZ + row * size;
     for (HeatmapCellDto cell : dto.cells) {
       if (cell.x == chunkX && cell.z == chunkZ) {
-        cellText = chunkLabel + " " + chunkX + ", " + chunkZ + "   " + scoreLabel + " " + Text.number(cell.score)
-            + "   " + averageLabel + " " + Text.number(cell.averageScore) + "   " + samplesLabel + " " + cell.samples;
+        cellText = chunkLabel + " " + chunkX + ", " + chunkZ + "   " + scoreLabel + " " + Format.number(cell.score)
+            + "   " + averageLabel + " " + Format.number(cell.averageScore) + "   " + samplesLabel + " " + cell.samples;
         return;
       }
     }

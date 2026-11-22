@@ -8,7 +8,7 @@ public enum ClientKeyBind {
   HUD_EDIT("key.react.hud_edit", UiKeys.H, UiKeys.RIGHT_ALT),
   HUD_TOGGLE("key.react.hud_toggle", UiKeys.UNBOUND, UiKeys.UNBOUND),
   THEME("key.react.theme", UiKeys.UNBOUND, UiKeys.UNBOUND),
-  SETTINGS("key.react.settings", UiKeys.UNBOUND, UiKeys.UNBOUND);
+  PALETTE("key.react.palette", UiKeys.UNBOUND, UiKeys.UNBOUND);
 
   public static final String CATEGORY = "key.categories.react";
   /** Category id for versions that register categories by resource location; its lang key is key.category.react.main. */

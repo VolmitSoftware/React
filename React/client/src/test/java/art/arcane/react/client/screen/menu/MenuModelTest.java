@@ -1,6 +1,7 @@
 package art.arcane.react.client.screen.menu;
 
 import art.arcane.react.client.protocol.ScreenClickKind;
+import art.arcane.react.client.screen.controls.MenuModel;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;

@@ -76,5 +76,10 @@ final class MenuTestSupport {
     public String translate(String key, Object... args) {
       return key;
     }
+
+    @Override
+    public boolean command(String commandWithoutSlash) {
+      return false;
+    }
   }
 }

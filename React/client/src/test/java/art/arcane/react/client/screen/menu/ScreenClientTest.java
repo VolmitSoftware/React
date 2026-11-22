@@ -4,6 +4,7 @@ import art.arcane.react.client.protocol.ClientFrame;
 import art.arcane.react.client.protocol.ScreenClickKind;
 import art.arcane.react.client.protocol.ScreenKind;
 import art.arcane.react.client.protocol.ServerFrame;
+import art.arcane.react.client.screen.controls.ScreenClient;
 import art.arcane.react.client.testing.SoftwareDraw;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;

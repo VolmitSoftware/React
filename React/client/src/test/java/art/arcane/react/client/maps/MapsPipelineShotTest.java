@@ -41,8 +41,8 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 class MapsPipelineShotTest {
   private static final UUID PLAYER = HeadlessCatalog.VIEWER;
-  private static final int CONSOLE_W = Tokens.CONSOLE_MAX_W;
-  private static final int CONSOLE_H = Tokens.CONSOLE_MAX_H;
+  private static final int CONSOLE_W = 520;
+  private static final int CONSOLE_H = 320;
 
   private final List<Runnable> scheduled = new ArrayList<>();
   private final AtomicLong clock = new AtomicLong(1_000_000L);

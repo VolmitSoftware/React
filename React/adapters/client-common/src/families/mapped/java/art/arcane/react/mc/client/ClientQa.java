@@ -2,11 +2,10 @@ package art.arcane.react.mc.client;
 
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
+import art.arcane.react.client.qa.Qa;
+import art.arcane.react.client.qa.QaTask;
 import art.arcane.react.client.screen.ConsoleScreen;
-import art.arcane.react.client.screen.maps.MapsTab;
-import art.arcane.react.client.screen.menu.MenuScreen;
-import art.arcane.react.client.screen.menu.ScreenClient;
-import art.arcane.react.client.settings.ClientSettingsScreen;
+import art.arcane.react.client.screen.Route;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -35,11 +34,11 @@ import java.util.Locale;
  * Scripted client run for automated checks, active only with {@code -Dreact.client.qa=<script>}. It keeps the window
  * hidden, unfocused and silent, then runs one command per line, writing {@code result.log} and PNGs to
  * {@code -Dreact.client.qaOut} (default {@code <game dir>/react-qa}). Commands: {@code wait <ms>},
- * {@code wait-world <s>}, {@code wait-ready <s>}, {@code console}, {@code hud-edit}, {@code settings}, {@code probe},
- * {@code theme <id>}, {@code style <id>}, {@code tab <id>}, {@code click <x> <y> [button]},
- * {@code scroll <x> <y> <amount>}, {@code key <glfw code> [mods]}, {@code type <text>}, {@code cmd <command>},
- * {@code screen}, {@code menu-press <key> <action>}, {@code menu-input <key> <action> <text>},
- * {@code menu-view <row> <col>}, {@code maps <op> [arg]}, {@code close}, {@code shot <name>}, {@code quit}. Coordinates are GUI units.
+ * {@code wait-world <s>}, {@code wait-ready <s>}, {@code console}, {@code hud-edit}, {@code probe}, {@code theme <id>},
+ * {@code style <id>}, {@code click <x> <y> [button]}, {@code scroll <x> <y> <amount>}, {@code key <glfw code> [mods]},
+ * {@code type <text>}, {@code cmd <command>}, {@code screen}, {@code close}, {@code shot <name>}, {@code route <route>},
+ * {@code palette <text>}, {@code qa <name> [args]} and {@code quit}. Any other name goes to the {@link Qa} bridge, then
+ * to the open place. Coordinates are GUI units. A bridge command that returns a task holds the script until it ends.
  */
 final class ClientQa {
     private static final Logger LOGGER = LoggerFactory.getLogger("React");
@@ -47,6 +46,7 @@ final class ClientQa {
     private final List<String> steps;
     private final Path out;
     private int next;
+    private QaTask task;
     private long waitUntil;
     private String waitFor;
     private boolean quieted;
@@ -94,6 +94,13 @@ final class ClientQa {
             minecraft.options.pauseOnLostFocus = false;
             minecraft.options.enableVsync().set(false);
             log("quiet: window hidden, master volume 0, vsync off");
+            Qa.attach(this::log, host::current);
+        }
+        if (task != null) {
+            if (!task.pump()) {
+                return;
+            }
+            task = null;
         }
         if (!waiting(minecraft)) {
             return;
@@ -152,10 +159,6 @@ final class ClientQa {
                 host.open(new DrawProbeScreen());
                 log("ok probe");
                 break;
-            case "settings":
-                ClientSettingsScreen.open();
-                log("ok settings screen=" + screenName());
-                break;
             case "theme":
                 Tokens.theme(Theme.byId(argument));
                 log("ok theme " + Tokens.current().theme().id());
@@ -163,9 +166,6 @@ final class ClientQa {
             case "style":
                 Tokens.style(Style.byId(argument));
                 log("ok style " + Tokens.current().style().id());
-                break;
-            case "tab":
-                tab(host, argument);
                 break;
             case "click":
                 click(host, argument);
@@ -194,24 +194,21 @@ final class ClientQa {
             case "screen":
                 screenState(host);
                 break;
-            case "menu-press":
-                menuPress(argument, false);
+            case "route":
+                route(host, argument.trim());
                 break;
-            case "menu-input":
-                menuPress(argument, true);
+            case "palette":
+                palette(host, argument);
                 break;
-            case "menu-view":
-                menuView(argument);
-                break;
-            case "maps":
-                maps(host, argument);
+            case "qa":
+                bridge(host, argument);
                 break;
             case "quit":
                 log("ok quit");
                 minecraft.stop();
                 break;
             default:
-                log("FAIL unknown command " + command);
+                bridge(host, step(command, argument));
                 break;
         }
     }
@@ -219,69 +216,57 @@ final class ClientQa {
     private void screenState(MinecraftUiHost host) {
         UiScreen screen = host.current();
         log("ok screen mc=" + screenName() + " react=" + (screen == null ? "none" : screen.getClass().getSimpleName()));
-        if (screen instanceof MenuScreen menu) {
-            for (String line : menu.summary()) {
-                log("menu " + line);
-            }
-        } else if (screen instanceof ConsoleScreen console) {
-            log("console tab=" + (console.selected() == null ? "none" : console.selected().id()));
-        }
-    }
-
-    private void menuPress(String argument, boolean typed) {
-        String[] parts = argument.trim().split("\\s+", 3);
-        MenuScreen menu = ScreenClient.get().menu();
-        if (menu == null || parts.length < 2) {
-            log("FAIL menu-press: no menu");
-            return;
-        }
-        String text = typed && parts.length > 2 ? parts[2] : null;
-        boolean pressed = menu.press(parts[0], parts[1], text);
-        log((pressed ? "ok" : "FAIL") + " menu-press #" + menu.screenId() + " " + menu.view() + " " + argument);
-    }
-
-    private void menuView(String argument) {
-        String[] parts = argument.trim().split("\\s+");
-        MenuScreen menu = ScreenClient.get().menu();
-        boolean pressed = menu != null && menu.pressView(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
-        log((pressed ? "ok" : "FAIL") + " menu-view " + argument);
-    }
-
-    private void maps(MinecraftUiHost host, String argument) {
-        String[] parts = argument.trim().split("\\s+", 2);
-        String rest = parts.length > 1 ? parts[1] : "";
-        if (!(host.current() instanceof ConsoleScreen console) || !(console.selected() instanceof MapsTab maps)) {
-            log("FAIL maps " + argument + ": maps tab not open");
-            return;
-        }
-        boolean ok = true;
-        switch (parts[0]) {
-            case "open":
-                ok = maps.select(rest);
-                break;
-            case "create":
-                ok = maps.createMap(false);
-                break;
-            case "back":
-                maps.back();
-                break;
-            case "state":
-                break;
-            default:
-                ok = false;
-                break;
-        }
-        log((ok ? "ok" : "FAIL") + " maps " + argument + " -> " + maps.summary());
-    }
-
-    private void tab(MinecraftUiHost host, String id) {
-        UiScreen screen = host.current();
         if (screen instanceof ConsoleScreen console) {
-            console.open(id, null);
-            log("ok tab " + (console.selected() == null ? "none" : console.selected().id()));
-        } else {
-            log("FAIL tab " + id + ": console not open");
+            log("console route=" + console.route().format() + " place="
+                    + (console.current() == null ? "none" : console.current().id()));
         }
+    }
+
+
+
+
+
+    private void route(MinecraftUiHost host, String text) {
+        Route route = Route.parse(text);
+        if (host.current() instanceof ConsoleScreen console) {
+            console.go(route);
+            log("ok route " + console.route().format());
+        } else {
+            ConsoleScreen.open(route);
+            log("ok route " + route.format() + " opened");
+        }
+    }
+
+    private void palette(MinecraftUiHost host, String text) {
+        if (host.current() instanceof ConsoleScreen console) {
+            log((console.palette(text) ? "ok" : "FAIL") + " palette " + text);
+        } else {
+            log("FAIL palette: console not open");
+        }
+    }
+
+    /** A command registered on the bridge, else the open place's own; {@code line} is the name and its words. */
+    private void bridge(MinecraftUiHost host, String line) {
+        String[] words = line.trim().split("\\s+");
+        String[] args = new String[Math.max(0, words.length - 1)];
+        System.arraycopy(words, 1, args, 0, args.length);
+        QaTask started = Qa.run(words[0], args);
+        if (started != null) {
+            task = started;
+            return;
+        }
+        if (host.current() instanceof ConsoleScreen console && console.current() != null) {
+            String reply = console.current().qa(words[0], args);
+            if (reply != null) {
+                log(reply);
+                return;
+            }
+        }
+        log("FAIL unknown command " + words[0]);
+    }
+
+    private static String step(String command, String argument) {
+        return argument.isEmpty() ? command : command + " " + argument;
     }
 
     private void click(MinecraftUiHost host, String argument) {

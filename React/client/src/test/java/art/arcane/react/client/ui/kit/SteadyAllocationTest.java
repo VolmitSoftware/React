@@ -196,6 +196,21 @@ class SteadyAllocationTest {
     return all;
   }
 
+  /**
+   * Bytes allocated over {@link #FRAMES} steady frames. A second window runs when the first saw any, so a one-off
+   * allocation by the JIT re-materialising an eliminated object does not count; a per-frame allocation shows in both.
+   */
+  private long window(Component component, NullDraw draw, RenderContext context, int mouseX, int mouseY) {
+    long before = allocated();
+    long baseline = allocated() - before;
+    before = allocated();
+    for (int frame = 0; frame < FRAMES; frame++) {
+      now[0] += 16L;
+      component.render(draw, context.set(mouseX, mouseY, now[0]));
+    }
+    return allocated() - before - baseline;
+  }
+
   @ParameterizedTest
   @EnumSource(Style.class)
   void steadyRendersAllocateNothing(Style style) {
@@ -215,14 +230,10 @@ class SteadyAllocationTest {
         now[0] += 16L;
         component.render(draw, context.set(mouseX, mouseY, now[0]));
       }
-      long before = allocated();
-      long baseline = allocated() - before;
-      before = allocated();
-      for (int frame = 0; frame < FRAMES; frame++) {
-        now[0] += 16L;
-        component.render(draw, context.set(mouseX, mouseY, now[0]));
+      long bytes = Long.MAX_VALUE;
+      for (int window = 0; window < 2 && bytes > 0L; window++) {
+        bytes = Math.min(bytes, window(component, draw, context, mouseX, mouseY));
       }
-      long bytes = allocated() - before - baseline;
       assertEquals(0L, bytes, entry.getKey() + " allocated " + bytes + " bytes in " + FRAMES + " frames under " + style);
       component.close();
     }

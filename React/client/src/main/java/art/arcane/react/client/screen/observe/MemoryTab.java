@@ -2,9 +2,9 @@ package art.arcane.react.client.screen.observe;
 
 import art.arcane.react.api.web.dto.EnvironmentDto;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.Format;
 import art.arcane.react.client.data.HudFeed;
 import art.arcane.react.client.screen.Loading;
-import art.arcane.react.client.screen.Text;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Theme;
@@ -172,6 +172,6 @@ public final class MemoryTab extends ObserveTab {
       hostText = Tokens.MISSING;
       return;
     }
-    hostText = Text.bytes(dto.memory.physicalUsed) + " / " + Text.bytes(dto.memory.physicalTotal);
+    hostText = Format.bytes(dto.memory.physicalUsed) + " / " + Format.bytes(dto.memory.physicalTotal);
   }
 }

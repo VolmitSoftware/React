@@ -1,9 +1,9 @@
 package art.arcane.react.client;
 
-import art.arcane.react.client.screen.menu.ScreenClient;
 import art.arcane.react.client.data.ApiClient;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.data.HudFeed;
+import art.arcane.react.client.hud.HudQa;
 import art.arcane.react.client.hud.HudRenderer;
 import art.arcane.react.client.maps.MapClient;
 import art.arcane.react.client.protocol.ClientCapabilities;
@@ -15,7 +15,7 @@ import art.arcane.react.client.protocol.FrameFragments;
 import art.arcane.react.client.protocol.FrameLimits;
 import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.client.screen.ConsoleScreen;
-import art.arcane.react.client.settings.ClientSettingsScreen;
+import art.arcane.react.client.screen.Places;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiHost;
@@ -73,7 +73,8 @@ public final class ReactClient {
     API.install();
     HUD.install();
     MapClient.install();
-    ScreenClient.install();
+    Places.install();
+    HudQa.install();
   }
 
   public static ClientPlatform platform() {
@@ -213,8 +214,8 @@ public final class ReactClient {
     if (consume(ClientKeyBind.THEME)) {
       Tokens.cycleTheme();
     }
-    if (consume(ClientKeyBind.SETTINGS)) {
-      ClientSettingsScreen.open();
+    if (consume(ClientKeyBind.PALETTE)) {
+      ConsoleScreen.openPalette();
     }
     ClientPlatform current = platform;
     if (current != null && current.transport().open()) {

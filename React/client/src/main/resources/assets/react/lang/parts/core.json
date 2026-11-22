@@ -5,7 +5,7 @@
   "key.react.hud_edit": "Edit HUD",
   "key.react.hud_toggle": "Toggle HUD",
   "key.react.theme": "Cycle theme",
-  "key.react.settings": "Client settings",
+  "key.react.palette": "Palette",
   "react.client.tab.overview": "Overview",
   "react.client.tab.timings": "Timings",
   "react.client.tab.memory": "Memory",
@@ -23,5 +23,15 @@
   "react.client.theme.ice": "Ice",
   "react.client.style.wire": "Wire",
   "react.client.style.strip": "Strip",
-  "react.client.style.slab": "Slab"
+  "react.client.style.slab": "Slab",
+  "react.client.console.title": "REACT",
+  "react.client.console.offline": "Not connected",
+  "react.client.console.no_access": "No access",
+  "react.client.console.role.viewer": "Viewer",
+  "react.client.console.role.operator": "Operator",
+  "react.client.console.role.admin": "Admin",
+  "react.client.place.health": "Health",
+  "react.client.place.load": "Load",
+  "react.client.place.maps": "Maps",
+  "react.client.place.controls": "Controls"
 }

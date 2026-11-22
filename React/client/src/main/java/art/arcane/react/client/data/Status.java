@@ -1,14 +1,14 @@
-package art.arcane.react.client.screen.observe;
+package art.arcane.react.client.data;
 
 import art.arcane.react.client.ui.Tokens;
 
 /** Status colours from what the server reports; the client sets no thresholds of its own. */
-final class Status {
+public final class Status {
   private Status() {
   }
 
   /** A world's {@code pressureMode}: NORMAL, PRESSURE or PANIC. */
-  static int pressureMode(String mode) {
+  public static int pressureMode(String mode) {
     if (mode == null) {
       return 0;
     }
@@ -25,7 +25,7 @@ final class Status {
   }
 
   /** Tick time against the server's per-world budget and panic thresholds; 0 when either is unknown. */
-  static int tickMs(double ms, double budgetMs, double panicMs) {
+  public static int tickMs(double ms, double budgetMs, double panicMs) {
     if (Double.isNaN(ms) || !(budgetMs > 0.0) || !(panicMs > 0.0)) {
       return 0;
     }
@@ -36,14 +36,14 @@ final class Status {
   }
 
   /** Incident mode: NORMAL or ACTIVE. */
-  static int incidentState(String state) {
+  public static int incidentState(String state) {
     if ("NORMAL".equals(state)) {
       return Tokens.GOOD;
     }
     return "ACTIVE".equals(state) ? Tokens.BAD : 0;
   }
 
-  static int severity(String severity) {
+  public static int severity(String severity) {
     if ("CRITICAL".equals(severity)) {
       return Tokens.BAD;
     }
@@ -51,7 +51,7 @@ final class Status {
   }
 
   /** An incident contributor's pressure, 0 below its minimum and 1 at its maximum. */
-  static int pressure(double pressure) {
+  public static int pressure(double pressure) {
     if (pressure >= 1.0) {
       return Tokens.BAD;
     }

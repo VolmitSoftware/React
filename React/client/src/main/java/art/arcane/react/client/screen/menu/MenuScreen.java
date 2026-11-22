@@ -4,6 +4,7 @@ import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.HudFeed;
 import art.arcane.react.client.protocol.ScreenClickKind;
+import art.arcane.react.client.screen.controls.MenuModel;
 import art.arcane.react.client.screen.operate.ConfirmBox;
 import art.arcane.react.client.screen.operate.Fitter;
 import art.arcane.react.client.screen.operate.Hits;
@@ -50,7 +51,7 @@ public final class MenuScreen implements UiScreen {
   }
 
   /** Sends a menu's clicks and typed values to the server. */
-  interface Sender {
+  public interface Sender {
     void click(MenuModel model, int slot, ScreenClickKind kind);
 
     void input(MenuModel model, int slot, String text);
@@ -90,13 +91,13 @@ public final class MenuScreen implements UiScreen {
   private boolean silent;
 
   /** {@code dismissed} runs when the player closes the screen, not when the server replaces or closes it. */
-  MenuScreen(MenuModel model, Sender sender, Runnable dismissed) {
+  public MenuScreen(MenuModel model, Sender sender, Runnable dismissed) {
     this.sender = sender;
     this.dismissed = dismissed;
     show(model);
   }
 
-  MenuModel model() {
+  public MenuModel model() {
     return model;
   }
 
@@ -110,7 +111,7 @@ public final class MenuScreen implements UiScreen {
   }
 
   /** Swaps in the server's next screen of this menu without reopening. */
-  void show(MenuModel next) {
+  public void show(MenuModel next) {
     boolean sameView = model != null && model.view.equals(next.view);
     model = next;
     MenuView nextView = views.computeIfAbsent(next.view, MenuViews::create);
@@ -131,7 +132,7 @@ public final class MenuScreen implements UiScreen {
   }
 
   /** Closes for a server close or a replacement screen; no {@code ScreenClosed} goes out. */
-  void closeSilently() {
+  public void closeSilently() {
     silent = true;
   }
 
@@ -462,9 +463,9 @@ public final class MenuScreen implements UiScreen {
 
   private void layout() {
     layoutDirty = false;
-    int frameW = Math.max(160, Math.min(Tokens.CONSOLE_MAX_W, width - 2 * MARGIN));
+    int frameW = Math.max(160, Math.min(Tokens.FRAME_MAX_W, width - 2 * MARGIN));
     int usable = height - MARGIN - Math.max(MARGIN, HOTBAR_RESERVE);
-    int frameH = Math.max(100, Math.min(Tokens.CONSOLE_MAX_H, usable));
+    int frameH = Math.max(100, Math.min(Tokens.FRAME_MAX_H, usable));
     int frameX = (width - frameW) / 2;
     int frameY = MARGIN + Math.max(0, (usable - frameH) / 2);
     frame.bounds(frameX, frameY, frameW, frameH);

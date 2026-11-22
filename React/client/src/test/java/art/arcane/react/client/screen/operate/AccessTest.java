@@ -1,6 +1,7 @@
 package art.arcane.react.client.screen.operate;
 
 import art.arcane.react.api.web.dto.ActionDescriptorDto;
+import art.arcane.react.client.data.Access;
 import art.arcane.react.client.protocol.ClientRole;
 import org.junit.jupiter.api.Test;
 

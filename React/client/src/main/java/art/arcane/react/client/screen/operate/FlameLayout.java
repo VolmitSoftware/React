@@ -1,6 +1,7 @@
 package art.arcane.react.client.screen.operate;
 
 import art.arcane.react.api.web.profiler.ProfileDtos;
+import art.arcane.react.client.data.Format;
 
 import java.util.ArrayList;
 import java.util.List;

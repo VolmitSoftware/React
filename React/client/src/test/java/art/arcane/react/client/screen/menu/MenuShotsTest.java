@@ -2,6 +2,7 @@ package art.arcane.react.client.screen.menu;
 
 import art.arcane.react.client.protocol.ScreenKind;
 import art.arcane.react.client.protocol.ServerFrame;
+import art.arcane.react.client.screen.controls.ScreenClient;
 import art.arcane.react.client.testing.Shots;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.Motion;

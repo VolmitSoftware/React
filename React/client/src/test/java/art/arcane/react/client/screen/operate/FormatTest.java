@@ -1,5 +1,6 @@
 package art.arcane.react.client.screen.operate;
 
+import art.arcane.react.client.data.Format;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

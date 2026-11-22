@@ -1,6 +1,7 @@
 package art.arcane.react.client.screen.operate;
 
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.OperateApi;
 import art.arcane.react.client.protocol.RequestMethod;
 import com.fasterxml.jackson.databind.ObjectMapper;
 

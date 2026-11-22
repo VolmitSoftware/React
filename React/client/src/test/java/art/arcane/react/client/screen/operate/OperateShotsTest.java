@@ -34,8 +34,8 @@ class OperateShotsTest {
     TabDriver.english();
   }
 
-  private static final int CONSOLE_W = Tokens.CONSOLE_MAX_W;
-  private static final int CONSOLE_H = Tokens.CONSOLE_MAX_H;
+  private static final int CONSOLE_W = 520;
+  private static final int CONSOLE_H = 320;
   private static final List<Theme> THEMES = List.of(Theme.MONO, Theme.CYAN);
 
   @AfterAll

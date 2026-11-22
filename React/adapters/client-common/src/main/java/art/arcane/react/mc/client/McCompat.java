@@ -27,6 +27,18 @@ final class McCompat {
         return Minecraft.getInstance().gameRenderer.mainRenderTarget();
     }
 
+    /** Whether the game HUD is switched off, as F1 does. */
+    static boolean gameHudHidden() {
+        return Minecraft.getInstance().gui.hud.isHidden();
+    }
+
+    static void gameHudHidden(boolean hidden) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.gui.hud.isHidden() != hidden) {
+            minecraft.gui.hud.toggle();
+        }
+    }
+
     static void clearToasts() {
         Minecraft.getInstance().gui.toastManager().clear();
     }

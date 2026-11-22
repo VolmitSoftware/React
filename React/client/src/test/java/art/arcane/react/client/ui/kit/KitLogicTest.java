@@ -274,10 +274,10 @@ class KitLogicTest {
     assertEquals(2, runs[0]);
     button.mouse(mouse(UiMouseEvent.Action.PRESS, 5, 5));
     assertTrue(button.pressed());
+    assertEquals(3, runs[0]);
     button.mouse(mouse(UiMouseEvent.Action.RELEASE, 50, 5));
-    assertEquals(2, runs[0]);
-    button.mouse(mouse(UiMouseEvent.Action.PRESS, 5, 5));
-    button.mouse(mouse(UiMouseEvent.Action.RELEASE, 5, 5));
+    assertEquals(3, runs[0]);
+    button.mouse(mouse(UiMouseEvent.Action.PRESS, 50, 5));
     assertEquals(3, runs[0]);
   }
 

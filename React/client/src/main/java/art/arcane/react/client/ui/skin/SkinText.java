@@ -6,14 +6,14 @@ import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiFont;
 
 /** Centred glyph-and-label content shared by the skins. */
-final class SkinText {
+public final class SkinText {
   static final int GLYPH = 8;
   static final int GAP = 4;
 
   private SkinText() {
   }
 
-  static void centered(UiDraw draw, int x, int y, int w, int h, String label, Glyph glyph, int argb, UiFont font,
+  public static void centered(UiDraw draw, int x, int y, int w, int h, String label, Glyph glyph, int argb, UiFont font,
       boolean strong) {
     boolean hasLabel = label != null && !label.isEmpty();
     int textWidth = hasLabel ? draw.textWidth(label, font, strong) : 0;

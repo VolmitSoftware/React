@@ -2,6 +2,7 @@ package art.arcane.react.client.screen;
 
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.Format;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Motion;
 import art.arcane.react.client.ui.Theme;
@@ -11,6 +12,7 @@ import art.arcane.react.client.ui.UiFont;
 
 /** The states a tab shows before or instead of its data: the trace pulse while loading, else why there is nothing. */
 public final class Loading {
+  private static final int GLYPH = 8;
   static final long SWEEP_MS = 900L;
   static final int SEGMENT = 48;
 
@@ -67,14 +69,14 @@ public final class Loading {
   public static void message(UiDraw draw, Glyph glyph, String text, String detail, int x, int y, int w, int h,
       Theme theme) {
     int lineH = draw.lineHeight(UiFont.BODY);
-    int rowW = ConsoleScreen.GLYPH + 6 + draw.textWidth(text, UiFont.BODY);
+    int rowW = GLYPH + 6 + draw.textWidth(text, UiFont.BODY);
     int top = y + (h - lineH - (detail.isEmpty() ? 0 : lineH + Tokens.GRID)) / 2;
     int left = x + (w - rowW) / 2;
     int argb = glyph == Glyph.BAD ? Tokens.BAD : glyph == Glyph.WARN ? Tokens.WARN : theme.sub();
-    draw.glyph(glyph, left, top, ConsoleScreen.GLYPH, argb);
-    draw.text(text, left + ConsoleScreen.GLYPH + 6, top, theme.text(), UiFont.BODY);
+    draw.glyph(glyph, left, top, GLYPH, argb);
+    draw.text(text, left + GLYPH + 6, top, theme.text(), UiFont.BODY);
     if (!detail.isEmpty()) {
-      String clipped = Text.fit(draw, detail, w - 2 * Tokens.PAD, UiFont.CAPTION);
+      String clipped = Format.fit(draw, detail, w - 2 * Tokens.PAD, UiFont.CAPTION);
       draw.text(clipped, x + (w - draw.textWidth(clipped, UiFont.CAPTION)) / 2, top + lineH + Tokens.GRID, theme.sub(),
           UiFont.CAPTION);
     }

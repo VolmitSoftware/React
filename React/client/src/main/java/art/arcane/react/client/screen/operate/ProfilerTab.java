@@ -3,7 +3,11 @@ package art.arcane.react.client.screen.operate;
 import art.arcane.react.api.web.profiler.ProfileDtos;
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
+import art.arcane.react.client.data.Access;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.ClientOperateApi;
+import art.arcane.react.client.data.Format;
+import art.arcane.react.client.data.OperateApi;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.protocol.RequestMethod;
 import art.arcane.react.client.screen.ConsoleTab;
@@ -266,7 +270,7 @@ public final class ProfilerTab implements ConsoleTab {
     }
     shownState = state;
     samplesText = Lang.get("react.client.operate.profiler.samples", Format.count(state.samples()));
-    durationText = Format.duration(state.durationMs());
+    durationText = Format.durationMillis(state.durationMs());
     if (!synced || state.running()) {
       synced = true;
       threads = ALL_THREADS.equals(state.threads()) ? ALL_THREADS : SERVER_THREADS;

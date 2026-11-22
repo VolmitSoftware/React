@@ -2,8 +2,8 @@ package art.arcane.react.client.screen.observe;
 
 import art.arcane.react.api.web.dto.OwnerCostDto;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.Format;
 import art.arcane.react.client.screen.Loading;
-import art.arcane.react.client.screen.Text;
 import art.arcane.react.client.screen.operate.ProfilerTab;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Icon;
@@ -262,13 +262,13 @@ public final class OwnersTab extends ObserveTab {
       double value = ms[order[rank]];
       ids[rank] = owner.id;
       names[rank] = owner.name == null || owner.name.isEmpty() ? owner.id : owner.name;
-      msText[rank] = Text.number(value);
+      msText[rank] = Format.number(value);
       shares[rank] = total > 0.0 ? (float) (value / total) : 0.0F;
-      shareText[rank] = total > 0.0 ? Text.percent(shares[rank]) : Tokens.MISSING;
-      callsText[rank] = Text.count(owner.calls);
+      shareText[rank] = total > 0.0 ? Format.fraction(shares[rank]) : Tokens.MISSING;
+      callsText[rank] = Format.count(owner.calls);
       icons[rank] = Icon.owner(owner.id);
     }
-    totalText = Text.number(total);
+    totalText = Format.number(total);
     Arrays.fill(slices, 0.0F);
     sliceCount = 0;
     float other = 0.0F;

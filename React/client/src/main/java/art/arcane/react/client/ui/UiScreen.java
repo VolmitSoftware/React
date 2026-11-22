@@ -24,4 +24,9 @@ public interface UiScreen {
 
   default void closed() {
   }
+
+  /** True when the game's own HUD (crosshair, hotbar, status bars) hides while this screen is open. */
+  default boolean hidesGameHud() {
+    return false;
+  }
 }

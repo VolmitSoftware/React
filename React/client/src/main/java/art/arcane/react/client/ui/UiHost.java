@@ -32,6 +32,11 @@ public interface UiHost {
     public String translate(String key, Object... args) {
       return key;
     }
+
+    @Override
+    public boolean command(String commandWithoutSlash) {
+      return false;
+    }
   };
 
   void open(UiScreen screen);
@@ -47,4 +52,7 @@ public interface UiHost {
 
   /** The game's translation of {@code key}, formatted with {@code args}. */
   String translate(String key, Object... args);
+
+  /** Sends {@code commandWithoutSlash} to the server as the player; false when no world connection is open. */
+  boolean command(String commandWithoutSlash);
 }

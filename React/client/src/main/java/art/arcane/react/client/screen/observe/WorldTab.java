@@ -3,9 +3,10 @@ package art.arcane.react.client.screen.observe;
 import art.arcane.react.api.web.dto.OnlinePlayerDto;
 import art.arcane.react.api.web.dto.WorldDto;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.Format;
 import art.arcane.react.client.data.HudFeed;
+import art.arcane.react.client.data.Status;
 import art.arcane.react.client.screen.Loading;
-import art.arcane.react.client.screen.Text;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Icon;
 import art.arcane.react.client.ui.RenderContext;
@@ -198,7 +199,7 @@ public final class WorldTab extends ObserveTab {
       String mode = world.pressureMode == null ? Tokens.MISSING
           : known("react.client.observe.world.mode.", world.pressureMode);
       text[index] = new String[] {world.name == null ? world.key : world.name, mode,
-          world.budgetMs > 0.0 ? Text.number(world.budgetMs) : Tokens.MISSING, null};
+          world.budgetMs > 0.0 ? Format.number(world.budgetMs) : Tokens.MISSING, null};
       status[index] = Status.pressureMode(world.pressureMode);
       tickIds[index] = worldTickId(world.key == null ? "" : world.key);
     }

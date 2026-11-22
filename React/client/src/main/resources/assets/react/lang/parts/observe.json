@@ -1,10 +1,4 @@
 {
-  "react.client.console.title": "REACT",
-  "react.client.console.offline": "Not connected",
-  "react.client.console.no_access": "No access",
-  "react.client.console.role.viewer": "Viewer",
-  "react.client.console.role.operator": "Operator",
-  "react.client.console.role.admin": "Admin",
   "react.client.console.state.no_permission": "No permission",
   "react.client.console.state.unreachable": "No answer",
   "react.client.console.state.failed": "Error %s",

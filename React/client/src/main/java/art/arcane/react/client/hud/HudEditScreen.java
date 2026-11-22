@@ -3,8 +3,10 @@ package art.arcane.react.client.hud;
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.HudFeed;
-import art.arcane.react.client.screen.maps.MapsTab;
-import art.arcane.react.client.settings.ClientSettingsScreen;
+import art.arcane.react.client.maps.MapPick;
+import art.arcane.react.client.screen.ConsoleScreen;
+import art.arcane.react.client.screen.MapPickRequest;
+import art.arcane.react.client.screen.Route;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Glyph;
@@ -295,7 +297,7 @@ public final class HudEditScreen implements UiScreen {
       return;
     }
     int[] grid = MapWidget.grid(spec.variant());
-    ReactClient.host().open(new MapPickerScreen(spec.source(), grid[0], grid[1], (MapsTab.Pick pick) -> {
+    ConsoleScreen.pickMap(new MapPickRequest(spec.source(), grid[0], grid[1], (MapPick pick) -> {
       HudWidgetSpec current = layout.widget(key);
       if (current != null) {
         commit(layout.replaced(current.sourced(pick.rendererId()).varied(pick.gridW() + "x" + pick.gridH())));
@@ -564,7 +566,7 @@ public final class HudEditScreen implements UiScreen {
     Runnable[] actions = {() -> Tokens.style(Tokens.current().style().next()), Tokens::cycleTheme, () -> {
       addMenu = !addMenu;
       dirty = true;
-    }, () -> ReactClient.host().open(new HudLayoutScreen(renderer)), () -> ClientSettingsScreen.open(this),
+    }, () -> ReactClient.host().open(new HudLayoutScreen(renderer)), () -> ConsoleScreen.open(Route.parse("controls/client/look")),
         this::undo, () -> ReactClient.host().close()};
     HudWidgetType[] types = HudWidgetType.values();
     int room = right - left - 8;

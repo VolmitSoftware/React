@@ -5,7 +5,6 @@ import art.arcane.react.api.web.dto.ControlItemDto;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ApiHandle;
 import art.arcane.react.client.protocol.RequestMethod;
-import art.arcane.react.client.screen.ConsoleScreen;
 import art.arcane.react.client.screen.ConsoleTab;
 import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
@@ -35,13 +34,26 @@ import java.util.function.Supplier;
  * through {@link #pump()}.
  */
 public final class OperateSweep {
+  /** The surface the sweep drives: opens tabs by id and takes the input a player would give. */
+  public interface Console {
+    void open(String tabId, String argument);
+
+    ConsoleTab selected();
+
+    boolean key(UiKeyEvent event);
+
+    boolean mouse(UiMouseEvent event);
+
+    boolean character(int codePoint, int modifiers);
+  }
+
   static final String PRESET = "high";
   private static final long STEP_MS = 20_000L;
   private static final long ACTION_MS = 120_000L;
   private static final long POLL_MS = 25L;
   private static final double TOLERANCE = 1.0E-5;
 
-  private final ConsoleScreen console;
+  private final Console console;
   private final Consumer<String> log;
   private final int profilerRuns;
   private final String pose;
@@ -51,7 +63,7 @@ public final class OperateSweep {
   private int failed;
   private int skipped;
 
-  private OperateSweep(ConsoleScreen console, Consumer<String> log, int profilerRuns, String pose) {
+  private OperateSweep(Console console, Consumer<String> log, int profilerRuns, String pose) {
     this.console = console;
     this.log = log;
     this.profilerRuns = profilerRuns;
@@ -59,7 +71,7 @@ public final class OperateSweep {
   }
 
   /** Every toggle, knob, config value, one preset and every action. */
-  public static OperateSweep controls(ConsoleScreen console, Consumer<String> log) {
+  public static OperateSweep controls(Console console, Consumer<String> log) {
     return new OperateSweep(console, log, 0, null);
   }
 
@@ -67,12 +79,12 @@ public final class OperateSweep {
    * Leaves the {@code controls} or {@code config} tab mid-edit, a switch flipped and a number being typed, without
    * applying; any other id reverts both.
    */
-  public static OperateSweep pose(ConsoleScreen console, Consumer<String> log, String tab) {
+  public static OperateSweep pose(Console console, Consumer<String> log, String tab) {
     return new OperateSweep(console, log, 0, tab);
   }
 
   /** {@code runs} start and stop cycles, clicking the Profiler tab's own buttons. */
-  public static OperateSweep profiler(ConsoleScreen console, Consumer<String> log, int runs) {
+  public static OperateSweep profiler(Console console, Consumer<String> log, int runs) {
     return new OperateSweep(console, log, runs, null);
   }
 

@@ -1,4 +1,4 @@
-package art.arcane.react.client.screen.menu;
+package art.arcane.react.client.screen.controls;
 
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
@@ -6,6 +6,8 @@ import art.arcane.react.client.protocol.ClientFrame;
 import art.arcane.react.client.protocol.ScreenClickKind;
 import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.client.screen.ConsoleScreen;
+import art.arcane.react.client.screen.Route;
+import art.arcane.react.client.screen.menu.MenuScreen;
 import art.arcane.react.client.ui.UiHost;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,7 +17,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * The client side of {@code Screen} frames: server menus open as {@link MenuScreen}, the map hub opens the Maps tab,
+ * The client side of {@code Screen} frames: server menus open as {@link MenuScreen}, the map hub opens MAPS,
  * and the monitor command shows or hides the HUD monitor.
  */
 public final class ScreenClient {
@@ -59,7 +61,7 @@ public final class ScreenClient {
         closeMenu(frame.screenId());
         break;
       case MAPS:
-        ConsoleScreen.openTab("maps", text(frame.json(), "renderer"));
+        openMaps(text(frame.json(), "renderer"));
         break;
       case MONITOR:
         ReactClient.hud().monitor(node(frame.json()).path("visible").asBoolean(true));
@@ -108,6 +110,11 @@ public final class ScreenClient {
     MenuScreen current = open;
     open = null;
     sender.test(new ClientFrame.ScreenClosed(current == null ? firstScreenId : current.model().screenId));
+  }
+
+  private static void openMaps(String renderer) {
+    Route route = Route.of("maps");
+    ConsoleScreen.open(renderer == null ? route : route.with("renderer", renderer));
   }
 
   private static JsonNode node(byte[] json) {

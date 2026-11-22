@@ -24,6 +24,15 @@ final class McCompat {
         return minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen();
     }
 
+    /** Whether the game HUD is switched off, as F1 does. */
+    static boolean gameHudHidden() {
+        return Minecraft.getInstance().options.hideGui;
+    }
+
+    static void gameHudHidden(boolean hidden) {
+        Minecraft.getInstance().options.hideGui = hidden;
+    }
+
     static RenderTarget mainTarget() {
         return Minecraft.getInstance().getMainRenderTarget();
     }

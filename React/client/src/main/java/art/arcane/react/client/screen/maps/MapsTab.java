@@ -4,6 +4,7 @@ import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.maps.MapClient;
 import art.arcane.react.client.maps.MapEntry;
+import art.arcane.react.client.maps.MapPick;
 import art.arcane.react.client.maps.MapView;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.screen.ConsoleTab;
@@ -107,7 +108,7 @@ public final class MapsTab implements ConsoleTab {
   private String pickedId;
   private int pickedGridW = 1;
   private int pickedGridH = 1;
-  private Consumer<Pick> onPick;
+  private Consumer<MapPick> onPick;
   private String useLabel = "";
   private boolean revealPicked;
 
@@ -125,7 +126,7 @@ public final class MapsTab implements ConsoleTab {
    * {@code gridH}, and the detail view's action hands the renderer and its wall size to {@code onPick} instead of
    * creating map items.
    */
-  public void picking(String current, int gridW, int gridH, Consumer<Pick> onPick) {
+  public void picking(String current, int gridW, int gridH, Consumer<MapPick> onPick) {
     this.pickedId = current == null || current.isEmpty() ? null : current;
     this.pickedGridW = Math.max(1, gridW);
     this.pickedGridH = Math.max(1, gridH);
@@ -138,12 +139,8 @@ public final class MapsTab implements ConsoleTab {
     if (selected == null || onPick == null) {
       return false;
     }
-    onPick.accept(new Pick(selected.id(), gridW, gridH));
+    onPick.accept(new MapPick(selected.id(), gridW, gridH));
     return true;
-  }
-
-  /** A renderer and wall size chosen in picker mode. */
-  public record Pick(String rendererId, int gridW, int gridH) {
   }
 
   @Override

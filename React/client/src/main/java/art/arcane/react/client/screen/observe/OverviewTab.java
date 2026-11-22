@@ -6,9 +6,10 @@ import art.arcane.react.api.web.dto.IncidentDto;
 import art.arcane.react.api.web.dto.SummaryDto;
 import art.arcane.react.api.web.dto.WorldDto;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.Format;
 import art.arcane.react.client.data.HudFeed;
+import art.arcane.react.client.data.Status;
 import art.arcane.react.client.screen.Loading;
-import art.arcane.react.client.screen.Text;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Theme;
@@ -254,7 +255,7 @@ public final class OverviewTab extends ObserveTab {
             : dto.server.brand + " " + dto.server.version);
       }
       if (dto.server.uptimeSeconds > 0L) {
-        parts.add(label("react.client.observe.overview.uptime") + " " + Text.duration(dto.server.uptimeSeconds));
+        parts.add(label("react.client.observe.overview.uptime") + " " + Format.durationSeconds(dto.server.uptimeSeconds));
       }
     }
     if (dto.jvm != null && dto.jvm.javaVersion != null && !dto.jvm.javaVersion.isEmpty()) {

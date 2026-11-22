@@ -4,7 +4,6 @@ import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Motion;
-import art.arcane.react.client.ui.Skin;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -15,7 +14,7 @@ import art.arcane.react.client.ui.UiState;
  * Translucent tiles with soft corners and a two pixel top edge; light hero numbers. A HUD group leaves the edge to its
  * tiles and shows its own only while opening or pulsing.
  */
-public final class SlabSkin implements Skin {
+public final class SlabSkin extends PlainSkin {
   /** Panel alpha behind HUD tiles, as {@link WireSkin#HUD_VEIL}. */
   public static final float HUD_VEIL = 0.72F;
   public static final float PANEL_VEIL = 0.74F;

@@ -3,11 +3,14 @@ package art.arcane.react.client.screen.operate;
 import art.arcane.react.api.web.dto.ConfigSectionDto;
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
+import art.arcane.react.client.data.Access;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.ClientOperateApi;
+import art.arcane.react.client.data.Format;
+import art.arcane.react.client.data.OperateApi;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.protocol.RequestMethod;
 import art.arcane.react.client.screen.ConsoleTab;
-import art.arcane.react.client.screen.Text;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.RenderContext;
 import art.arcane.react.client.ui.Style;
@@ -218,7 +221,7 @@ public final class ConfigTab implements ConsoleTab {
     }
     shownSections = sections;
     for (ConfigSectionDto dto : sections) {
-      titles.computeIfAbsent(dto.name, Text::title);
+      titles.computeIfAbsent(dto.name, Format::title);
       Form form = forms.get(dto.name);
       if (form == null) {
         forms.put(dto.name, Form.nodes(dto.nodes));
@@ -313,7 +316,7 @@ public final class ConfigTab implements ConsoleTab {
     Map<String, Object> changes = new LinkedHashMap<>();
     ConfigSectionDto[] sections = shownSections == null ? NO_SECTIONS : shownSections;
     for (ConfigSectionDto dto : sections) {
-      titles.computeIfAbsent(dto.name, Text::title);
+      titles.computeIfAbsent(dto.name, Format::title);
       Form form = forms.get(dto.name);
       if (form != null) {
         changes.putAll(form.changes());

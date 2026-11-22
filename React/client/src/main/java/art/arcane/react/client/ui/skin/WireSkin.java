@@ -4,7 +4,6 @@ import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Motion;
-import art.arcane.react.client.ui.Skin;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -12,7 +11,7 @@ import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.UiState;
 
 /** A dark veil held by four corner brackets; hairline tabs and outlined buttons. */
-public final class WireSkin implements Skin {
+public final class WireSkin extends PlainSkin {
   /** Veil alpha behind HUD widgets: the lowest that keeps sub text at 4.5:1 over a clear day sky. */
   public static final float HUD_VEIL = 0.72F;
   public static final float PANEL_VEIL = 0.74F;

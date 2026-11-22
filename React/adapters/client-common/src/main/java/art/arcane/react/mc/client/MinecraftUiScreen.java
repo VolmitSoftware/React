@@ -19,6 +19,7 @@ final class MinecraftUiScreen extends Screen {
     private final UiScreen content;
     private final MinecraftUiDraw draw;
     private int heldButton = -1;
+    private boolean restoreHud;
 
     MinecraftUiScreen(MinecraftUiHost host, UiScreen content, MinecraftUiDraw draw) {
         super(Component.empty());
@@ -78,10 +79,18 @@ final class MinecraftUiScreen extends Screen {
     public void added() {
         super.added();
         host.shown(this);
+        if (content.hidesGameHud() && !McCompat.gameHudHidden()) {
+            McCompat.gameHudHidden(true);
+            restoreHud = true;
+        }
     }
 
     @Override
     public void removed() {
+        if (restoreHud) {
+            restoreHud = false;
+            McCompat.gameHudHidden(false);
+        }
         host.hidden(this);
         content.closed();
         super.removed();

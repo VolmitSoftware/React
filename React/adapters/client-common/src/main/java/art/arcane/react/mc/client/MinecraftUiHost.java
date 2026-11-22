@@ -62,6 +62,21 @@ final class MinecraftUiHost implements UiHost {
         }
     }
 
+    @Override
+    public boolean command(String commandWithoutSlash) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            return false;
+        }
+        String command = commandWithoutSlash.startsWith("/") ? commandWithoutSlash.substring(1) : commandWithoutSlash;
+        if (minecraft.isSameThread()) {
+            minecraft.player.connection.sendCommand(command);
+        } else {
+            minecraft.execute(() -> command(command));
+        }
+        return true;
+    }
+
     void shown(MinecraftUiScreen screen) {
         shown = screen;
     }

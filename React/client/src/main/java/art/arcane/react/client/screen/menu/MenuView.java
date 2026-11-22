@@ -1,5 +1,6 @@
 package art.arcane.react.client.screen.menu;
 
+import art.arcane.react.client.screen.controls.MenuModel;
 import art.arcane.react.client.screen.operate.Fitter;
 import art.arcane.react.client.screen.operate.Paint;
 import art.arcane.react.client.ui.Chrome;

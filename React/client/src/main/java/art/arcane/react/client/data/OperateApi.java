@@ -1,10 +1,9 @@
-package art.arcane.react.client.screen.operate;
+package art.arcane.react.client.data;
 
-import art.arcane.react.client.data.ApiHandle;
 import art.arcane.react.client.protocol.RequestMethod;
 
 /** The slice of the web API the operate tabs use; {@link ClientOperateApi} serves it in game. */
-interface OperateApi {
+public interface OperateApi {
   /** The resource at {@code path}, refetched once older than {@code maxAgeMs}. Call it every frame; it does not block. */
   <T> Resource<T> get(String path, Class<T> type, long maxAgeMs);
 

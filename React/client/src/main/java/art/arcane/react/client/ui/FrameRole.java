@@ -6,5 +6,7 @@ public enum FrameRole {
   PANEL,
   HUD,
   DIALOG,
-  TOOLTIP
+  TOOLTIP,
+  POPOVER,
+  PALETTE
 }

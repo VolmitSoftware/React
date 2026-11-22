@@ -7,7 +7,11 @@ import art.arcane.react.api.web.profiler.ProfileDtos;
 import art.arcane.react.api.web.profiler.SnapshotStore;
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
+import art.arcane.react.client.data.Access;
 import art.arcane.react.client.data.ApiHandle;
+import art.arcane.react.client.data.ClientOperateApi;
+import art.arcane.react.client.data.Format;
+import art.arcane.react.client.data.OperateApi;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.protocol.RequestMethod;
 import art.arcane.react.client.screen.ConsoleTab;
@@ -533,7 +537,7 @@ public final class SnapshotsTab implements ConsoleTab {
       this.label = meta.label() == null || meta.label().isBlank() ? meta.id() : meta.label();
       this.summary = meta.summary() == null ? "" : meta.summary();
       this.created = Format.stamp(meta.createdAt(), zone);
-      this.size = Format.bytes(meta.bytes());
+      this.size = Format.size(meta.bytes());
       this.glyph = SnapshotStore.HEATMAP.equals(meta.kind()) ? Glyph.HEATMAP : Glyph.PROFILER;
     }
   }

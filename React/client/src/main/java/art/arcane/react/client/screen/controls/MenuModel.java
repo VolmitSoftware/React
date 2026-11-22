@@ -1,4 +1,4 @@
-package art.arcane.react.client.screen.menu;
+package art.arcane.react.client.screen.controls;
 
 import art.arcane.react.client.protocol.ScreenClickKind;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -19,36 +19,36 @@ import java.util.Set;
  * A server menu from a {@code MENU} screen frame: the view it asks for, its data, and its tiles. Each tile names its
  * actions by what they do ({@code ops}); a tile is acted on by op name, never by click kind.
  */
-final class MenuModel {
+public final class MenuModel {
   private static final ObjectMapper JSON = new ObjectMapper();
-  static final int MAX_TILES = 1024;
+  public static final int MAX_TILES = 1024;
 
-  record Tile(int index, int slot, String key, String icon, String name, int dye, JsonNode data,
+  public record Tile(int index, int slot, String key, String icon, String name, int dye, JsonNode data,
       Map<String, ScreenClickKind> ops) {
-    boolean has(String op) {
+    public boolean has(String op) {
       return ops.containsKey(op);
     }
 
-    String role() {
+    public String role() {
       return data.path("role").asText("");
     }
 
-    String text(String field) {
+    public String text(String field) {
       return data.path(field).asText("");
     }
 
     /** The tile's label: its data label, else its plain name. */
-    String label() {
+    public String label() {
       String label = data.path("label").asText("");
       return label.isEmpty() ? name : label;
     }
   }
 
-  final int screenId;
-  final String title;
-  final String view;
-  final JsonNode data;
-  final List<Tile> tiles;
+  public final int screenId;
+  public final String title;
+  public final String view;
+  public final JsonNode data;
+  public final List<Tile> tiles;
 
   private MenuModel(int screenId, String title, String view, JsonNode data, List<Tile> tiles) {
     this.screenId = screenId;
@@ -59,7 +59,7 @@ final class MenuModel {
   }
 
   /** Tiles whose role is {@code role}, in slot order. */
-  List<Tile> role(String role) {
+  public List<Tile> role(String role) {
     List<Tile> out = new ArrayList<>();
     for (Tile tile : tiles) {
       if (tile.role().equals(role)) {
@@ -70,7 +70,7 @@ final class MenuModel {
   }
 
   /** The first tile with {@code role}, or null. */
-  Tile first(String role) {
+  public Tile first(String role) {
     for (Tile tile : tiles) {
       if (tile.role().equals(role)) {
         return tile;
@@ -80,7 +80,7 @@ final class MenuModel {
   }
 
   /** The tile with key {@code key}, or null. */
-  Tile key(String key) {
+  public Tile key(String key) {
     for (Tile tile : tiles) {
       if (tile.key().equals(key)) {
         return tile;
@@ -89,12 +89,12 @@ final class MenuModel {
     return null;
   }
 
-  String text(String field) {
+  public String text(String field) {
     return data.path(field).asText("");
   }
 
   /** The menu in {@code json}; malformed JSON gives an empty menu. */
-  static MenuModel parse(int screenId, byte[] json) {
+  public static MenuModel parse(int screenId, byte[] json) {
     JsonNode root;
     try {
       root = JSON.readTree(json);
@@ -136,7 +136,7 @@ final class MenuModel {
   }
 
   /** {@code raw} without its section-sign colour and format codes. */
-  static String plain(String raw) {
+  public static String plain(String raw) {
     StringBuilder out = new StringBuilder(raw.length());
     for (int index = 0; index < raw.length(); index++) {
       char next = raw.charAt(index);

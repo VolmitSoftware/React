@@ -9,8 +9,8 @@ import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.protocol.FrameCodec;
 import art.arcane.react.client.protocol.FrameFragments;
 import art.arcane.react.client.protocol.ServerFrame;
-import art.arcane.react.client.screen.ConsoleTab;
-import art.arcane.react.client.screen.ConsoleTabs;
+import art.arcane.react.client.screen.Place;
+import art.arcane.react.client.screen.Places;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
@@ -38,17 +38,16 @@ class ClientContractsTest {
   Path settings;
 
   @Test
-  void tabsAreListedInOrderWithTitles() {
+  void placesAreListedInOrderWithTitles() {
     List<String> ids = new ArrayList<>();
     Map<String, String> strings = Lang.bundledStrings();
-    for (Supplier<ConsoleTab> factory : ConsoleTabs.ALL) {
-      ConsoleTab tab = factory.get();
-      ids.add(tab.id());
-      assertTrue(strings.containsKey(tab.titleKey()), tab.titleKey());
+    for (Supplier<Place> factory : Places.ALL) {
+      Place place = factory.get();
+      ids.add(place.id());
+      assertTrue(strings.containsKey(place.titleKey()), place.titleKey());
+      place.dispose();
     }
-    assertEquals(List.of("overview", "timings", "memory", "world", "owners", "heatmap", "maps", "profiler", "snapshots",
-        "controls", "config"), ids);
-    assertEquals(ClientRole.ADMIN, ConsoleTabs.ALL.get(10).get().minRole());
+    assertEquals(List.of("health", "load", "maps", "controls"), ids);
   }
 
   @Test
@@ -176,6 +175,11 @@ class ClientContractsTest {
         @Override
         public String translate(String key, Object... args) {
           return key;
+        }
+
+        @Override
+        public boolean command(String commandWithoutSlash) {
+          return false;
         }
       };
     }

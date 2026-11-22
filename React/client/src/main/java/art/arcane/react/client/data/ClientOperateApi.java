@@ -1,14 +1,13 @@
-package art.arcane.react.client.screen.operate;
+package art.arcane.react.client.data;
 
 import art.arcane.react.client.ReactClient;
-import art.arcane.react.client.data.ApiHandle;
 import art.arcane.react.client.protocol.RequestMethod;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /** {@link OperateApi} over the session's {@code ApiClient}. */
-final class ClientOperateApi implements OperateApi {
+public final class ClientOperateApi implements OperateApi {
   private final Map<String, HandleResource<?>> resources = new HashMap<>();
 
   @Override

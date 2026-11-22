@@ -4,7 +4,6 @@ import art.arcane.react.client.ui.Chrome;
 import art.arcane.react.client.ui.FrameRole;
 import art.arcane.react.client.ui.Glyph;
 import art.arcane.react.client.ui.Motion;
-import art.arcane.react.client.ui.Skin;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -15,7 +14,7 @@ import art.arcane.react.client.ui.UiState;
  * A solid panel under a two pixel top edge, a filled title block, segmented tabs and dense tables. Only a bad status
  * tints a tile; other statuses colour the value alone.
  */
-public final class StripSkin implements Skin {
+public final class StripSkin extends PlainSkin {
   static final int BLOCK_PAD = 6;
   private static final int PULSE_LENGTH = 28;
 
