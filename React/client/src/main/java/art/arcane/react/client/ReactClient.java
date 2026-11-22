@@ -55,6 +55,7 @@ public final class ReactClient {
   private static int sentCursor;
   private static volatile ClientPlatform platform;
   private static volatile boolean replaceVanilla;
+  private static volatile boolean monitorVisible;
 
   private ReactClient() {
   }
@@ -186,11 +187,16 @@ public final class ReactClient {
     return replaceVanilla;
   }
 
-  /** Whether React's HUD replaces the server's action bar monitor for this player. */
-  public static void replaceVanilla(boolean value) {
-    replaceVanilla = value;
-    if (SESSION.state() == ClientSession.State.READY) {
-      send(new ClientFrame.HudMode(value));
+  /**
+   * Whether React's HUD replaces the server's action bar monitor for this player, and whether the HUD shows its
+   * monitor; the server hears of a change, or of both again when {@code always}.
+   */
+  public static void hudMode(boolean replace, boolean monitor, boolean always) {
+    boolean changed = replace != replaceVanilla || monitor != monitorVisible;
+    replaceVanilla = replace;
+    monitorVisible = monitor;
+    if ((changed || always) && SESSION.state() == ClientSession.State.READY) {
+      send(new ClientFrame.HudMode(replace, monitor));
     }
   }
 

@@ -60,6 +60,6 @@ public final class HudPresets {
   private static HudWidgetSpec widget(String key, HudWidgetType type, String source, HudAnchor anchor, double x,
       double y, double width) {
     return new HudWidgetSpec(key, type, source, type == HudWidgetType.GRAPH ? HudWidgetSpec.LINE : "",
-        new HudPlacement(anchor, x, y, 1.0, 1.0, true, width));
+        new HudPlacement(anchor, x, y, width, 0, 1.0, 1.0, true));
   }
 }

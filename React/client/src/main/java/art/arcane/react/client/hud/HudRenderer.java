@@ -34,6 +34,7 @@ public final class HudRenderer {
   private boolean wantOwners;
   private boolean wantAlerts;
   private boolean alertsInline;
+  private double factor = 1.0;
 
   public HudRenderer() {
   }
@@ -61,12 +62,15 @@ public final class HudRenderer {
     config = store.load();
     Tokens.look(config.look());
     Motion.reduced(config.reducedMotion());
-    if (ReactClient.platform() != null) {
-      ReactClient.replaceVanilla(config.replaceVanilla());
-    }
     Tokens.listen(lookListener);
-    ReactClient.onSession((ClientSession session) -> subscriptionDirty = true);
+    ReactClient.onSession((ClientSession session) -> {
+      subscriptionDirty = true;
+      if (session.state() == ClientSession.State.READY) {
+        reportMode(true);
+      }
+    });
     rebuild();
+    reportMode(false);
   }
 
   public void tick(long nowMs) {
@@ -98,6 +102,27 @@ public final class HudRenderer {
   public void toggle() {
     visible = !visible;
     subscriptionDirty = true;
+    reportMode(false);
+  }
+
+  /** True when the HUD is shown and the active layout shows a monitor. */
+  public boolean monitorShown() {
+    if (!visible) {
+      return false;
+    }
+    for (HudWidgetSpec spec : config.activeLayout().widgets()) {
+      if (spec.type() == HudWidgetType.MONITOR && spec.placement().visible()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Tells the server whether the HUD replaces its monitor and whether the HUD's monitor shows. */
+  private void reportMode(boolean always) {
+    if (ReactClient.platform() != null) {
+      ReactClient.hudMode(config.replaceVanilla(), monitorShown(), always);
+    }
   }
 
   /**
@@ -118,7 +143,7 @@ public final class HudRenderer {
     }
     if (!found && show) {
       next = next.added(new HudWidgetSpec(next.freshKey(HudWidgetType.MONITOR), HudWidgetType.MONITOR, "", "",
-          new HudPlacement(HudAnchor.TOP_LEFT, 6, 6, config.defaultScale(), config.defaultOpacity(), true, 0)));
+          new HudPlacement(HudAnchor.TOP_LEFT, 6, 6, 0, 0, config.defaultScale(), config.defaultOpacity(), true)));
     }
     if (show && !visible) {
       toggle();
@@ -162,9 +187,7 @@ public final class HudRenderer {
       Tokens.look(next.look());
     }
     Motion.reduced(next.reducedMotion());
-    if (next.replaceVanilla() != previous.replaceVanilla() && ReactClient.platform() != null) {
-      ReactClient.replaceVanilla(next.replaceVanilla());
-    }
+    reportMode(false);
     if (next.hudPeriodMs() != previous.hudPeriodMs()) {
       subscriptionDirty = true;
     }
@@ -214,18 +237,35 @@ public final class HudRenderer {
     return rects.get(index);
   }
 
+  /** GUI units per layout unit at the last layout. */
+  double factor() {
+    return factor;
+  }
+
   /** Measures and places every widget for a {@code draw.width()} by {@code draw.height()} screen. */
   void layout(UiDraw draw, long nowMs, boolean edit) {
+    int screenW = draw.width();
+    int screenH = draw.height();
+    factor = HudGeometry.factor(screenW, screenH);
     for (int index = 0; index < widgets.size(); index++) {
       HudWidgetSpec spec = specs.get(index);
       HudPlacement placement = spec.placement();
+      double units = factor * placement.scale();
       HudFrame frame = frames.get(index);
-      frame.set(nowMs, data, placement, draw.guiScale() * placement.scale(), edit);
+      frame.set(nowMs, data, placement, draw.guiScale() * units, edit);
+      frame.box(local(placement.width(), units), local(placement.height(), units),
+          Math.max(1, (int) Math.floor(screenW / units)), Math.max(1, (int) Math.floor(screenH / units)));
       frame.alertsInline(alertsInline);
       Size size = sizes.get(index);
       widgets.get(index).measure(draw, frame, size);
-      HudGeometry.place(placement, size.width, size.height, draw.width(), draw.height(), rects.get(index));
+      HudGeometry.place(placement, (int) Math.round(size.width * units), (int) Math.round(size.height * units),
+          factor, screenW, screenH, rects.get(index));
     }
+  }
+
+  /** A box side in widget units; 0 stays 0. */
+  private int local(double layoutUnits, double units) {
+    return layoutUnits > 0.0 ? Math.max(1, (int) Math.round(layoutUnits * factor / units)) : 0;
   }
 
   /** Draws widget {@code index} at its laid-out rectangle. */
@@ -237,7 +277,7 @@ public final class HudRenderer {
     HudRect rect = rects.get(index);
     draw.pushPose();
     draw.translate(rect.x, rect.y);
-    draw.scale((float) specs.get(index).placement().scale());
+    draw.scale((float) (factor * specs.get(index).placement().scale()));
     widgets.get(index).render(draw, frames.get(index), size);
     draw.popPose();
   }

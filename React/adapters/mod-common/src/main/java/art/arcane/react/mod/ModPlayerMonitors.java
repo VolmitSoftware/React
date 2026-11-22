@@ -4,6 +4,7 @@ import art.arcane.react.api.monitor.ActionBarMonitor;
 import art.arcane.react.api.monitor.MonitorInput;
 import art.arcane.react.api.monitor.MonitorViewer;
 import art.arcane.react.api.monitor.configuration.MonitorConfiguration;
+import art.arcane.react.client.server.screens.NativeScreens;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.localization.catalog.RuntimeMessages;
 import art.arcane.react.model.PlayerSettings;
@@ -79,7 +80,7 @@ final class ModPlayerMonitors {
         if (session == null) {
             return null;
         }
-        session.setMonitoring(!session.isMonitoring(), true);
+        session.setMonitoring(NativeScreens.shared().monitorToggle(player.getUUID(), session.isMonitoring()), true);
         return session.isMonitoring();
     }
 

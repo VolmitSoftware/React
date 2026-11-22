@@ -30,7 +30,11 @@ public sealed interface ClientFrame {
   record Cancel(int id) implements ClientFrame {
   }
 
-  record HudMode(boolean replaceVanilla) implements ClientFrame {
+  /**
+   * Whether React's HUD replaces the action bar monitor, and whether the HUD's monitor shows, so a monitor command
+   * flips what the player sees.
+   */
+  record HudMode(boolean replaceVanilla, boolean monitorVisible) implements ClientFrame {
   }
 
   record MapList() implements ClientFrame {

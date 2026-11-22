@@ -21,6 +21,10 @@ public final class HudFrame {
   private double pixelScale = 1.0;
   private boolean editing;
   private boolean alertsInline;
+  private int boxW;
+  private int boxH;
+  private int maxW = Integer.MAX_VALUE;
+  private int maxH = Integer.MAX_VALUE;
   private Theme theme = Theme.MONO;
   private Theme themeFrom;
   private Theme themeTo;
@@ -35,7 +39,7 @@ public final class HudFrame {
     return this;
   }
 
-  /** {@code pixels} is physical pixels per widget unit: the GUI scale times the placement's scale. */
+  /** {@code pixels} is physical pixels per widget unit: the GUI scale, the layout factor and the placement's scale. */
   public HudFrame set(long now, HudData source, HudPlacement place, double pixels, boolean edit) {
     nowMs = now;
     look = Tokens.current();
@@ -44,6 +48,34 @@ public final class HudFrame {
     pixelScale = pixels;
     editing = edit;
     return this;
+  }
+
+  /**
+   * The box the placement asks for, in widget units, 0 on an axis the widget sizes itself, and the most that fits the
+   * screen.
+   */
+  public HudFrame box(int width, int height, int maxWidth, int maxHeight) {
+    boxW = width;
+    boxH = height;
+    maxW = maxWidth;
+    maxH = maxHeight;
+    return this;
+  }
+
+  public int boxW() {
+    return boxW;
+  }
+
+  public int boxH() {
+    return boxH;
+  }
+
+  public int maxW() {
+    return maxW;
+  }
+
+  public int maxH() {
+    return maxH;
   }
 
   public long nowMs() {

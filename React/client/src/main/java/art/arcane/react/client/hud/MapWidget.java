@@ -4,6 +4,7 @@ import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.maps.MapView;
 import art.arcane.react.client.protocol.ClientCapabilities;
 import art.arcane.react.client.ui.FrameRole;
+import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -12,9 +13,13 @@ import art.arcane.react.client.ui.UiSurface;
 
 import java.util.Set;
 
-/** A live server map renderer, streamed through {@link MapView} and drawn nearest-neighbour. */
+/**
+ * A live server map renderer, streamed through {@link MapView}: drawn nearest-neighbour at the largest whole-pixel
+ * scale the box holds, centred, with the rest of the box letterboxed.
+ */
 public final class MapWidget extends BaseWidget {
   private static final int NATURAL_W = 96;
+  private static final int INSET = 2;
 
   private final int gridW;
   private final int gridH;
@@ -48,22 +53,56 @@ public final class MapWidget extends BaseWidget {
   }
 
   @Override
-  public void measure(UiDraw draw, HudFrame frame, Size out) {
-    int width = width(frame, NATURAL_W);
-    out.set(width, Math.round(width * gridH / (float) gridW));
+  protected int naturalWidth(UiDraw draw, HudFrame frame) {
+    return NATURAL_W;
+  }
+
+  @Override
+  protected int naturalHeight(UiDraw draw, HudFrame frame, int width) {
+    return Math.round(width * gridH / (float) gridW);
+  }
+
+  @Override
+  public void minimum(Style style, Size out) {
+    out.set(24, 24);
+  }
+
+  /**
+   * Physical pixels per map pixel: the largest whole number that fits {@code areaW} by {@code areaH} widget units at
+   * {@code pixelScale}; below 1 a negative divisor, so the map always lands on whole pixels.
+   */
+  static int pixelsPerMapPixel(int pixelW, int pixelH, int areaW, int areaH, double pixelScale) {
+    double fit = Math.min(areaW * pixelScale / pixelW, areaH * pixelScale / pixelH);
+    return fit >= 1.0 ? (int) Math.floor(fit) : -(int) Math.ceil(1.0 / Math.max(1e-6, fit));
   }
 
   @Override
   public void render(UiDraw draw, HudFrame frame, Size size) {
     Theme theme = frame.theme();
-    frame.look().style().skin().frame(draw, 0, 0, size.width, size.height, theme, FrameRole.HUD);
+    int w = size.width;
+    int h = size.height;
+    frame.look().style().skin().frame(draw, 0, 0, w, h, theme, FrameRole.HUD);
     UiSurface surface = surface(frame.nowMs());
-    if (surface != null) {
-      draw.blit(surface, 1, 1, size.width - 2, size.height - 2, frame.opacity());
-    } else if (spec.source().isEmpty() || frame.editing()) {
-      draw.text(spec.source().isEmpty() ? Tokens.MISSING : spec.source(), Tokens.PAD, Tokens.PAD, theme.dim(),
-          UiFont.CAPTION);
+    if (surface == null) {
+      if (spec.source().isEmpty() || frame.editing()) {
+        draw.text(spec.source().isEmpty() ? Tokens.MISSING : spec.source(), Tokens.PAD, Tokens.PAD, theme.dim(),
+            UiFont.CAPTION);
+      }
+      return;
     }
+    int areaW = w - 2 * INSET;
+    int areaH = h - 2 * INSET;
+    draw.fill(INSET, INSET, INSET + areaW, INSET + areaH, frame.fade(Tokens.INK));
+    double scale = Math.max(1e-3, frame.pixelScale());
+    int level = pixelsPerMapPixel(surface.pixelWidth(), surface.pixelHeight(), areaW, areaH, scale);
+    double unit = level > 0 ? level / scale : 1.0 / (-level * scale);
+    double left = INSET + (areaW - surface.pixelWidth() * unit) / 2.0;
+    double top = INSET + (areaH - surface.pixelHeight() * unit) / 2.0;
+    draw.pushPose();
+    draw.translate((float) (Math.round(left * scale) / scale), (float) (Math.round(top * scale) / scale));
+    draw.scale((float) unit);
+    draw.blit(surface, 0, 0, surface.pixelWidth(), surface.pixelHeight(), frame.opacity());
+    draw.popPose();
   }
 
   @Override

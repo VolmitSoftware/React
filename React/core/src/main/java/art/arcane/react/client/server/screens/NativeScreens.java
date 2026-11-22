@@ -49,6 +49,11 @@ public final class NativeScreens {
 
     /** Queues {@code frame} for the player; false when it cannot go out. */
     boolean send(UUID playerId, ServerFrame frame);
+
+    /** Whether the player's HUD shows its monitor, as the client last said; null when it has not said. */
+    default Boolean monitorVisible(UUID playerId) {
+      return null;
+    }
   }
 
   private static final NativeScreens SHARED = new NativeScreens(NativeScreens::onOwnerThread);
@@ -103,6 +108,15 @@ public final class NativeScreens {
   public boolean show(UUID playerId, ScreenKind kind, String json, int capability) {
     return ready(playerId, capability) && gateway.send(playerId,
         new ServerFrame.Screen(0, kind, json.getBytes(StandardCharsets.UTF_8)));
+  }
+
+  /**
+   * What a monitor command should turn the player's monitor to: the opposite of what their HUD shows, so every command
+   * visibly flips it, or the opposite of {@code serverState} when the player has no HUD monitor.
+   */
+  public boolean monitorToggle(UUID playerId, boolean serverState) {
+    Boolean shown = ready(playerId, ClientCapabilities.HUD) ? gateway.monitorVisible(playerId) : null;
+    return shown == null ? !serverState : !shown;
   }
 
   /** Shows the HUD monitor or hides it; false when the player keeps the action bar monitor. */

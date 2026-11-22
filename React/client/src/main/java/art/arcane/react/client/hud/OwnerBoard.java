@@ -9,7 +9,7 @@ import java.util.Locale;
 
 /** The top owners by cost, preformatted when an {@code /api/v1/owners/cost} answer lands. */
 public final class OwnerBoard {
-  public static final int MAX = 5;
+  public static final int MAX = 12;
 
   final String[] ids = new String[MAX];
   final String[] names = new String[MAX];

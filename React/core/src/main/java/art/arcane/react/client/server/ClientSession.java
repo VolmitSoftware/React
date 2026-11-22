@@ -26,6 +26,7 @@ final class ClientSession {
   volatile ClientRole role;
   volatile int mask;
   boolean replaceVanilla;
+  volatile Boolean monitorVisible;
   int monitorHash;
   List<String> monitorIds = List.of();
 

@@ -120,6 +120,7 @@ public final class FrameCodec {
     } else if (frame instanceof ClientFrame.HudMode) {
       out.u8(C2S_HUD_MODE);
       out.bool(((ClientFrame.HudMode) frame).replaceVanilla());
+      out.bool(((ClientFrame.HudMode) frame).monitorVisible());
     } else if (frame instanceof ClientFrame.MapList) {
       out.u8(C2S_MAP_LIST);
     } else if (frame instanceof ClientFrame.MapOpen) {
@@ -303,8 +304,10 @@ public final class FrameCodec {
       }
       case C2S_CANCEL:
         return new ClientFrame.Cancel(in.varInt());
-      case C2S_HUD_MODE:
-        return new ClientFrame.HudMode(in.bool());
+      case C2S_HUD_MODE: {
+        boolean replace = in.bool();
+        return new ClientFrame.HudMode(replace, in.remaining() > 0 ? in.bool() : replace);
+      }
       case C2S_MAP_LIST:
         return new ClientFrame.MapList();
       case C2S_MAP_OPEN: {

@@ -205,10 +205,10 @@ class ClientUiServiceTest {
     hello(true);
     Assertions.assertTrue(MonitorSuppression.suppressed(PLAYER));
 
-    send(new ClientFrame.HudMode(false));
+    send(new ClientFrame.HudMode(false, false));
     Assertions.assertFalse(MonitorSuppression.suppressed(PLAYER));
 
-    send(new ClientFrame.HudMode(true));
+    send(new ClientFrame.HudMode(true, true));
     Assertions.assertTrue(MonitorSuppression.suppressed(PLAYER));
 
     send(new ClientFrame.Hello(ClientProtocol.WITHDRAW, 0, false));
@@ -313,6 +313,25 @@ class ClientUiServiceTest {
 
     send(new ClientFrame.Hello(ClientProtocol.WITHDRAW, 0, false));
     Assertions.assertFalse(screens.ready(PLAYER, 0));
+  }
+
+  @Test
+  void monitorCommandsFlipWhatTheHudShows() {
+    service.stop();
+    art.arcane.react.client.server.screens.NativeScreens screens =
+        new art.arcane.react.client.server.screens.NativeScreens((UUID id, Runnable task) -> task.run());
+    service = new ClientUiService(new Host(), () -> new Link(), () -> now, Runnable::run, new DirectExecutor(), maps, screens);
+    service.start();
+    Assertions.assertTrue(screens.monitorToggle(PLAYER, false), "without a client the server flag flips");
+
+    grant(ClientRoles.VIEWER_PERMISSION);
+    hello(true);
+    send(new ClientFrame.HudMode(true, true));
+    Assertions.assertFalse(screens.monitorToggle(PLAYER, false), "a shown HUD monitor hides on the first command");
+    send(new ClientFrame.HudMode(true, false));
+    Assertions.assertTrue(screens.monitorToggle(PLAYER, true));
+    send(new ClientFrame.HudMode(true, true));
+    Assertions.assertFalse(screens.monitorToggle(PLAYER, true));
   }
 
   @Test

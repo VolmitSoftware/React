@@ -53,6 +53,16 @@ final class HudChart {
     return y + h - (value - low) / (high - low) * h;
   }
 
+  /** The value at the chart's bottom edge after the last raster. */
+  float low() {
+    return low;
+  }
+
+  /** The value at the chart's top edge after the last raster. */
+  float high() {
+    return high;
+  }
+
   /** Index into the visible window of the highest sample, or -1. */
   int peakIndex() {
     return peakIndex;
@@ -119,7 +129,7 @@ final class HudChart {
       surface.markDirty();
       return;
     }
-    float stroke = (float) Math.max(1.5, pw / 160.0);
+    float stroke = (float) Math.max(1.5, Math.min(pw / 160.0, ph / 24.0));
     float step = (pw - stroke) / (float) (points - 1);
     for (int index = 0; index < count; index++) {
       float value = data.get(first + index);

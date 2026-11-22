@@ -26,7 +26,7 @@ class HudConfigCodecTest {
   void roundTripsEverySetting() throws HudConfigException {
     HudLayout custom = HudPresets.diagnostics().renamed("Mine").replaced(new HudWidgetSpec("graph-2",
         HudWidgetType.GRAPH, "memory-used", HudWidgetSpec.AREA, new HudPlacement(HudAnchor.BOTTOM_RIGHT, -12.0, -7.0,
-        1.5, 0.6, false, 180.0)));
+        180.0, 64.5, 1.5, 0.6, false)));
     HudConfig config = HudConfig.defaults().withLook(new ClientLook(Theme.AMBER, Style.SLAB)).withReducedMotion(true)
         .withReplaceVanilla(true).withPeriod(750).withDefaults(1.25, 0.8).withLayout(custom).withActive("Mine");
     HudConfig read = HudConfigCodec.read(HudConfigCodec.write(config));
@@ -69,11 +69,27 @@ class HudConfigCodecTest {
 
   @Test
   void refusesNewerOrMissingVersionsAndNonJson() {
-    assertThrows(HudConfigException.class, () -> HudConfigCodec.read("{\"version\":2,\"layouts\":[]}"));
+    assertThrows(HudConfigException.class, () -> HudConfigCodec.read("{\"version\":3,\"layouts\":[]}"));
     assertThrows(HudConfigException.class, () -> HudConfigCodec.read("{\"layouts\":[]}"));
     assertThrows(HudConfigException.class, () -> HudConfigCodec.read("{not json"));
     assertThrows(HudConfigException.class, () -> HudConfigCodec.read("[]"));
     assertThrows(HudConfigException.class, () -> HudConfigCodec.readLayout("{\"version\":1,\"name\":\"x\"}"));
+  }
+
+  @Test
+  void versionOneWidthsBecomeBoxWidthsAndHeightsFollowTheWidget() throws HudConfigException {
+    String json = "{\"version\":1,\"active\":\"Old\",\"layouts\":[{\"name\":\"Old\",\"widgets\":["
+        + "{\"key\":\"m\",\"type\":\"monitor\",\"anchor\":\"top_left\",\"x\":6,\"y\":6,\"scale\":1.5,"
+        + "\"opacity\":0.8,\"visible\":true,\"width\":160,\"height\":99},"
+        + "{\"key\":\"g\",\"type\":\"graph\",\"anchor\":\"bottom_right\",\"x\":-6,\"y\":-6,\"scale\":1,"
+        + "\"width\":0}]}]}";
+    HudLayout layout = HudConfigCodec.read(json).activeLayout();
+    HudPlacement monitor = layout.widget("m").placement();
+    assertEquals(new HudPlacement(HudAnchor.TOP_LEFT, 6, 6, 240, 0, 1.5, 0.8, true), monitor);
+    assertEquals(HudPlacement.at(HudAnchor.BOTTOM_RIGHT, -6, -6), layout.widget("g").placement());
+    String written = HudConfigCodec.write(HudConfig.defaults().withLayout(layout).withActive("Old"));
+    assertTrue(written.contains("\"version\" : 2"), written);
+    assertEquals(layout, HudConfigCodec.read(written).activeLayout());
   }
 
   @Test

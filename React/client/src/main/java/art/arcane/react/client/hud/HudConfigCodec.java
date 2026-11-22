@@ -54,7 +54,7 @@ public final class HudConfigCodec {
 
   public static HudConfig read(String json) throws HudConfigException {
     JsonNode root = parse(json);
-    checkVersion(root);
+    int version = checkVersion(root);
     HudConfig fallback = HudConfig.defaults();
     ClientLook look = new ClientLook(Theme.byId(root.path("theme").asText(Theme.MONO.id())),
         Style.byId(root.path("style").asText(Style.WIRE.id())));
@@ -62,7 +62,7 @@ public final class HudConfigCodec {
     List<HudLayout> layouts = new ArrayList<>();
     Set<String> names = new HashSet<>();
     for (JsonNode node : root.path("layouts")) {
-      HudLayout layout = layout(node);
+      HudLayout layout = layout(node, version);
       if (layout != null && names.add(layout.name())) {
         layouts.add(layout);
       }
@@ -76,8 +76,7 @@ public final class HudConfigCodec {
 
   public static HudLayout readLayout(String json) throws HudConfigException {
     JsonNode root = parse(json);
-    checkVersion(root);
-    HudLayout layout = layout(root);
+    HudLayout layout = layout(root, checkVersion(root));
     if (layout == null) {
       throw new HudConfigException("not a layout");
     }
@@ -98,15 +97,20 @@ public final class HudConfigCodec {
       widget.put("anchor", placement.anchor().name().toLowerCase(Locale.ROOT));
       widget.put("x", placement.offsetX());
       widget.put("y", placement.offsetY());
+      widget.put("width", placement.width());
+      widget.put("height", placement.height());
       widget.put("scale", placement.scale());
       widget.put("opacity", placement.opacity());
       widget.put("visible", placement.visible());
-      widget.put("width", placement.width());
     }
     return node;
   }
 
-  private static HudLayout layout(JsonNode node) {
+  /**
+   * Version 1 kept the width in the widget's own units before its scale and had no height; the box is now the width
+   * times the scale, and the height follows the widget until it is set.
+   */
+  private static HudLayout layout(JsonNode node, int version) {
     String name = node.path("name").asText("").trim();
     if (name.isEmpty() || !node.path("widgets").isArray()) {
       return null;
@@ -119,10 +123,17 @@ public final class HudConfigCodec {
       if (type == null || key.isEmpty() || !keys.add(key)) {
         continue;
       }
+      double scale = widget.path("scale").asDouble(1.0);
+      double width = widget.path("width").asDouble(0.0);
+      double height = widget.path("height").asDouble(0.0);
+      if (version < 2) {
+        width = width > 0.0 ? HudGeometry.units(width * HudPlacement.clamp(scale, HudPlacement.MIN_SCALE,
+            HudPlacement.MAX_SCALE)) : 0.0;
+        height = 0.0;
+      }
       HudPlacement placement = new HudPlacement(anchor(widget.path("anchor").asText("")),
-          widget.path("x").asDouble(0.0), widget.path("y").asDouble(0.0), widget.path("scale").asDouble(1.0),
-          widget.path("opacity").asDouble(1.0), widget.path("visible").asBoolean(true),
-          widget.path("width").asDouble(0.0));
+          widget.path("x").asDouble(0.0), widget.path("y").asDouble(0.0), width, height, scale,
+          widget.path("opacity").asDouble(1.0), widget.path("visible").asBoolean(true));
       widgets.add(new HudWidgetSpec(key, type, widget.path("source").asText(""), widget.path("variant").asText(""),
           placement));
     }
@@ -149,11 +160,12 @@ public final class HudConfigCodec {
     }
   }
 
-  private static void checkVersion(JsonNode root) throws HudConfigException {
+  private static int checkVersion(JsonNode root) throws HudConfigException {
     int version = root.path("version").asInt(0);
     if (version < 1 || version > HudConfig.VERSION) {
       throw new HudConfigException("unsupported version " + version);
     }
+    return version;
   }
 
   private static String text(JsonNode node) {

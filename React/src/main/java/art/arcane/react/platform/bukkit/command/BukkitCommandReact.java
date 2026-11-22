@@ -9,6 +9,7 @@ import art.arcane.react.core.controller.PlayerController;
 import art.arcane.react.core.controller.TweakController;
 import art.arcane.react.core.gui.ReactMapGUI;
 import art.arcane.react.localization.ReactLanguage;
+import art.arcane.react.model.ReactPlayer;
 import art.arcane.react.localization.catalog.CommandMessages;
 import art.arcane.react.localization.catalog.RuntimeMessages;
 import art.arcane.react.util.common.scheduling.J;
@@ -18,12 +19,16 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import org.bukkit.command.CommandSender;
 
+import java.util.UUID;
+
 public final class BukkitCommandReact {
 
   public void monitor(VolmitSender sender) {
-    React.controller(PlayerController.class).getPlayer(BukkitCommandSender.player(sender)).toggleActionBar();
-    boolean enabled = React.controller(PlayerController.class).getPlayer(BukkitCommandSender.player(sender)).isActionBarMonitoring();
-    NativeScreens.shared().monitor(BukkitCommandSender.player(sender).getUniqueId(), enabled);
+    ReactPlayer player = React.controller(PlayerController.class).getPlayer(BukkitCommandSender.player(sender));
+    UUID playerId = BukkitCommandSender.player(sender).getUniqueId();
+    boolean enabled = NativeScreens.shared().monitorToggle(playerId, player.isActionBarMonitoring());
+    player.setActionBarMonitoring(enabled);
+    NativeScreens.shared().monitor(playerId, enabled);
     ReactLanguage.sendPrefixed(sender, enabled ? RuntimeMessages.MONITOR_ENABLED : RuntimeMessages.MONITOR_DISABLED);
   }
   public void map(VolmitSender sender, String rendererId) {

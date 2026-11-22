@@ -25,7 +25,7 @@ class FrameCodecTest {
         new ClientFrame.Subscribe(250, List.of("tps", ClientFrame.Subscribe.MONITOR, "ünicode")),
         new ClientFrame.Subscribe(1000, List.of()),
         new ClientFrame.Cancel(Integer.MAX_VALUE),
-        new ClientFrame.HudMode(true),
+        new ClientFrame.HudMode(true, false),
         new ClientFrame.MapList(),
         new ClientFrame.MapOpen(3, "react:hub", 1, 8),
         new ClientFrame.MapClose(3),
@@ -37,6 +37,13 @@ class FrameCodecTest {
     for (ClientFrame frame : frames) {
       assertEquals(frame, FrameCodec.decodeClient(FrameCodec.encode(frame)));
     }
+  }
+
+  @Test
+  void aHudModeWithoutMonitorVisibilityReadsItFromReplaceVanilla() throws ClientProtocolException {
+    byte[] current = FrameCodec.encode(new ClientFrame.HudMode(true, false));
+    byte[] older = java.util.Arrays.copyOf(current, current.length - 1);
+    assertEquals(new ClientFrame.HudMode(true, true), FrameCodec.decodeClient(older));
   }
 
   @Test

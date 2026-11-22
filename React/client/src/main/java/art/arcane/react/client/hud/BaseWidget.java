@@ -6,6 +6,9 @@ import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiFont;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Shared drawing for widgets: values with units, missing values, right-aligned text and trimmed labels. */
 abstract class BaseWidget implements HudWidget {
   protected final HudWidgetSpec spec;
@@ -19,10 +22,28 @@ abstract class BaseWidget implements HudWidget {
     return spec.type().id();
   }
 
-  /** The widget's width: the placement's when set, else {@code natural}. */
-  protected int width(HudFrame frame, int natural) {
-    double width = frame.placement() == null ? 0.0 : frame.placement().width();
-    return width > 0.0 ? (int) Math.round(width) : natural;
+  /**
+   * The frame's box where it sets one, else the widget's own size for the style; never under {@link #minimum}, and
+   * within the screen unless the minimum does not fit.
+   */
+  @Override
+  public void measure(UiDraw draw, HudFrame frame, Size out) {
+    minimum(frame.look().style(), out);
+    int minW = out.width;
+    int minH = out.height;
+    int w = within(frame.boxW() > 0 ? frame.boxW() : naturalWidth(draw, frame), minW, frame.maxW());
+    int h = within(frame.boxH() > 0 ? frame.boxH() : naturalHeight(draw, frame, w), minH, frame.maxH());
+    out.set(w, h);
+  }
+
+  /** The width the widget takes when the placement leaves it open. */
+  protected abstract int naturalWidth(UiDraw draw, HudFrame frame);
+
+  /** The height the widget takes at {@code width} when the placement leaves it open. */
+  protected abstract int naturalHeight(UiDraw draw, HudFrame frame, int width);
+
+  private static int within(int value, int min, int max) {
+    return Math.max(min, Math.min(max, value));
   }
 
   /**
@@ -108,6 +129,29 @@ abstract class BaseWidget implements HudWidget {
       end--;
     }
     return text.substring(0, end) + ellipsis;
+  }
+
+  /** {@code text} broken at spaces into lines no wider than {@code width}; allocates, so cache the result. */
+  protected static List<String> wrap(UiDraw draw, String text, int width, UiFont font) {
+    List<String> lines = new ArrayList<>();
+    String line = "";
+    for (String word : text.split(" ")) {
+      if (word.isEmpty()) {
+        continue;
+      }
+      if (line.isEmpty()) {
+        line = fit(draw, word, width, font, false);
+      } else if (draw.textWidth(line + " " + word, font) > width) {
+        lines.add(line);
+        line = fit(draw, word, width, font, false);
+      } else {
+        line = line + " " + word;
+      }
+    }
+    if (!line.isEmpty()) {
+      lines.add(line);
+    }
+    return lines;
   }
 
   /** A dashed horizontal line, {@code dash} on and {@code gap} off. */

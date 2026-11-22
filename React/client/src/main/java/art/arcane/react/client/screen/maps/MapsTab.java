@@ -28,6 +28,7 @@ import art.arcane.react.client.ui.kit.TextField;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -103,6 +104,12 @@ public final class MapsTab implements ConsoleTab {
   private int createW;
   private int inventoryW;
   private long createdAtMs = Long.MIN_VALUE;
+  private String pickedId;
+  private int pickedGridW = 1;
+  private int pickedGridH = 1;
+  private Consumer<Pick> onPick;
+  private String useLabel = "";
+  private boolean revealPicked;
 
   public MapsTab() {
     this(MapClient.get(), ReactClient::surfaces);
@@ -111,6 +118,32 @@ public final class MapsTab implements ConsoleTab {
   public MapsTab(MapClient client, Supplier<UiSurfaces> surfaces) {
     this.client = client;
     this.thumbnails = new MapThumbnails(client, surfaces.get());
+  }
+
+  /**
+   * Turns the tab into a picker: {@code current} is marked in the gallery and opens at {@code gridW} by
+   * {@code gridH}, and the detail view's action hands the renderer and its wall size to {@code onPick} instead of
+   * creating map items.
+   */
+  public void picking(String current, int gridW, int gridH, Consumer<Pick> onPick) {
+    this.pickedId = current == null || current.isEmpty() ? null : current;
+    this.pickedGridW = Math.max(1, gridW);
+    this.pickedGridH = Math.max(1, gridH);
+    this.onPick = onPick;
+    this.revealPicked = this.pickedId != null;
+  }
+
+  /** Confirms the open renderer and wall size, as the Use button does; false when nothing is open. */
+  public boolean confirm() {
+    if (selected == null || onPick == null) {
+      return false;
+    }
+    onPick.accept(new Pick(selected.id(), gridW, gridH));
+    return true;
+  }
+
+  /** A renderer and wall size chosen in picker mode. */
+  public record Pick(String rendererId, int gridW, int gridH) {
   }
 
   @Override
@@ -141,6 +174,7 @@ public final class MapsTab implements ConsoleTab {
     inventoryLabel = Lang.get("react.client.maps.to_inventory");
     createdLabel = Lang.get("react.client.maps.created");
     allLabel = Lang.get("react.client.maps.all");
+    useLabel = Lang.get("react.client.hud.picker.use");
     categoryRevision = -1;
     search.placeholder(Lang.get("react.client.maps.search"));
     search.maxLength(64);
@@ -251,6 +285,9 @@ public final class MapsTab implements ConsoleTab {
         search.focused(false);
         return true;
       }
+      if (event.action() == UiKeyEvent.Action.PRESS && event.key() == UiKeys.ENTER && openFirst()) {
+        return true;
+      }
       return search.key(event);
     }
     if (selected == null || event.action() == UiKeyEvent.Action.RELEASE) {
@@ -298,6 +335,14 @@ public final class MapsTab implements ConsoleTab {
     galleryW = Math.max(THUMB, x + w - galleryX);
     if (railW > 0) {
       draw.hairlineV(galleryX - GAP / 2, y + BAR, y + h, theme.faint());
+    }
+    if (revealPicked && !client.listing().isEmpty()) {
+      revealPicked = false;
+      for (MapEntry entry : client.listing()) {
+        if (entry.id().equals(pickedId)) {
+          category(entry.category());
+        }
+      }
     }
     String query = search.value().trim().toLowerCase(Locale.ROOT);
     if (layoutRevision != client.listingRevision() || layoutWidth != galleryW || !query.equals(layoutQuery)
@@ -347,10 +392,17 @@ public final class MapsTab implements ConsoleTab {
       } else {
         Loading.pulse(draw, left, top + THUMB / 2, THUMB, theme, context.nowMs());
       }
-      if (index == hovered) {
+      boolean current = cell.entry.id().equals(pickedId);
+      if (index == hovered || current) {
         outline(draw, left, top, THUMB, THUMB, theme.line());
       }
-      draw.text(cell.label, left, top + THUMB + 2, index == hovered ? theme.text() : theme.sub(), UiFont.CAPTION);
+      if (current) {
+        outline(draw, left + 1, top + 1, THUMB - 2, THUMB - 2, theme.line());
+        draw.fill(left + THUMB - 11, top + 1, left + THUMB - 1, top + 11, theme.line());
+        draw.glyph(Glyph.CHECK, left + THUMB - 10, top + 2, 8, Tokens.INK);
+      }
+      draw.text(cell.label, left, top + THUMB + 2, current ? theme.line() : index == hovered ? theme.text()
+          : theme.sub(), UiFont.CAPTION, current);
     }
     draw.popScissor();
     thumbnails.update(visible, spareHandles(), context.nowMs());
@@ -431,6 +483,13 @@ public final class MapsTab implements ConsoleTab {
     }
     Layout bar = lastBar;
     if (event.y() >= y + h - Tokens.ROW && event.y() < y + h) {
+      if (onPick != null) {
+        if (event.x() >= createX && event.x() < createX + createW) {
+          confirm();
+          return true;
+        }
+        return false;
+      }
       if (event.x() >= createX && event.x() < createX + createW) {
         create(false);
         return true;
@@ -464,6 +523,15 @@ public final class MapsTab implements ConsoleTab {
 
   private void renderCreate(UiDraw draw, RenderContext context, int top) {
     Theme theme = context.theme();
+    if (onPick != null) {
+      createW = draw.textWidth(useLabel, UiFont.CAPTION, true) + Tokens.ROW + Tokens.PAD;
+      createX = x + w - createW;
+      boolean over = context.mouseY() >= top && context.mouseY() < top + Tokens.ROW && context.mouseX() >= createX
+          && context.mouseX() < createX + createW;
+      context.skin().button(draw, createX, top, createW, Tokens.ROW, theme, useLabel, Glyph.CHECK,
+          over ? UiState.HOVER : UiState.IDLE, 0.0F, true);
+      return;
+    }
     createW = draw.textWidth(createLabel, UiFont.CAPTION, true) + Tokens.ROW + Tokens.PAD;
     inventoryW = draw.textWidth(inventoryLabel, UiFont.CAPTION, true) + Tokens.ROW + Tokens.PAD;
     inventoryX = x + w - inventoryW;
@@ -587,6 +655,15 @@ public final class MapsTab implements ConsoleTab {
     return text.substring(0, end).stripTrailing() + "…";
   }
 
+  /** Opens the first renderer the gallery shows, as Enter in the search does; false when it shows none. */
+  public boolean openFirst() {
+    if (gallery.cells.isEmpty()) {
+      return false;
+    }
+    openDetail(gallery.cells.get(0).entry);
+    return true;
+  }
+
   /** Narrows the gallery to {@code name}; empty shows every category. */
   public void category(String name) {
     category = name == null ? "" : name;
@@ -668,8 +745,9 @@ public final class MapsTab implements ConsoleTab {
     selected = entry;
     selectedName = entry.name();
     selectedCategory = entry.category().toUpperCase(Locale.ROOT);
-    gridW = entry.gridW();
-    gridH = entry.gridH();
+    boolean current = entry.id().equals(pickedId);
+    gridW = current ? Math.min(entry.maxGridW(), pickedGridW) : entry.gridW();
+    gridH = current ? Math.min(entry.maxGridH(), pickedGridH) : entry.gridH();
     zoomSteps = 0;
     panX = 0;
     panY = 0;

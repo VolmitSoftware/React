@@ -8,11 +8,17 @@ import art.arcane.react.client.ui.UiSurface;
 final class StubDraw implements UiDraw {
   private final int width;
   private final int height;
+  private final double guiScale;
   long calls;
 
   StubDraw(int width, int height) {
+    this(width, height, 2.0);
+  }
+
+  StubDraw(int width, int height, double guiScale) {
     this.width = width;
     this.height = height;
+    this.guiScale = guiScale;
   }
 
   @Override
@@ -27,7 +33,7 @@ final class StubDraw implements UiDraw {
 
   @Override
   public double guiScale() {
-    return 2.0;
+    return guiScale;
   }
 
   @Override

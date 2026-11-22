@@ -92,6 +92,12 @@ public final class ClientUiService implements ClientInbound {
     }
 
     @Override
+    public Boolean monitorVisible(UUID playerId) {
+      ClientSession session = sessions.get(playerId);
+      return running && session != null && session.has(ClientCapabilities.HUD) ? session.monitorVisible : null;
+    }
+
+    @Override
     public boolean send(UUID playerId, ServerFrame frame) {
       ClientSession session = sessions.get(playerId);
       if (!running || session == null) {
@@ -352,7 +358,9 @@ public final class ClientUiService implements ClientInbound {
     } else if (frame instanceof ClientFrame.Cancel) {
       session.cancelled.add(((ClientFrame.Cancel) frame).id());
     } else if (frame instanceof ClientFrame.HudMode) {
-      replaceVanilla(session, ((ClientFrame.HudMode) frame).replaceVanilla());
+      ClientFrame.HudMode mode = (ClientFrame.HudMode) frame;
+      replaceVanilla(session, mode.replaceVanilla());
+      session.monitorVisible = mode.monitorVisible();
     } else if (frame instanceof ClientFrame.ScreenClick || frame instanceof ClientFrame.ScreenInput
         || frame instanceof ClientFrame.ScreenClosed) {
       if (session.has(ClientCapabilities.SCREENS)) {

@@ -9,7 +9,7 @@ import java.util.Objects;
 /** Everything {@code react-client.json} holds. Immutable; the renderer swaps whole configs. */
 public record HudConfig(ClientLook look, boolean reducedMotion, boolean replaceVanilla, int hudPeriodMs,
     double defaultScale, double defaultOpacity, String active, List<HudLayout> layouts) {
-  public static final int VERSION = 1;
+  public static final int VERSION = 2;
   public static final int MIN_PERIOD_MS = 250;
   public static final int MAX_PERIOD_MS = 2000;
   public static final int PERIOD_STEP_MS = 250;

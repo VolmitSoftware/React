@@ -3,7 +3,11 @@ package art.arcane.react.mc.client;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.data.HudFeed;
+import art.arcane.react.client.hud.HudEditScreen;
+import art.arcane.react.client.hud.HudLayout;
+import art.arcane.react.client.hud.HudPresets;
 import art.arcane.react.client.hud.HudWidgetSpec;
+import art.arcane.react.client.hud.MapPickerScreen;
 import art.arcane.react.client.hud.HudWidgetType;
 import art.arcane.react.client.screen.ConsoleScreen;
 import art.arcane.react.client.screen.maps.MapsTab;
@@ -47,7 +51,10 @@ import java.util.Locale;
  * {@code theme <id>}, {@code style <id>}, {@code tab <id>}, {@code click <x> <y> [button]},
  * {@code scroll <x> <y> <amount>}, {@code key <glfw code> [mods]}, {@code type <text>}, {@code controls-sweep},
  * {@code profiler-cycle <runs>}, {@code pose controls|config|revert},
- * {@code heatmap-check}, {@code close}, {@code shot <name>},
+ * {@code heatmap-check}, {@code close}, {@code shot <name>}, {@code press|drag|release <x> <y>},
+ * {@code gui-scale <n>}, {@code hud-layout <preset>}, {@code hud-size <key> <w> <h>}, {@code hud-select <key>},
+ * {@code hud-add <type>}, {@code hud-pick-map <key>},
+ * {@code map-pick search|category|open|first|grid|back|use|cancel|state [arg]},
  * {@code quit}. Coordinates are GUI units. The sweeps and poses need the console open and hold the script until
  * {@link OperateSweep} finishes.
  */
@@ -278,6 +285,54 @@ final class ClientQa {
             case "maps":
                 maps(host, argument);
                 break;
+            case "press":
+                mouse(host, UiMouseEvent.Action.PRESS, argument);
+                break;
+            case "drag":
+                mouse(host, UiMouseEvent.Action.DRAG, argument);
+                break;
+            case "release":
+                mouse(host, UiMouseEvent.Action.RELEASE, argument);
+                break;
+            case "gui-scale":
+                minecraft.options.guiScale().set(Integer.parseInt(argument.trim()));
+                minecraft.resizeGui();
+                log("ok gui-scale " + argument + " screen=" + minecraft.getWindow().getGuiScaledWidth() + "x"
+                        + minecraft.getWindow().getGuiScaledHeight() + " scale=" + minecraft.getWindow().getGuiScale());
+                break;
+            case "hud-layout":
+                hudLayout(argument.trim());
+                break;
+            case "hud-size":
+                hudSize(argument);
+                break;
+            case "hud-select":
+                if (host.current() instanceof HudEditScreen edit) {
+                    edit.select(argument.trim());
+                    log("ok hud-select " + edit.selected());
+                } else {
+                    log("FAIL hud-select: editor not open");
+                }
+                break;
+            case "hud-add":
+                if (host.current() instanceof HudEditScreen edit) {
+                    edit.add(HudWidgetType.byId(argument.trim()));
+                    log("ok hud-add " + argument + " selected=" + edit.selected() + " screen=" + screenName());
+                } else {
+                    log("FAIL hud-add: editor not open");
+                }
+                break;
+            case "map-pick":
+                mapPick(host, argument);
+                break;
+            case "hud-pick-map":
+                if (host.current() instanceof HudEditScreen edit) {
+                    edit.pickMap(argument.trim(), false);
+                    log("ok hud-pick-map " + argument + " screen=" + screenName());
+                } else {
+                    log("FAIL hud-pick-map: editor not open");
+                }
+                break;
             case "quit":
                 log("ok quit");
                 minecraft.stop();
@@ -376,6 +431,81 @@ final class ClientQa {
         log((ok ? "ok" : "FAIL") + " maps " + argument + " -> " + maps.summary());
     }
 
+    private void mouse(MinecraftUiHost host, UiMouseEvent.Action action, String argument) {
+        String[] xy = argument.trim().split("\\s+");
+        UiScreen screen = host.current();
+        boolean handled = screen != null && screen.mouse(new UiMouseEvent(action, Double.parseDouble(xy[0]),
+                Double.parseDouble(xy[1]), UiKeys.MOUSE_LEFT, 0));
+        log("ok " + action.name().toLowerCase(Locale.ROOT) + " " + argument + " handled=" + handled);
+    }
+
+    private void hudLayout(String name) {
+        HudLayout preset = HudPresets.named(name);
+        if (preset == null) {
+            log("FAIL hud-layout " + name);
+            return;
+        }
+        ReactClient.hud().applyLayout(preset);
+        log("ok hud-layout " + name);
+    }
+
+    /** {@code <key> <width> <height>} in layout units; 0 follows the widget. */
+    private void hudSize(String argument) {
+        String[] parts = argument.trim().split("\\s+");
+        HudLayout layout = ReactClient.hud().config().activeLayout();
+        HudWidgetSpec spec = layout.widget(parts[0]);
+        if (spec == null || parts.length < 3) {
+            log("FAIL hud-size " + argument);
+            return;
+        }
+        ReactClient.hud().applyLayout(layout.replaced(spec.placed(spec.placement().sized(Double.parseDouble(parts[1]),
+                Double.parseDouble(parts[2])))));
+        log("ok hud-size " + argument);
+    }
+
+    private void mapPick(MinecraftUiHost host, String argument) {
+        String[] parts = argument.trim().split("\\s+", 2);
+        String rest = parts.length > 1 ? parts[1] : "";
+        if (!(host.current() instanceof MapPickerScreen picker)) {
+            log("FAIL map-pick " + argument + ": picker not open, screen=" + screenName());
+            return;
+        }
+        MapsTab maps = picker.tab();
+        boolean ok = true;
+        switch (parts[0]) {
+            case "search":
+                maps.search(rest);
+                break;
+            case "category":
+                maps.category(rest);
+                break;
+            case "open":
+                ok = maps.select(rest);
+                break;
+            case "grid":
+                maps.grid(Integer.parseInt(rest));
+                break;
+            case "back":
+                maps.back();
+                break;
+            case "first":
+                ok = maps.openFirst();
+                break;
+            case "use":
+                ok = maps.confirm();
+                break;
+            case "cancel":
+                picker.cancel();
+                break;
+            case "state":
+                break;
+            default:
+                ok = false;
+                break;
+        }
+        log((ok ? "ok" : "FAIL") + " map-pick " + argument + " -> " + maps.summary());
+    }
+
     private void hudState() {
         StringBuilder monitors = new StringBuilder();
         for (HudWidgetSpec spec : ReactClient.hud().config().activeLayout().widgets()) {
@@ -384,7 +514,11 @@ final class ClientQa {
             }
         }
         log("ok hud-state visible=" + ReactClient.hud().visible() + " replaceVanilla=" + ReactClient.hud().config().replaceVanilla()
-                + " monitors=" + monitors.toString().trim());
+                + " monitors=" + monitors.toString().trim() + " monitorShown=" + ReactClient.hud().monitorShown());
+        for (HudWidgetSpec spec : ReactClient.hud().config().activeLayout().widgets()) {
+            log("hud-widget " + spec.key() + " source=" + spec.source() + " variant=" + spec.variant() + " "
+                    + spec.placement());
+        }
         for (HudFeed.Group group : ReactClient.feed().monitorGroups()) {
             log("monitor-group " + group.name() + " #" + Integer.toHexString(group.argb() & 0xFFFFFF) + " " + group.samplerIds());
         }

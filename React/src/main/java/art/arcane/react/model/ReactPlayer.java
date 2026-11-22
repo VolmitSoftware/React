@@ -197,8 +197,4 @@ public class ReactPlayer extends TickedObject implements MonitorViewer {
       actionBarMonitor.refreshConfiguration();
     }
   }
-
-  public void toggleActionBar() {
-    setActionBarMonitoring(!isActionBarMonitoring() || actionBarMonitor == null);
-  }
 }

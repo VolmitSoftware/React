@@ -3,6 +3,7 @@ package art.arcane.react.client.hud;
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.HudFeed;
+import art.arcane.react.client.screen.maps.MapsTab;
 import art.arcane.react.client.settings.ClientSettingsScreen;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.FrameRole;
@@ -29,12 +30,15 @@ import java.util.Locale;
  */
 public final class HudEditScreen implements UiScreen {
   static final int UNDO_LIMIT = 64;
-  private static final int HANDLE = 5;
+  /** How far either side of an edge a press grabs it for resizing. */
+  private static final int GRAB = 3;
+  private static final int KNOB = 2;
   private static final int INSPECTOR_W = 132;
   private static final double SCALE_STEP = 0.25;
   private static final double OPACITY_STEP = 0.1;
-  private static final double WIDTH_STEP = 10.0;
-  private static final String[] GRIDS = {"1x1", "2x1", "2x2", "3x2", "3x3", "4x4"};
+  private static final double SIZE_STEP = 10.0;
+  private static final int SOURCE_NAME = 12;
+  private static final int MAP_NAME = 9;
 
   private final HudRenderer renderer;
   private final Deque<HudLayout> undo = new ArrayDeque<>();
@@ -43,10 +47,12 @@ public final class HudEditScreen implements UiScreen {
   private final List<HudRect> others = new ArrayList<>();
   private final HudRect moving = new HudRect();
   private final HudRect start = new HudRect();
+  private final Size minimum = new Size();
   private HudLayout layout;
   private HudLayout dragOrigin;
   private String selected;
   private Drag drag = Drag.NONE;
+  private int edges;
   private double pressX;
   private double pressY;
   private boolean moved;
@@ -176,20 +182,18 @@ public final class HudEditScreen implements UiScreen {
     if (spec == null) {
       return false;
     }
-    int step = event.shift() ? 10 : 1;
+    int step = event.control() ? 10 : 1;
+    int dx = key == UiKeys.LEFT ? -step : key == UiKeys.RIGHT ? step : 0;
+    int dy = key == UiKeys.UP ? -step : key == UiKeys.DOWN ? step : 0;
+    if (dx != 0 || dy != 0) {
+      if (event.shift()) {
+        grow(spec, dx, dy);
+      } else {
+        nudge(spec, dx, dy);
+      }
+      return true;
+    }
     switch (key) {
-      case UiKeys.LEFT:
-        nudge(spec, -step, 0);
-        return true;
-      case UiKeys.RIGHT:
-        nudge(spec, step, 0);
-        return true;
-      case UiKeys.UP:
-        nudge(spec, 0, -step);
-        return true;
-      case UiKeys.DOWN:
-        nudge(spec, 0, step);
-        return true;
       case UiKeys.DELETE:
       case UiKeys.BACKSPACE:
         remove();
@@ -237,8 +241,30 @@ public final class HudEditScreen implements UiScreen {
         placement.offsetY() + dy))));
   }
 
+  /**
+   * Grows the widget's box by {@code dw} by {@code dh} layout units from its current size, keeping its anchor; never
+   * under the widget's minimum.
+   */
+  void grow(HudWidgetSpec spec, double dw, double dh) {
+    int index = layout.indexOf(spec.key());
+    HudRect rect = renderer.rect(index);
+    HudPlacement placement = spec.placement();
+    double factor = renderer.factor();
+    double width = Math.max(minimumUnits(index, true), (placement.width() > 0.0 ? placement.width()
+        : rect.w / factor) + dw);
+    double height = Math.max(minimumUnits(index, false), (placement.height() > 0.0 ? placement.height()
+        : rect.h / factor) + dh);
+    commit(layout.replaced(spec.placed(placement.sized(HudGeometry.units(width), HudGeometry.units(height)))));
+  }
+
+  /** The widget's smallest box side in layout units. */
+  private double minimumUnits(int index, boolean horizontal) {
+    renderer.widget(index).minimum(Tokens.current().style(), minimum);
+    return (horizontal ? minimum.width : minimum.height) * renderer.spec(index).placement().scale();
+  }
+
   /** Adds a widget of {@code type} at the screen centre with the player's default scale and opacity. */
-  void add(HudWidgetType type) {
+  public void add(HudWidgetType type) {
     HudConfig config = renderer.config();
     String source = "";
     String variant = "";
@@ -247,19 +273,40 @@ public final class HudEditScreen implements UiScreen {
       variant = HudWidgetSpec.LINE;
     } else if (type == HudWidgetType.GAUGE) {
       source = HudStatus.TPS;
-    } else if (type == HudWidgetType.MAP) {
-      List<HudData.MapChoice> maps = renderer.data().maps();
-      if (!maps.isEmpty()) {
-        source = maps.get(0).id();
-        variant = maps.get(0).gridW() + "x" + maps.get(0).gridH();
-      }
     }
     String key = layout.freshKey(type);
     commit(layout.added(new HudWidgetSpec(key, type, source, variant, new HudPlacement(HudAnchor.CENTER, 0.0, 0.0,
-        config.defaultScale(), config.defaultOpacity(), true, 0.0))));
+        0.0, 0.0, config.defaultScale(), config.defaultOpacity(), true))));
     selected = key;
     addMenu = false;
     dirty = true;
+    if (type == HudWidgetType.MAP) {
+      pickMap(key, true);
+    }
+  }
+
+  /**
+   * Opens the map picker for widget {@code key}. Confirming sets its renderer and wall size; cancelling the picker that
+   * an add opened takes the new widget out again.
+   */
+  public void pickMap(String key, boolean added) {
+    HudWidgetSpec spec = layout.widget(key);
+    if (spec == null) {
+      return;
+    }
+    int[] grid = MapWidget.grid(spec.variant());
+    ReactClient.host().open(new MapPickerScreen(spec.source(), grid[0], grid[1], (MapsTab.Pick pick) -> {
+      HudWidgetSpec current = layout.widget(key);
+      if (current != null) {
+        commit(layout.replaced(current.sourced(pick.rendererId()).varied(pick.gridW() + "x" + pick.gridH())));
+      }
+      ReactClient.host().open(this);
+    }, () -> {
+      if (added && layout.widget(key) != null && layout.widget(key).source().isEmpty()) {
+        undo();
+      }
+      ReactClient.host().open(this);
+    }));
   }
 
   void remove() {
@@ -281,16 +328,25 @@ public final class HudEditScreen implements UiScreen {
         && event.y() >= inspectorY && event.y() < inspectorY + inspectorH) {
       return true;
     }
-    for (int index = renderer.count() - 1; index >= 0; index--) {
-      HudRect rect = renderer.rect(index);
-      boolean handle = event.x() >= rect.right() - HANDLE && event.x() <= rect.right() + 1
-          && event.y() >= rect.bottom() - HANDLE && event.y() <= rect.bottom() + 1;
-      if (!rect.contains(event.x(), event.y()) && !handle) {
-        continue;
+    int hit = -1;
+    int hitEdges = 0;
+    for (int index = renderer.count() - 1; index >= 0 && hit < 0; index--) {
+      int grabbed = edgesAt(renderer.rect(index), event.x(), event.y());
+      if (grabbed != 0) {
+        hit = index;
+        hitEdges = grabbed;
       }
-      String key = renderer.spec(index).key();
-      selected = key;
-      drag = handle ? Drag.RESIZE : Drag.MOVE;
+    }
+    for (int index = renderer.count() - 1; index >= 0 && hit < 0; index--) {
+      if (renderer.rect(index).contains(event.x(), event.y())) {
+        hit = index;
+      }
+    }
+    if (hit >= 0) {
+      HudRect rect = renderer.rect(hit);
+      selected = renderer.spec(hit).key();
+      drag = hitEdges != 0 ? Drag.RESIZE : Drag.MOVE;
+      edges = hitEdges;
       pressX = event.x();
       pressY = event.y();
       moved = false;
@@ -298,7 +354,7 @@ public final class HudEditScreen implements UiScreen {
       start.set(rect);
       others.clear();
       for (int other = 0; other < renderer.count(); other++) {
-        if (other != index && renderer.spec(other).placement().visible()) {
+        if (other != hit && renderer.spec(other).placement().visible()) {
           others.add(new HudRect().set(renderer.rect(other)));
         }
       }
@@ -332,33 +388,73 @@ public final class HudEditScreen implements UiScreen {
       snap.snap(moving, others, others.size(), width, height);
       moving.x = Math.max(0, Math.min(width - moving.w, moving.x));
       moving.y = Math.max(0, Math.min(height - moving.h, moving.y));
-      next = layout.replaced(spec.placed(HudGeometry.anchorAt(placement, moving, width, height)));
+      next = layout.replaced(spec.placed(HudGeometry.anchorAt(placement, moving, renderer.factor(), width, height,
+          false)));
     } else {
-      next = layout.replaced(spec.placed(resized(spec, placement, start.w + dx)));
+      resize(layout.indexOf(selected), dx, dy);
+      next = layout.replaced(spec.placed(HudGeometry.anchorAt(placement, moving, renderer.factor(), width, height,
+          true)));
     }
     layout = next;
     renderer.preview(next);
     return true;
   }
 
-  /** The placement after dragging the handle to a screen width of {@code targetW}; keeps the top-left corner. */
-  private HudPlacement resized(HudWidgetSpec spec, HudPlacement placement, int targetW) {
-    int index = layout.indexOf(spec.key());
-    HudWidget widget = renderer.widget(index);
-    HudPlacement next;
-    if (widget.widthAdjustable()) {
-      next = placement.widened(Math.max(HudPlacement.MIN_WIDTH, targetW / placement.scale()));
-    } else {
-      next = placement.scaled(snapScale(placement.scale() * Math.max(1, targetW) / Math.max(1, start.w)));
+  /**
+   * Moves the grabbed edges of the start rectangle by {@code dx}, {@code dy} into {@link #moving}: snapped to guides,
+   * no smaller than the widget's minimum and inside the screen; the opposite edges stay put.
+   */
+  private void resize(int index, int dx, int dy) {
+    int minW = (int) Math.ceil(minimumUnits(index, true) * renderer.factor());
+    int minH = (int) Math.ceil(minimumUnits(index, false) * renderer.factor());
+    int left = start.x;
+    int top = start.y;
+    int right = start.right();
+    int bottom = start.bottom();
+    if ((edges & HudSnap.LEFT) != 0) {
+      left = Math.max(0, Math.min(right - minW, start.x + dx));
+    } else if ((edges & HudSnap.RIGHT) != 0) {
+      right = Math.min(width, Math.max(left + minW, start.right() + dx));
     }
-    double factor = next.scale() / placement.scale();
-    HudRect rect = moving.set(start.x, start.y, (int) Math.round(next.width() > 0 ? next.width() * next.scale()
-        : start.w * factor), (int) Math.round(start.h * factor));
-    return HudGeometry.anchorAt(next, rect, width, height);
+    if ((edges & HudSnap.TOP) != 0) {
+      top = Math.max(0, Math.min(bottom - minH, start.y + dy));
+    } else if ((edges & HudSnap.BOTTOM) != 0) {
+      bottom = Math.min(height, Math.max(top + minH, start.bottom() + dy));
+    }
+    moving.set(left, top, right - left, bottom - top);
+    snap.snapEdges(moving, edges, others, others.size(), width, height);
+    if (moving.w < minW || moving.h < minH || moving.x < 0 || moving.y < 0 || moving.right() > width
+        || moving.bottom() > height) {
+      moving.set(left, top, right - left, bottom - top);
+      snap.guideX = HudSnap.NONE;
+      snap.guideY = HudSnap.NONE;
+    }
   }
 
-  private static double snapScale(double scale) {
-    return Math.round(scale / 0.05) * 0.05;
+  /**
+   * The edges of {@code rect} within {@link #GRAB} of the point, as {@link HudSnap} edge bits; 0 when the point is
+   * on none. Corners grab two edges.
+   */
+  static int edgesAt(HudRect rect, double x, double y) {
+    boolean acrossX = x >= rect.x - GRAB && x <= rect.right() + GRAB;
+    boolean acrossY = y >= rect.y - GRAB && y <= rect.bottom() + GRAB;
+    if (!acrossX || !acrossY) {
+      return 0;
+    }
+    int grabX = Math.min(GRAB, Math.max(1, rect.w / 4));
+    int grabY = Math.min(GRAB, Math.max(1, rect.h / 4));
+    int result = 0;
+    if (Math.abs(x - rect.x) <= grabX) {
+      result |= HudSnap.LEFT;
+    } else if (Math.abs(x - rect.right()) <= grabX) {
+      result |= HudSnap.RIGHT;
+    }
+    if (Math.abs(y - rect.y) <= grabY) {
+      result |= HudSnap.TOP;
+    } else if (Math.abs(y - rect.bottom()) <= grabY) {
+      result |= HudSnap.BOTTOM;
+    }
+    return result;
   }
 
   private boolean release(double x, double y) {
@@ -402,13 +498,26 @@ public final class HudEditScreen implements UiScreen {
     draw.hairlineH(rect.x - 1, rect.right() + 1, rect.bottom(), theme.line());
     draw.hairlineV(rect.x - 1, rect.y - 1, rect.bottom() + 1, theme.line());
     draw.hairlineV(rect.right(), rect.y - 1, rect.bottom() + 1, theme.line());
-    draw.fill(rect.x - 3, rect.y - 3, rect.x + 1, rect.y + 1, theme.line());
-    draw.fill(rect.right() - 1, rect.y - 3, rect.right() + 3, rect.y + 1, theme.line());
-    draw.fill(rect.x - 3, rect.bottom() - 1, rect.x + 1, rect.bottom() + 3, theme.line());
-    draw.fill(rect.right() - HANDLE + 1, rect.bottom() - HANDLE + 1, rect.right() + 3, rect.bottom() + 3, theme.line());
-    String info = rect.w + " x " + rect.h + "  " + Lang.get(anchorKey(spec.placement().anchor())).toUpperCase(Locale.ROOT);
-    int labelY = rect.y - 4 - UiFont.CAPTION.size() >= 0 ? rect.y - 4 - UiFont.CAPTION.size() : rect.bottom() + 5;
+    int midX = rect.x + rect.w / 2;
+    int midY = rect.y + rect.h / 2;
+    knob(draw, rect.x - 1, rect.y - 1, theme);
+    knob(draw, midX, rect.y - 1, theme);
+    knob(draw, rect.right(), rect.y - 1, theme);
+    knob(draw, rect.x - 1, midY, theme);
+    knob(draw, rect.right(), midY, theme);
+    knob(draw, rect.x - 1, rect.bottom(), theme);
+    knob(draw, midX, rect.bottom(), theme);
+    knob(draw, rect.right(), rect.bottom(), theme);
+    double factor = renderer.factor();
+    String info = Math.round(rect.w / factor) + " x " + Math.round(rect.h / factor) + "  "
+        + Lang.get(anchorKey(spec.placement().anchor())).toUpperCase(Locale.ROOT);
+    int labelY = rect.y - 5 - UiFont.CAPTION.size() >= 0 ? rect.y - 5 - UiFont.CAPTION.size() : rect.bottom() + 5;
     draw.text(info, rect.x, labelY, theme.line(), UiFont.CAPTION, true);
+  }
+
+  private static void knob(UiDraw draw, int x, int y, Theme theme) {
+    draw.fill(x - KNOB, y - KNOB, x + KNOB + 1, y + KNOB + 1, theme.panel() | 0xFF000000);
+    draw.fill(x - KNOB + 1, y - KNOB + 1, x + KNOB, y + KNOB, theme.line());
   }
 
   private static void dashedRect(UiDraw draw, HudRect rect, int argb) {
@@ -510,23 +619,30 @@ public final class HudEditScreen implements UiScreen {
   private void inspector(UiDraw draw, HudWidgetSpec spec) {
     int index = layout.indexOf(spec.key());
     HudRect rect = renderer.rect(index);
-    HudWidget widget = renderer.widget(index);
     HudPlacement placement = spec.placement();
-    boolean source = spec.type() == HudWidgetType.GRAPH || spec.type() == HudWidgetType.GAUGE
-        || spec.type() == HudWidgetType.MAP;
-    boolean variant = spec.type() == HudWidgetType.GRAPH || spec.type() == HudWidgetType.MAP;
-    int rows = 6 + (source ? 1 : 0) + (variant ? 1 : 0) + (widget.widthAdjustable() ? 1 : 0);
+    boolean map = spec.type() == HudWidgetType.MAP;
+    boolean source = spec.type() == HudWidgetType.GRAPH || spec.type() == HudWidgetType.GAUGE || map;
+    boolean variant = spec.type() == HudWidgetType.GRAPH;
+    int rows = 8 + (source ? 1 : 0) + (variant ? 1 : 0);
     inspectorH = Tokens.HEADER + rows * (HudControls.HEIGHT + 2) + 6;
     inspectorY = Math.max(4, Math.min(height - inspectorH - 4, (height - inspectorH) / 2));
     int y = inspectorY + Tokens.HEADER;
-    if (source) {
+    int left = inspectorX + 6;
+    int inner = INSPECTOR_W - 12;
+    if (map) {
+      controls.text(left, y, 52, Lang.get("react.client.hud.edit.source"), true);
+      String label = spec.source().isEmpty() ? Lang.get("react.client.hud.edit.choose")
+          : clip(mapName(spec), MAP_NAME) + " " + variantLabel(spec);
+      controls.button(left + 54, y, inner - 54, label, Glyph.MAP, () -> pickMap(spec.key(), false));
+      y += HudControls.HEIGHT + 2;
+    } else if (source) {
       stepper(y, "react.client.hud.edit.source", sourceLabel(spec), () -> cycleSource(spec, -1),
           () -> cycleSource(spec, 1));
       y += HudControls.HEIGHT + 2;
     }
     if (variant) {
-      stepper(y, "react.client.hud.edit.variant", variantLabel(spec), () -> cycleVariant(spec, -1),
-          () -> cycleVariant(spec, 1));
+      stepper(y, "react.client.hud.edit.variant", variantLabel(spec), () -> cycleVariant(spec),
+          () -> cycleVariant(spec));
       y += HudControls.HEIGHT + 2;
     }
     stepper(y, "react.client.hud.edit.scale", String.format(Locale.ROOT, "%.2f", placement.scale()),
@@ -537,17 +653,13 @@ public final class HudEditScreen implements UiScreen {
         () -> commit(layout.replaced(spec.placed(placement.faded(placement.opacity() - OPACITY_STEP)))),
         () -> commit(layout.replaced(spec.placed(placement.faded(placement.opacity() + OPACITY_STEP)))));
     y += HudControls.HEIGHT + 2;
-    if (widget.widthAdjustable()) {
-      double current = placement.width() > 0.0 ? placement.width() : rect.w / placement.scale();
-      stepper(y, "react.client.hud.edit.width", placement.width() > 0.0 ? Long.toString(Math.round(placement.width()))
-              : Lang.get("react.client.hud.edit.auto"),
-          () -> commit(layout.replaced(spec.placed(placement.widened(Math.max(HudPlacement.MIN_WIDTH,
-              current - WIDTH_STEP))))),
-          () -> commit(layout.replaced(spec.placed(placement.widened(current + WIDTH_STEP)))));
-      y += HudControls.HEIGHT + 2;
-    }
-    int left = inspectorX + 6;
-    int inner = INSPECTOR_W - 12;
+    double factor = renderer.factor();
+    stepper(y, "react.client.hud.edit.width", Long.toString(Math.round(rect.w / factor)),
+        () -> grow(spec, -SIZE_STEP, 0), () -> grow(spec, SIZE_STEP, 0));
+    y += HudControls.HEIGHT + 2;
+    stepper(y, "react.client.hud.edit.height", Long.toString(Math.round(rect.h / factor)),
+        () -> grow(spec, 0, -SIZE_STEP), () -> grow(spec, 0, SIZE_STEP));
+    y += HudControls.HEIGHT + 2;
     controls.text(left, y, 52, Lang.get("react.client.hud.edit.visible"), true);
     String state = Lang.get(placement.visible() ? "react.client.hud.edit.on" : "react.client.hud.edit.off");
     controls.button(left + 54, y, inner - 54, state, placement.visible() ? Glyph.EYE : Glyph.EYE_OFF,
@@ -558,7 +670,7 @@ public final class HudEditScreen implements UiScreen {
     y += HudControls.HEIGHT + 2;
     controls.button(left, y, inner, Lang.get("react.client.hud.edit.reset"), Glyph.RESET,
         () -> commit(layout.replaced(spec.placed(new HudPlacement(placement.anchor(), placement.offsetX(),
-            placement.offsetY(), 1.0, 1.0, placement.visible(), 0.0)))));
+            placement.offsetY(), 0.0, 0.0, 1.0, 1.0, placement.visible())))));
     y += HudControls.HEIGHT + 2;
     controls.button(left, y, inner, Lang.get("react.client.hud.edit.remove"), Glyph.DELETE, this::remove);
   }
@@ -576,19 +688,20 @@ public final class HudEditScreen implements UiScreen {
     if (spec.source().isEmpty()) {
       return Tokens.MISSING;
     }
-    if (spec.type() == HudWidgetType.MAP) {
-      for (HudData.MapChoice choice : renderer.data().maps()) {
-        if (choice.id().equals(spec.source())) {
-          return clip(choice.name());
-        }
-      }
-      return clip(spec.source());
-    }
-    return clip(renderer.data().label(spec.source()));
+    return clip(renderer.data().label(spec.source()), SOURCE_NAME);
   }
 
-  private static String clip(String text) {
-    return text.length() > 12 ? text.substring(0, 11) + "." : text;
+  private String mapName(HudWidgetSpec spec) {
+    for (HudData.MapChoice choice : renderer.data().maps()) {
+      if (choice.id().equals(spec.source())) {
+        return choice.name();
+      }
+    }
+    return spec.source();
+  }
+
+  private static String clip(String text, int max) {
+    return text.length() > max ? text.substring(0, max - 1) + "." : text;
   }
 
   private String variantLabel(HudWidgetSpec spec) {
@@ -602,34 +715,20 @@ public final class HudEditScreen implements UiScreen {
 
   private void cycleSource(HudWidgetSpec spec, int direction) {
     renderer.wantPickers();
-    List<String> choices = sourceChoices(spec);
+    List<String> choices = sourceChoices();
     if (choices.isEmpty()) {
       return;
     }
     int index = choices.indexOf(spec.source());
     String next = choices.get(Math.floorMod(index < 0 ? (direction > 0 ? -1 : 0) + direction : index + direction,
         choices.size()));
-    HudWidgetSpec changed = spec.sourced(next);
-    if (spec.type() == HudWidgetType.MAP) {
-      for (HudData.MapChoice choice : renderer.data().maps()) {
-        if (choice.id().equals(next)) {
-          changed = changed.varied(choice.gridW() + "x" + choice.gridH());
-        }
-      }
-    }
-    commit(layout.replaced(changed));
+    commit(layout.replaced(spec.sourced(next)));
   }
 
-  /** Map renderer ids, or sampler ids: the full catalog when it has arrived, else the monitor's and the HUD's. */
-  List<String> sourceChoices(HudWidgetSpec spec) {
+  /** Sampler ids: the full catalog when it has arrived, else the monitor's and the HUD's. */
+  List<String> sourceChoices() {
     List<String> choices = new ArrayList<>();
     HudData data = renderer.data();
-    if (spec.type() == HudWidgetType.MAP) {
-      for (HudData.MapChoice choice : data.maps()) {
-        choices.add(choice.id());
-      }
-      return choices;
-    }
     if (!data.samplerIds().isEmpty()) {
       choices.addAll(data.samplerIds());
       return choices;
@@ -655,18 +754,7 @@ public final class HudEditScreen implements UiScreen {
     }
   }
 
-  private void cycleVariant(HudWidgetSpec spec, int direction) {
-    if (spec.type() == HudWidgetType.MAP) {
-      int[] grid = MapWidget.grid(spec.variant());
-      int index = 0;
-      for (int candidate = 0; candidate < GRIDS.length; candidate++) {
-        if (GRIDS[candidate].equals(grid[0] + "x" + grid[1])) {
-          index = candidate;
-        }
-      }
-      commit(layout.replaced(spec.varied(GRIDS[Math.floorMod(index + direction, GRIDS.length)])));
-      return;
-    }
+  private void cycleVariant(HudWidgetSpec spec) {
     commit(layout.replaced(spec.varied(HudWidgetSpec.AREA.equals(spec.variant()) ? HudWidgetSpec.LINE
         : HudWidgetSpec.AREA)));
   }

@@ -105,7 +105,7 @@ class HudRendererTest {
     screen.render(draw, 0, 0, 0L);
     screen.select("monitor-1");
     screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.RIGHT, 0, 0));
-    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.DOWN, 0, UiKeys.MOD_SHIFT));
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.DOWN, 0, UiKeys.MOD_CONTROL));
     HudPlacement placement = screen.layout().widget("monitor-1").placement();
     assertEquals(7.0, placement.offsetX());
     assertEquals(16.0, placement.offsetY());
@@ -124,11 +124,13 @@ class HudRendererTest {
     release(screen, rect.right() + 38, rect.bottom() - 2);
     placement = screen.layout().widget("monitor-1").placement();
     assertEquals(rect.w + 40.0, placement.width());
+    assertEquals(rect.h, placement.height());
     assertEquals(HudAnchor.TOP_LEFT, placement.anchor());
     assertEquals(7.0, placement.offsetX());
 
     screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.Z, 0, UiKeys.MOD_CONTROL));
     assertEquals(0.0, screen.layout().widget("monitor-1").placement().width());
+    assertEquals(0.0, screen.layout().widget("monitor-1").placement().height());
   }
 
   @Test
