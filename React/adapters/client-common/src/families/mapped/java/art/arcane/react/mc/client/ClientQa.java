@@ -1,5 +1,6 @@
 package art.arcane.react.mc.client;
 
+import art.arcane.react.client.ClientKeyBind;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.qa.Qa;
@@ -13,7 +14,9 @@ import art.arcane.react.client.ui.UiKeyEvent;
 import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiMouseEvent;
 import art.arcane.react.client.ui.UiScreen;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.sounds.SoundSource;
@@ -203,6 +206,12 @@ final class ClientQa {
             case "qa":
                 bridge(host, argument);
                 break;
+            case "bind":
+                bind(argument);
+                break;
+            case "press-bind":
+                pressBind(argument);
+                break;
             case "quit":
                 log("ok quit");
                 minecraft.stop();
@@ -290,6 +299,48 @@ final class ClientQa {
         boolean handled = screen != null && screen.scroll(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]),
                 Double.parseDouble(parts[2]));
         log("ok scroll " + argument + " handled=" + handled);
+    }
+
+    /** {@code bind <name> <uiKey>}: binds React's mapping {@code key.react.<name>} to a key, as the controls screen does. */
+    private void bind(String argument) {
+        String[] parts = argument.trim().split("\\s+");
+        KeyMapping mapping = mapping(parts[0]);
+        if (mapping == null || parts.length < 2) {
+            log("FAIL bind " + argument);
+            return;
+        }
+        mapping.setKey(McInput.binding(Integer.parseInt(parts[1])));
+        KeyMapping.resetMapping();
+        log("ok bind " + parts[0] + " bound=" + ReactClient.boundKey(bindOf(parts[0])));
+    }
+
+    /** {@code press-bind <name>}: presses React's mapping the way the game does outside screens. */
+    private void pressBind(String argument) {
+        KeyMapping mapping = mapping(argument.trim());
+        if (mapping == null) {
+            log("FAIL press-bind " + argument);
+            return;
+        }
+        KeyMapping.click(InputConstants.getKey(mapping.saveString()));
+        log("ok press-bind " + argument.trim());
+    }
+
+    private static KeyMapping mapping(String name) {
+        for (KeyMapping mapping : MinecraftClientPlatform.keyMappings()) {
+            if (mapping.getName().equals("key.react." + name)) {
+                return mapping;
+            }
+        }
+        return null;
+    }
+
+    private static ClientKeyBind bindOf(String name) {
+        for (ClientKeyBind bind : ClientKeyBind.values()) {
+            if (bind.translationKey().equals("key.react." + name)) {
+                return bind;
+            }
+        }
+        return ClientKeyBind.CONSOLE;
     }
 
     private void key(MinecraftUiHost host, String argument) {

@@ -33,5 +33,21 @@
   "react.client.place.health": "Health",
   "react.client.place.load": "Load",
   "react.client.place.maps": "Maps",
-  "react.client.place.controls": "Controls"
+  "react.client.place.controls": "Controls",
+  "react.client.console.unit.tps": "TPS",
+  "react.client.console.unit.ms": "ms",
+  "react.client.palette.no_match": "No match",
+  "react.client.palette.kind.place": "Place",
+  "react.client.palette.kind.feature": "Feature",
+  "react.client.palette.kind.tweak": "Tweak",
+  "react.client.palette.kind.config": "Config",
+  "react.client.palette.kind.action": "Action",
+  "react.client.palette.kind.metric": "Metric",
+  "react.client.palette.kind.owner": "Owner",
+  "react.client.palette.kind.world": "World",
+  "react.client.palette.kind.map": "Map",
+  "react.client.palette.kind.layout": "Layout",
+  "react.client.palette.kind.theme": "Theme",
+  "react.client.palette.kind.skin": "Skin",
+  "react.client.palette.kind.command": "Command"
 }

@@ -11,6 +11,7 @@ import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiSurfaces;
 import art.arcane.react.mod.network.UiClientInbound;
 import net.minecraft.SharedConstants;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -159,17 +160,23 @@ public final class MinecraftClientPlatform implements ClientPlatform {
         boolean alt = bind.modifierKey() != UiKeys.UNBOUND;
         KeyMapping mapping = keys.create(bind.translationKey(), McInput.binding(bind.defaultKey()), alt, category);
         mappings.add(mapping);
-        if (!alt || keys.nativeModifiers()) {
-            return mapping::consumeClick;
-        }
+        boolean checkModifier = alt && !keys.nativeModifiers();
         int modifier = bind.modifierKey();
-        return () -> {
-            while (mapping.consumeClick()) {
-                if (!mapping.isDefault() || McInput.down(modifier)) {
-                    return true;
+        return new ClientKey() {
+            @Override
+            public boolean consumeClick() {
+                while (mapping.consumeClick()) {
+                    if (!checkModifier || !mapping.isDefault() || McInput.down(modifier)) {
+                        return true;
+                    }
                 }
+                return false;
             }
-            return false;
+
+            @Override
+            public int boundKey() {
+                return McInput.bound(InputConstants.getKey(mapping.saveString()));
+            }
         };
     }
 

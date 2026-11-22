@@ -26,6 +26,8 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,6 +37,7 @@ class ConsoleScreenTest {
   private final ClientSession session = new ClientSession();
   private final NullDraw draw = new NullDraw(640, 360);
   private final String prefix = "p" + RUN.incrementAndGet() + "-";
+  private final Router router = new Router();
 
   @BeforeEach
   void english() {
@@ -137,6 +140,127 @@ class ConsoleScreenTest {
     throw new AssertionError("no place name led to b");
   }
 
+  @Test
+  void aLetterOpensThePaletteWithItTyped() {
+    ConsoleScreen screen = ready(Route.of(prefix + "a"));
+    screen.character('l', 0);
+    assertTrue(screen.palette().isOpen());
+    assertEquals("l", screen.palette().query());
+    screen.character('o', 0);
+    assertEquals("lo", screen.palette().query());
+    assertEquals(prefix + "a", screen.current().id());
+  }
+
+  @Test
+  void slashAndControlKOpenAnEmptyPalette() {
+    ConsoleScreen screen = ready(Route.of(prefix + "a"));
+    screen.character('/', 0);
+    assertTrue(screen.palette().isOpen());
+    assertEquals("", screen.palette().query());
+    escape(screen);
+    assertFalse(screen.palette().isOpen());
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, 75, 0, UiKeys.MOD_CONTROL));
+    assertTrue(screen.palette().isOpen());
+  }
+
+  @Test
+  void escapeClosesThePaletteBeforeTheRouteMoves() {
+    ConsoleScreen screen = ready(Route.of(prefix + "a", "x"));
+    screen.palette("q");
+    escape(screen);
+    assertFalse(screen.palette().isOpen());
+    assertEquals(Route.of(prefix + "a", "x"), screen.route());
+    escape(screen);
+    assertEquals(Route.of(prefix + "a"), screen.route());
+  }
+
+  @Test
+  void parametersGoBeforeSegments() {
+    ConsoleScreen screen = ready(Route.parse(prefix + "a/x?window=1h"));
+    escape(screen);
+    assertEquals(Route.of(prefix + "a"), screen.route());
+    screen.go(Route.parse(prefix + "a?window=1h"));
+    escape(screen);
+    assertEquals(Route.of(prefix + "a"), screen.route());
+  }
+
+  @Test
+  void thePaletteListsOnlyPlacesTheRoleMayEnter() {
+    ConsoleScreen screen = screen(Route.of(prefix + "a"));
+    accept(ClientRole.VIEWER);
+    screen.render(draw, 0, 0, 0L);
+    screen.palette("");
+    List<String> ids = new ArrayList<>();
+    for (PaletteEntry entry : screen.palette().shown()) {
+      ids.add(entry.id());
+    }
+    assertEquals(List.of(prefix + "a", prefix + "b"), ids);
+  }
+
+  @Test
+  void aPlacePaletteEntryGoesThere() {
+    ConsoleScreen screen = ready(Route.of(prefix + "a"));
+    screen.palette("");
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.DOWN, 0, 0));
+    screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.ENTER, 0, 0));
+    assertEquals(prefix + "b", screen.current().id());
+    assertFalse(screen.palette().isOpen());
+  }
+
+  @Test
+  void eachPlaceRemembersItsRoute() {
+    ConsoleScreen screen = ready(Route.of(prefix + "a", "x", "y"));
+    screen.character('2', 0);
+    screen.go(Route.of(prefix + "b", "owner"));
+    screen.character('1', 0);
+    assertEquals(Route.of(prefix + "a", "x", "y"), screen.route());
+    screen.character('2', 0);
+    assertEquals(Route.of(prefix + "b", "owner"), screen.route());
+  }
+
+  @Test
+  void theConsoleReopensOnTheRouteItClosedOn() {
+    ConsoleScreen screen = ready(Route.of(prefix + "b", "owner"));
+    screen.closed();
+    assertEquals(Route.of(prefix + "b", "owner"), router.last());
+    ConsoleScreen again = ready(router.last());
+    assertEquals(Route.of(prefix + "b", "owner"), again.route());
+    again.closed();
+  }
+
+  @Test
+  void openGoesInTheConsoleOnDisplay() {
+    ConsoleScreen screen = ready(Route.of(prefix + "a"));
+    assertSame(screen, ConsoleScreen.displayed());
+    ConsoleScreen.open(Route.of(prefix + "b", "x"));
+    assertEquals(Route.of(prefix + "b", "x"), screen.route());
+    screen.closed();
+    assertNull(ConsoleScreen.displayed());
+  }
+
+  @Test
+  void theFrameKeepsItsSizeInEveryPlace() {
+    ConsoleScreen screen = ready(Route.of(prefix + "a"));
+    int[] first = ((Probe) screen.current()).grid;
+    screen.character('2', 0);
+    screen.render(draw, 0, 0, 0L);
+    assertArrayEquals(first, ((Probe) screen.current()).grid);
+    screen.palette("x");
+    screen.render(draw, 0, 0, 0L);
+    assertArrayEquals(first, ((Probe) screen.current()).grid);
+  }
+
+  @Test
+  void escapeClosesWhenThePlaceKeepsItsRoute() {
+    ConsoleScreen screen = ready(Route.of(prefix + "a", "x"));
+    Probe place = (Probe) screen.current();
+    place.floor = Route.of(prefix + "a", "x");
+    events.clear();
+    escape(screen);
+    assertEquals(Route.of(prefix + "a", "x"), screen.route());
+    assertEquals(List.of(prefix + "a:navigate " + prefix + "a"), events);
+  }
+
   private void escape(ConsoleScreen screen) {
     screen.key(new UiKeyEvent(UiKeyEvent.Action.PRESS, UiKeys.ESCAPE, 0, 0));
   }
@@ -151,7 +275,7 @@ class ConsoleScreenTest {
   private ConsoleScreen screen(Route route) {
     List<Supplier<Place>> places = List.of(() -> new Probe(prefix + "a", ClientRole.VIEWER),
         () -> new Probe(prefix + "b", ClientRole.VIEWER), () -> new Probe(prefix + "admin", ClientRole.ADMIN));
-    ConsoleScreen screen = new ConsoleScreen(session, places, route);
+    ConsoleScreen screen = new ConsoleScreen(session, null, places, route, router);
     screen.init(640, 360);
     return screen;
   }
@@ -166,6 +290,7 @@ class ConsoleScreenTest {
     private Route route;
     private int[] grid = new int[0];
     private int backs;
+    private Route floor;
 
     private Probe(String id, ClientRole role) {
       this.id = id;
@@ -213,7 +338,7 @@ class ConsoleScreenTest {
 
     @Override
     public void navigate(Route next) {
-      route = next;
+      route = floor != null && next.depth() < floor.depth() ? floor : next;
       events.add(id + ":navigate " + next.format());
     }
 

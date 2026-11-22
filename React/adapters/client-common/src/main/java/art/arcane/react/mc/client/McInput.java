@@ -88,6 +88,11 @@ final class McInput {
         return key == InputConstants.UNKNOWN.getValue() ? InputConstants.UNKNOWN : InputConstants.Type.KEYBOARD.getOrCreate(key);
     }
 
+    /** The GLFW code a mapping is bound to, or {@link UiKeys#UNBOUND} for none or a mouse button. */
+    static int bound(InputConstants.Key key) {
+        return key.getType() == InputConstants.Type.KEYBOARD ? toUi(key.getValue()) : UiKeys.UNBOUND;
+    }
+
     static int scanCode(KeyEvent event) {
         return event.key();
     }

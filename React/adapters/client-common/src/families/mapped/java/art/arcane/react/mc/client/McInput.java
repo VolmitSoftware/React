@@ -15,6 +15,11 @@ final class McInput {
         return uiKey == UiKeys.UNBOUND ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(uiKey);
     }
 
+    /** The GLFW code a mapping is bound to, or {@link UiKeys#UNBOUND} for none, a scan code or a mouse button. */
+    static int bound(InputConstants.Key key) {
+        return key.getType() == InputConstants.Type.KEYSYM && key.getValue() >= 0 ? key.getValue() : UiKeys.UNBOUND;
+    }
+
     static boolean down(int uiKey) {
         return uiKey != UiKeys.UNBOUND && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), uiKey);
     }

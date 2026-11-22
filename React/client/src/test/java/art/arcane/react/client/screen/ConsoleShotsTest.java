@@ -55,16 +55,22 @@ class ConsoleShotsTest {
     for (Style style : Style.values()) {
       for (String route : ROUTES) {
         String name = route.replace('/', '-') + "-" + style.id();
-        shot(name + "-mono", route, style, Theme.MONO, 640, 360, 2.0, ClientRole.ADMIN);
-        shot(name + "-cyan", route, style, Theme.CYAN, 640, 360, 2.0, ClientRole.ADMIN);
+        shot(name + "-mono", route, style, Theme.MONO, 640, 360, 2.0, ClientRole.ADMIN, null);
+        shot(name + "-cyan", route, style, Theme.CYAN, 640, 360, 2.0, ClientRole.ADMIN, null);
       }
-      shot("health-" + style.id() + "-small", "health", style, Theme.MONO, 320, 180, 4.0, ClientRole.ADMIN);
-      shot("controls-" + style.id() + "-viewer", "controls", style, Theme.MONO, 640, 360, 2.0, ClientRole.VIEWER);
+      shot("health-" + style.id() + "-small", "health", style, Theme.MONO, 320, 180, 4.0, ClientRole.ADMIN, null);
+      shot("health-" + style.id() + "-regular", "health", style, Theme.AMBER, 480, 270, 2.0, ClientRole.ADMIN, null);
+      shot("controls-" + style.id() + "-viewer", "controls", style, Theme.MONO, 640, 360, 2.0, ClientRole.VIEWER,
+          null);
+      shot("palette-" + style.id(), "load/owner", style, Theme.MONO, 640, 360, 2.0, ClientRole.ADMIN, "");
+      shot("palette-" + style.id() + "-query", "health", style, Theme.CYAN, 640, 360, 2.0, ClientRole.ADMIN, "o");
+      shot("palette-" + style.id() + "-none", "health", style, Theme.MONO, 640, 360, 2.0, ClientRole.ADMIN, "zzq");
+      shot("palette-" + style.id() + "-small", "maps", style, Theme.MONO, 320, 180, 4.0, ClientRole.ADMIN, "a");
     }
   }
 
   private static void shot(String name, String route, Style style, Theme theme, int width, int height, double scale,
-      ClientRole role) throws IOException {
+      ClientRole role, String palette) throws IOException {
     long surfaces = SurfaceSlot.usedBytes();
     FixtureServer server = FixtureServer.load("paper", role);
     Motion.clock(server::now);
@@ -73,7 +79,7 @@ class ConsoleShotsTest {
     List<Supplier<Place>> places = List.of(
         () -> new HealthPlace(List.of(() -> new OverviewTab(sources), () -> new TimingsTab(sources),
             () -> new MemoryTab(sources))), LoadPlace::new, MapsPlace::new, ControlsPlace::new);
-    ConsoleScreen screen = new ConsoleScreen(server.session, places, Route.parse(route));
+    ConsoleScreen screen = new ConsoleScreen(server.session, server.feed, places, Route.parse(route), new Router());
     screen.init(width, height);
     SoftwareDraw scratch = new SoftwareDraw(width, height, scale);
     try {
@@ -85,6 +91,9 @@ class ConsoleShotsTest {
       }
     } finally {
       scratch.dispose();
+    }
+    if (palette != null) {
+      screen.palette(palette);
     }
     server.advance(1_000L);
     Path out = Shots.directory().resolve("console-" + name.toLowerCase(Locale.ROOT) + ".png");

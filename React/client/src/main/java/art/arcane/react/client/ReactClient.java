@@ -19,6 +19,7 @@ import art.arcane.react.client.screen.Places;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiHost;
+import art.arcane.react.client.ui.UiKeys;
 import art.arcane.react.client.ui.UiSurfaces;
 
 import java.util.ArrayDeque;
@@ -74,6 +75,7 @@ public final class ReactClient {
     HUD.install();
     MapClient.install();
     Places.install();
+    ConsoleScreen.install();
     HudQa.install();
   }
 
@@ -182,6 +184,12 @@ public final class ReactClient {
   /** Calls {@code listener} after every session state change. */
   public static void onSession(Consumer<ClientSession> listener) {
     SESSION_LISTENERS.add(listener);
+  }
+
+  /** The key {@code bind} is bound to now, so screens can honour it while the game ignores key mappings. */
+  public static int boundKey(ClientKeyBind bind) {
+    ClientKey key = KEYS.get(bind);
+    return key == null ? UiKeys.UNBOUND : key.boundKey();
   }
 
   public static boolean replaceVanilla() {

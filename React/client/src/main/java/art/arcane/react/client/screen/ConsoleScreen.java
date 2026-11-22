@@ -1,8 +1,10 @@
 package art.arcane.react.client.screen;
 
+import art.arcane.react.client.ClientKeyBind;
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
+import art.arcane.react.client.data.HudFeed;
 import art.arcane.react.client.protocol.ClientCapabilities;
 import art.arcane.react.client.protocol.ClientRole;
 import art.arcane.react.client.ui.Chrome;
@@ -26,96 +28,132 @@ import art.arcane.react.client.ui.kit.Skeleton;
 import art.arcane.react.client.ui.kit.Slip;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The console shell: a fixed frame with the top bar (title, place names, role, theme chip), the context bar
- * (breadcrumb, the place's tools), the content grid and the status line (server, request feedback). It hosts the four
- * places and remembers, for the session, the route it closed on. The game HUD hides while it is open.
+ * The console shell: a fixed frame with the top bar, the context bar (breadcrumb, the place's tools), the content grid
+ * and the status line (server, request feedback), the palette over it, and one key model for every place. It hosts
+ * the four places and reopens on the route it closed on. The game HUD hides while it is open.
  */
 public final class ConsoleScreen implements UiScreen {
   public static final Route HOME = Route.of("health");
-  private static final int PLACE_PAD = 8;
+  /** The feed owner of the vitals strip's samplers. */
+  public static final String FEED_OWNER = "console";
+  private static final Set<String> VITALS = Set.of(TopBar.TPS, TopBar.TICK);
   private static final int GLYPH = 8;
-  private static final int CHIP = 8;
-  private static final Map<String, Memory> MEMORIES = new HashMap<>();
-  private static Route last = HOME;
+  private static final int PALETTE_DROP = 40;
+  private static final int SCRIM_OVER = 0x99000000;
+  private static final int KEY_K = 75;
+  private static volatile ConsoleScreen shown;
 
   private final ClientSession session;
+  private final HudFeed feed;
+  private final Router router;
   private final List<Place> places = new ArrayList<>();
   private final List<Host> hosts = new ArrayList<>();
   private final List<String> titles = new ArrayList<>();
   private final RenderContext context = new RenderContext();
   private final Columns columns = new Columns();
+  private final TopBar topBar;
   private final Breadcrumbs crumbs = new Breadcrumbs(this::crumbPicked);
   private final Slip slip = new Slip();
-  private final FocusChain focus = new FocusChain();
-  private final String titleText = Lang.get("react.client.console.title");
+  private final PaletteIndex index = new PaletteIndex();
+  private final Palette palette;
   private final String offlineText = Lang.get("react.client.console.offline");
   private final String noAccessText = Lang.get("react.client.console.no_access");
   private final List<Crumb> shownCrumbs = new ArrayList<>();
   private final List<Crumb> placeCrumbs = new ArrayList<>();
+  private final List<String> crumbLabels = new ArrayList<>();
   private Place crumbsOf;
   private Route pending;
   private Place current;
   private ClientRole shownRole;
   private ClientSession.State shownState;
-  private String roleText = "";
   private String statusText = "";
-  private String themeText = "";
-  private Theme chipTheme;
   private int width;
   private int height;
   private int frameX;
   private int frameY;
   private int frameW;
   private int frameH;
-  private int[] placeX = new int[0];
-  private int[] placeW = new int[0];
-  private int chipX;
-  private int chipW;
   private int toolsX;
   private int toolsY;
   private int toolsW;
   private boolean layoutDirty = true;
+  /** A key binding acted on the last press, so the character the same press types is not also taken. */
+  private boolean swallowChar;
   private long openedAtMs = Long.MIN_VALUE;
   private long placeChangedAtMs = Long.MIN_VALUE;
 
   public ConsoleScreen() {
-    this(ReactClient.session(), Places.ALL, last);
+    this(ReactClient.session(), ReactClient.feed(), Places.ALL, Router.SESSION.last(), Router.SESSION);
   }
 
   public ConsoleScreen(ClientSession session, List<Supplier<Place>> factories, Route route) {
+    this(session, null, factories, route, Router.SESSION);
+  }
+
+  /** {@code feed} supplies the vitals strip (null shows {@code --}); {@code router} holds the session memory. */
+  public ConsoleScreen(ClientSession session, HudFeed feed, List<Supplier<Place>> factories, Route route,
+      Router router) {
     this.session = session;
+    this.feed = feed;
+    this.router = router;
+    List<Glyph> glyphs = new ArrayList<>();
     for (Supplier<Place> factory : factories) {
       Place place = factory.get();
       Host host = new Host(place);
       places.add(place);
       hosts.add(host);
       titles.add(Lang.get(place.titleKey()));
+      glyphs.add(place.glyph());
       place.attach(host);
     }
+    topBar = new TopBar(titles, glyphs, (int at) -> enter(places.get(at)), Tokens::cycleTheme);
+    topBar.feed(feed);
+    palette = new Palette(index, router, this::refillIndex, () -> current == null ? null : current.id());
     pending = route == null || route.isEmpty() ? HOME : route;
+  }
+
+  /** Clears the session memory when the player leaves a server; called once from {@code ReactClient.init}. */
+  public static void install() {
+    ReactClient.onSession((ClientSession session) -> {
+      if (session.state() == ClientSession.State.OFFLINE) {
+        Router.SESSION.clear();
+      }
+    });
   }
 
   /** Opens the console on the route it last closed on, HEALTH the first time. */
   public static void open() {
-    ReactClient.host().open(new ConsoleScreen());
+    ConsoleScreen open = shown;
+    if (open == null) {
+      ReactClient.host().open(new ConsoleScreen());
+    }
   }
 
+  /** Shows {@code route}: in the console on display, else in a newly opened one. */
   public static void open(Route route) {
-    ReactClient.host().open(new ConsoleScreen(ReactClient.session(), Places.ALL, route));
+    ConsoleScreen open = shown;
+    if (open != null) {
+      open.go(route);
+      return;
+    }
+    ReactClient.host().open(new ConsoleScreen(ReactClient.session(), ReactClient.feed(), Places.ALL, route,
+        Router.SESSION));
   }
 
-  /** Opens the console on its last route with the palette open. */
+  /** Opens the palette over the console on display, opening the console on its last route first if needed. */
   public static void openPalette() {
-    ConsoleScreen screen = new ConsoleScreen();
-    ReactClient.host().open(screen);
+    ConsoleScreen screen = shown;
+    if (screen == null) {
+      screen = new ConsoleScreen();
+      ReactClient.host().open(screen);
+    }
     screen.palette("");
   }
 
@@ -127,7 +165,13 @@ public final class ConsoleScreen implements UiScreen {
 
   /** The route the next {@link #open()} shows. */
   public static Route lastRoute() {
-    return last;
+    Route last = Router.SESSION.last();
+    return last.isEmpty() ? HOME : last;
+  }
+
+  /** The console on display, or null. */
+  public static ConsoleScreen displayed() {
+    return shown;
   }
 
   public List<Place> places() {
@@ -148,6 +192,10 @@ public final class ConsoleScreen implements UiScreen {
     return slip;
   }
 
+  public Palette palette() {
+    return palette;
+  }
+
   /** Goes to {@code route}: switches place when its first segment names another. */
   public void go(Route route) {
     if (route == null || route.isEmpty()) {
@@ -165,17 +213,26 @@ public final class ConsoleScreen implements UiScreen {
       }
       current = target;
       placeChangedAtMs = Motion.now();
+      topBar.selected(places.indexOf(current));
       layoutPlace();
       current.opened();
     }
     current.navigate(route);
-    memory(current).route(current.route());
+    router.shown(current.route());
     refreshCrumbs();
   }
 
-  /** Opens the palette with {@code text} typed; false while no palette exists. */
+  /** Opens the palette with {@code text} typed over the whole index; false while no place can show. */
   public boolean palette(String text) {
-    return false;
+    return palette(text, null, null);
+  }
+
+  private boolean palette(String text, PaletteEntry.Kind kind, Consumer<PaletteEntry> onPick) {
+    if (session.state() != ClientSession.State.READY) {
+      return false;
+    }
+    palette.open(text, kind, onPick);
+    return true;
   }
 
   @Override
@@ -188,8 +245,12 @@ public final class ConsoleScreen implements UiScreen {
     this.width = width;
     this.height = height;
     layoutDirty = true;
+    shown = this;
     if (openedAtMs == Long.MIN_VALUE) {
       openedAtMs = Motion.now();
+      if (feed != null) {
+        feed.subscribe(FEED_OWNER, VITALS);
+      }
     }
   }
 
@@ -198,7 +259,7 @@ public final class ConsoleScreen implements UiScreen {
     context.set(mouseX, mouseY, nowMs);
     syncSession();
     if (layoutDirty) {
-      layout(draw);
+      layout();
     }
     if (current != null) {
       refreshCrumbs();
@@ -208,10 +269,11 @@ public final class ConsoleScreen implements UiScreen {
     float open = Motion.Ease.outCubic(Motion.progress(openedAtMs, Tokens.OPEN_MS));
     draw.fill(0, 0, width, height, Chrome.fade(Tokens.SCRIM, open));
     skin.frame(draw, frameX, frameY, frameW, frameH, theme, FrameRole.CONSOLE, open, 0);
-    renderTopBar(draw, skin, theme, mouseX, mouseY);
+    topBar.render(draw, context);
     crumbs.render(draw, context);
     int contentY = frameY + Tokens.TOPBAR + Tokens.CONTEXT;
-    int contentH = frameH - Tokens.TOPBAR - Tokens.CONTEXT - Tokens.STATUS;
+    int contentH = contentH();
+    skin.divider(draw, frameX, frameY + Tokens.TOPBAR, frameX + frameW, frameY + Tokens.TOPBAR, theme);
     skin.divider(draw, frameX, contentY, frameX + frameW, contentY, theme);
     skin.divider(draw, frameX, contentY + contentH, frameX + frameW, contentY + contentH, theme);
     float rise = 1.0F - Motion.Ease.outCubic(Motion.progress(Math.max(openedAtMs, placeChangedAtMs), Tokens.PLACE_MS));
@@ -233,70 +295,44 @@ public final class ConsoleScreen implements UiScreen {
     draw.text(statusText, frameX + Tokens.PAD, Chrome.middle(draw, statusY, Tokens.STATUS, UiFont.CAPTION),
         theme.sub(), UiFont.CAPTION);
     slip.render(draw, context);
-  }
-
-  private void renderTopBar(UiDraw draw, Skin skin, Theme theme, int mouseX, int mouseY) {
-    int textY = Chrome.middle(draw, frameY, Tokens.TOPBAR, UiFont.BODY);
-    draw.text(titleText, frameX + Tokens.PAD, textY, theme.text(), UiFont.BODY, true);
-    for (int index = 0; index < places.size() && index < placeX.length; index++) {
-      Place place = places.get(index);
-      boolean locked = !visible(place);
-      boolean selected = place == current;
-      boolean over = !locked && inside(mouseX, mouseY, placeX[index], frameY, placeW[index], Tokens.TOPBAR);
-      skin.place(draw, placeX[index], frameY, placeW[index], Tokens.TOPBAR, theme, over ? 1.0F : 0.0F,
-          selected ? 1.0F : 0.0F, locked);
-      int ink = locked ? theme.dim() : selected || over ? theme.text() : theme.sub();
-      int labelX = placeX[index] + PLACE_PAD;
-      if (locked) {
-        draw.glyph(Glyph.LOCK, labelX, frameY + (Tokens.TOPBAR - GLYPH) / 2, GLYPH, ink);
-        labelX += GLYPH + Tokens.GRID;
-      }
-      draw.text(titles.get(index), labelX, textY, ink, UiFont.BODY, selected);
+    if (palette.isOpen()) {
+      float over = Motion.Ease.outCubic(Motion.progress(palette.openedAtMs(), Tokens.POPOVER_MS));
+      draw.fill(frameX, frameY + Tokens.TOPBAR, frameX + frameW, frameY + frameH, Chrome.fade(SCRIM_OVER, over));
+      palette.render(draw, context);
     }
-    Theme look = Tokens.current().theme();
-    if (look != chipTheme) {
-      chipTheme = look;
-      themeText = Lang.get("react.client.theme." + look.id()).toUpperCase(Locale.ROOT);
-      layoutChip(draw);
-    }
-    int chipTop = frameY + (Tokens.TOPBAR - CHIP) / 2;
-    draw.fill(chipX, chipTop, chipX + CHIP, chipTop + CHIP, theme.line());
-    draw.text(themeText, chipX + CHIP + Tokens.GRID, Chrome.middle(draw, frameY, Tokens.TOPBAR, UiFont.CAPTION),
-        theme.sub(), UiFont.CAPTION);
-    int roleW = draw.textWidth(roleText, UiFont.CAPTION);
-    draw.text(roleText, chipX - Tokens.PAD - roleW, Chrome.middle(draw, frameY, Tokens.TOPBAR, UiFont.CAPTION),
-        theme.sub(), UiFont.CAPTION);
   }
 
   @Override
   public boolean mouse(UiMouseEvent event) {
-    if (event.action() == UiMouseEvent.Action.PRESS && event.button() == UiKeys.MOUSE_LEFT
-        && event.y() >= frameY && event.y() < frameY + Tokens.TOPBAR) {
-      for (int index = 0; index < places.size() && index < placeX.length; index++) {
-        if (inside(event.x(), event.y(), placeX[index], frameY, placeW[index], Tokens.TOPBAR)) {
-          enter(places.get(index));
-          return true;
-        }
-      }
-      if (inside(event.x(), event.y(), chipX, frameY, chipW, Tokens.TOPBAR)) {
-        Tokens.cycleTheme();
-        return true;
-      }
+    if (palette.isOpen()) {
+      return palette.mouse(event);
+    }
+    if (topBar.mouse(event) || crumbs.mouse(event)) {
       return true;
     }
-    if (crumbs.mouse(event)) {
-      return true;
+    if (!ready()) {
+      return false;
     }
-    return ready() && current.mouse(event);
+    host(current).focus.mouse(event);
+    return current.mouse(event);
   }
 
   @Override
   public boolean scroll(double mouseX, double mouseY, double amount) {
+    if (palette.isOpen()) {
+      return palette.scroll(mouseX, mouseY, amount);
+    }
     return ready() && current.scroll(mouseX, mouseY, amount);
   }
 
   @Override
   public boolean key(UiKeyEvent event) {
+    if (event.action() != UiKeyEvent.Action.RELEASE) {
+      swallowChar = false;
+    }
+    if (palette.isOpen()) {
+      return palette.key(event);
+    }
     if (ready() && current.key(event)) {
       return true;
     }
@@ -304,52 +340,99 @@ public final class ConsoleScreen implements UiScreen {
       return false;
     }
     int key = event.key();
+    if (key != UiKeys.UNBOUND && key == ReactClient.boundKey(ClientKeyBind.THEME)) {
+      Tokens.cycleTheme();
+      swallowChar = true;
+      return true;
+    }
+    if (key != UiKeys.UNBOUND && key == ReactClient.boundKey(ClientKeyBind.PALETTE)) {
+      palette("");
+      swallowChar = true;
+      return true;
+    }
     if (key == UiKeys.ESCAPE || key == UiKeys.BACKSPACE) {
       back();
+      return true;
+    }
+    if (key == KEY_K && event.control()) {
+      palette("");
       return true;
     }
     if (key == UiKeys.TAB && event.control()) {
       step(event.shift() ? -1 : 1);
       return true;
     }
-    return false;
+    return ready() && host(current).focus.key(event);
   }
 
   @Override
   public boolean character(int codePoint, int modifiers) {
+    if (swallowChar) {
+      swallowChar = false;
+      return true;
+    }
+    if (palette.isOpen()) {
+      return palette.character(codePoint, modifiers);
+    }
     if (ready() && current.character(codePoint, modifiers)) {
       return true;
     }
-    int index = codePoint - '1';
-    if (index >= 0 && index < places.size()) {
-      enter(places.get(index));
+    int digit = codePoint - '1';
+    if (digit >= 0 && digit < places.size() && digit < 9) {
+      enter(places.get(digit));
       return true;
+    }
+    if (codePoint == '/') {
+      return palette("");
+    }
+    if (Character.isLetter(codePoint)) {
+      return palette(new String(Character.toChars(codePoint)));
     }
     return false;
   }
 
   @Override
   public void closed() {
+    if (shown == this) {
+      shown = null;
+    }
+    palette.close();
     if (current != null) {
-      last = current.route();
+      router.last(current.route());
       current.closed();
     } else if (pending != null) {
-      last = pending;
+      router.last(pending);
     }
     for (Place place : places) {
       place.dispose();
     }
+    topBar.close();
+    if (feed != null) {
+      feed.subscribe(FEED_OWNER, Set.of());
+    }
   }
 
-  /** Escape: the place goes up a level itself, else the route loses a segment, else the console closes. */
+  /**
+   * Escape and Backspace: the palette closes, else the place goes up a level itself (an overlay, a filter, a field),
+   * else the route loses its parameters or last segment, else (also when the place keeps its route) the console closes.
+   */
   public void back() {
+    if (palette.isOpen()) {
+      palette.close();
+      return;
+    }
     if (ready() && current.back()) {
+      router.shown(current.route());
       refreshCrumbs();
       return;
     }
-    if (current != null && current.route().depth() > 1) {
-      go(current.route().parent());
-      return;
+    Route up = current == null ? null : Router.up(current.route());
+    if (up != null) {
+      Route before = current.route();
+      go(up);
+      if (!current.route().equals(before)) {
+        return;
+      }
     }
     ReactClient.host().close();
   }
@@ -358,8 +441,7 @@ public final class ConsoleScreen implements UiScreen {
     if (!visible(place) || session.state() != ClientSession.State.READY) {
       return;
     }
-    Route remembered = memory(place).route();
-    go(remembered.isEmpty() ? Route.of(place.id()) : remembered);
+    go(router.entry(place.id()));
   }
 
   private void step(int direction) {
@@ -393,8 +475,26 @@ public final class ConsoleScreen implements UiScreen {
     return null;
   }
 
-  private Memory memory(Place place) {
-    return MEMORIES.computeIfAbsent(place.id(), (String id) -> new Memory());
+  private Host host(Place place) {
+    return hosts.get(places.indexOf(place));
+  }
+
+  /** Fills the palette index: one entry per open place, then each place's own entries. */
+  private void refillIndex() {
+    index.clear();
+    PaletteSink shell = index.sink(null);
+    for (int at = 0; at < places.size(); at++) {
+      Place place = places.get(at);
+      if (visible(place)) {
+        Route entry = Route.of(place.id());
+        shell.add(new PaletteEntry(PaletteEntry.Kind.PLACE, place.id(), titles.get(at), null, () -> go(entry), null));
+      }
+    }
+    for (Place place : places) {
+      if (visible(place)) {
+        place.index(index.sink(place.id()));
+      }
+    }
   }
 
   private void syncSession() {
@@ -406,14 +506,19 @@ public final class ConsoleScreen implements UiScreen {
     shownRole = role;
     shownState = state;
     boolean ready = state == ClientSession.State.READY;
-    roleText = ready ? Lang.get("react.client.console.role." + role.name().toLowerCase(Locale.ROOT))
-        .toUpperCase(Locale.ROOT) : "";
+    topBar.role(ready ? Lang.get("react.client.console.role." + role.name().toLowerCase(Locale.ROOT)) : "");
+    for (int at = 0; at < places.size(); at++) {
+      topBar.locked(at, !visible(places.get(at)));
+    }
     statusText = ready ? session.serverName() + "  " + session.platform() : "";
-    layoutDirty = true;
+    if (!ready) {
+      palette.close();
+    }
     if (current != null && (!ready || !visible(current))) {
       pending = current.route();
       current.closed();
       current = null;
+      topBar.selected(-1);
     }
     if (ready && current == null) {
       Route target = pending == null ? HOME : pending;
@@ -436,38 +541,36 @@ public final class ConsoleScreen implements UiScreen {
     return null;
   }
 
-  private void layout(UiDraw draw) {
+  private int contentH() {
+    return Math.max(0, frameH - Tokens.TOPBAR - Tokens.CONTEXT - Tokens.STATUS);
+  }
+
+  private void layout() {
     layoutDirty = false;
     frameW = Math.max(0, Math.min(width - 2 * Tokens.FRAME_INSET, Tokens.FRAME_MAX_W));
     frameH = Math.max(0, Math.min(height - 2 * Tokens.FRAME_INSET, Tokens.FRAME_MAX_H));
     frameX = (width - frameW) / 2;
     frameY = (height - frameH) / 2;
-    int count = places.size();
-    placeX = new int[count];
-    placeW = new int[count];
-    int cursor = frameX + Tokens.PAD + draw.textWidth(titleText, UiFont.BODY, true) + 2 * Tokens.PAD;
-    for (int index = 0; index < count; index++) {
-      placeX[index] = cursor;
-      placeW[index] = draw.textWidth(titles.get(index), UiFont.BODY, true) + 2 * PLACE_PAD + GLYPH + Tokens.GRID;
-      cursor += placeW[index];
-    }
-    layoutChip(draw);
     int contextY = frameY + Tokens.TOPBAR;
+    int contentY = contextY + Tokens.CONTEXT;
+    int contentH = contentH();
+    columns.bounds(frameX + Tokens.PAD, contentY + Tokens.GRID, frameW - 2 * Tokens.PAD,
+        Math.max(0, contentH - 2 * Tokens.GRID), frameW);
+    topBar.compact(columns.width() == Columns.Width.COMPACT);
+    topBar.bounds(frameX, frameY, frameW, Tokens.TOPBAR);
     toolsW = frameW / 2;
     toolsX = frameX + frameW - Tokens.PAD - toolsW;
     toolsY = contextY;
     crumbs.bounds(frameX + Tokens.PAD, contextY, toolsX - frameX - 2 * Tokens.PAD, Tokens.CONTEXT);
-    int contentY = contextY + Tokens.CONTEXT;
-    int contentH = frameH - Tokens.TOPBAR - Tokens.CONTEXT - Tokens.STATUS;
-    columns.bounds(frameX + Tokens.PAD, contentY + Tokens.GRID, frameW - 2 * Tokens.PAD,
-        Math.max(0, contentH - 2 * Tokens.GRID), frameW);
     slip.bounds(frameX + frameW / 2, contentY + contentH, frameW / 2 - Tokens.PAD, Tokens.STATUS);
+    int paletteW = columns.width() == Columns.Width.WIDE ? columns.span(6)
+        : columns.width() == Columns.Width.REGULAR ? columns.span(8) : columns.w();
+    int drop = columns.width() == Columns.Width.COMPACT ? Tokens.GRID : PALETTE_DROP;
+    int paletteY = contextY + drop;
+    int room = frameY + frameH - Tokens.STATUS - Tokens.GRID - paletteY - Tokens.ROW_CONTROL;
+    int rows = Math.max(1, Math.min(Palette.ROWS, room / Tokens.ROW));
+    palette.bounds(frameX + (frameW - paletteW) / 2, paletteY, paletteW, Tokens.ROW_CONTROL + rows * Tokens.ROW);
     layoutPlace();
-  }
-
-  private void layoutChip(UiDraw draw) {
-    chipW = CHIP + Tokens.GRID + draw.textWidth(themeText, UiFont.CAPTION);
-    chipX = frameX + frameW - Tokens.PAD - Math.max(chipW, Tokens.TARGET);
   }
 
   private void layoutPlace() {
@@ -490,16 +593,16 @@ public final class ConsoleScreen implements UiScreen {
     shownCrumbs.clear();
     shownCrumbs.add(new Crumb(titles.get(places.indexOf(current)).toUpperCase(Locale.ROOT), Route.of(current.id())));
     shownCrumbs.addAll(next);
-    List<String> labels = new ArrayList<>();
+    crumbLabels.clear();
     for (Crumb crumb : shownCrumbs) {
-      labels.add(crumb.label());
+      crumbLabels.add(crumb.label());
     }
-    crumbs.crumbs(labels);
+    crumbs.crumbs(crumbLabels);
   }
 
-  private void crumbPicked(int index) {
-    if (index >= 0 && index < shownCrumbs.size() - 1) {
-      go(shownCrumbs.get(index).route());
+  private void crumbPicked(int at) {
+    if (at >= 0 && at < shownCrumbs.size() - 1) {
+      go(shownCrumbs.get(at).route());
     }
   }
 
@@ -512,13 +615,10 @@ public final class ConsoleScreen implements UiScreen {
     draw.text(text, x + GLYPH + 6, y, theme.sub(), UiFont.BODY);
   }
 
-  private static boolean inside(double px, double py, int x, int y, int w, int h) {
-    return px >= x && py >= y && px < x + w && py < y + h;
-  }
-
   /** The shell as one place sees it. */
   private final class Host implements PlaceHost {
     private final Place place;
+    private final FocusChain focus = new FocusChain();
 
     private Host(Place place) {
       this.place = place;
@@ -531,6 +631,15 @@ public final class ConsoleScreen implements UiScreen {
 
     @Override
     public void palette(String kindFilter, Consumer<PaletteEntry> onPick) {
+      PaletteEntry.Kind kind = null;
+      if (kindFilter != null && !kindFilter.isBlank()) {
+        try {
+          kind = PaletteEntry.Kind.valueOf(kindFilter.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException unknown) {
+          kind = null;
+        }
+      }
+      ConsoleScreen.this.palette("", kind, onPick);
     }
 
     @Override
@@ -545,7 +654,7 @@ public final class ConsoleScreen implements UiScreen {
 
     @Override
     public Memory memory() {
-      return ConsoleScreen.this.memory(place);
+      return router.memory(place.id());
     }
 
     @Override
