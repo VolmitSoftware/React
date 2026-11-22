@@ -4,6 +4,7 @@
   "version": "${projectVersion}",
   "name": "${projectName}",
   "description": "Server performance monitoring and tuning.",
+  "icon": "assets/react/icon.png",
   "authors": ["NextdoorPsycho", "Cyberpwn"],
   "contact": {"homepage": "https://volmit.com"},
   "license": "GPL-3.0",

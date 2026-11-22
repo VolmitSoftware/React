@@ -6,6 +6,7 @@ license = "GPL-3.0"
 modId = "${projectId}"
 version = "${projectVersion}"
 displayName = "${projectName}"
+logoFile = "assets/react/icon.png"
 description = "Server performance monitoring and tuning."
 authors = "NextdoorPsycho, Cyberpwn"
 
