@@ -122,5 +122,17 @@
  "/api/v1/heatmaps/tick-spike-origin-replay-map": {
   "file": "40-heatmaps-tick-spike-origin-replay-map.json",
   "status": 200
+ },
+ "/api/v1/snapshots/mhq3k2a1-4f2a9c": {
+  "file": "51-snapshot-mhq3k2a1-4f2a9c.json",
+  "status": 200
+ },
+ "/api/v1/snapshots/mhq1b7c0-11d0aa": {
+  "file": "51-snapshot-mhq1b7c0-11d0aa.json",
+  "status": 200
+ },
+ "/api/v1/snapshots?kind=heatmap": {
+  "file": "50-snapshots-heatmap.json",
+  "status": 200
  }
 }
