@@ -176,8 +176,9 @@ public final class AreaGraph extends Component {
     if (Float.isNaN(max)) {
       high += (high - low) * 0.1F;
     }
-    highText = format(high) + unit;
-    lowText = format(low) + unit;
+    boolean precise = format(high).equals(format(low));
+    highText = axis(high, precise) + unit;
+    lowText = axis(low, precise) + unit;
     int pixelW = surface.pixelWidth();
     int pixelH = surface.pixelHeight();
     float width = (float) Math.max(1.25, 0.75 * scale);
@@ -217,6 +218,15 @@ public final class AreaGraph extends Component {
     float magnitude = Math.abs(value);
     String text = magnitude >= 100.0F ? String.format(Locale.ROOT, "%.0f", value)
         : magnitude >= 10.0F ? String.format(Locale.ROOT, "%.1f", value) : String.format(Locale.ROOT, "%.2f", value);
+    return trim(text);
+  }
+
+  /** An axis bound; {@code precise} keeps two decimals so a narrow range does not print one value twice. */
+  static String axis(float value, boolean precise) {
+    return precise ? trim(String.format(Locale.ROOT, "%.2f", value)) : format(value);
+  }
+
+  private static String trim(String text) {
     if (text.indexOf('.') >= 0) {
       int end = text.length();
       while (text.charAt(end - 1) == '0') {

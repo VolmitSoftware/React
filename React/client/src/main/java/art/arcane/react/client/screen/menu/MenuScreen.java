@@ -417,7 +417,7 @@ public final class MenuScreen implements UiScreen {
   String value(String samplerId, String fallback) {
     HudFeed.Sample sample = ReactClient.feed().value(samplerId);
     if (!sample.available) {
-      return fallback == null || fallback.isEmpty() ? Tokens.MISSING : fallback;
+      return missing(fallback) ? Tokens.MISSING : fallback;
     }
     Live entry = live.computeIfAbsent(samplerId, (String id) -> new Live());
     if (entry.display != sample.display || entry.suffix != sample.suffix) {
@@ -426,6 +426,20 @@ public final class MenuScreen implements UiScreen {
       entry.text = sample.suffix.isEmpty() ? sample.display : sample.display + " " + sample.suffix;
     }
     return entry.text;
+  }
+
+  /** Blank, or the server's dash placeholder such as {@code ---}. */
+  static boolean missing(String text) {
+    if (text == null) {
+      return true;
+    }
+    for (int index = 0; index < text.length(); index++) {
+      char c = text.charAt(index);
+      if (c != '-' && !Character.isWhitespace(c)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /** Streams the view's current sampler set, after it changed which values it shows. */

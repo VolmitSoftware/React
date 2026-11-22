@@ -404,4 +404,12 @@ class KitLogicTest {
     tabs.mouse(mouse(UiMouseEvent.Action.PRESS, 40, 5));
     assertEquals(List.of(2, 1), picks);
   }
+
+  @Test
+  void narrowGraphRangesKeepDistinctAxisLabels() {
+    assertEquals("20", AreaGraph.format(19.97F));
+    assertEquals("19.97", AreaGraph.axis(19.97F, true));
+    assertEquals("20", AreaGraph.axis(20.0F, true));
+    assertEquals("35.3", AreaGraph.axis(35.31F, false));
+  }
 }

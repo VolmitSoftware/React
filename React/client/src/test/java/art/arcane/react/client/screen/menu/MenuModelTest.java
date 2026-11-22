@@ -45,4 +45,13 @@ class MenuModelTest {
     assertEquals("On (bold) Off", MenuModel.plain("§aOn §7(§lbold§r) §cOff "));
     assertEquals("hex", MenuModel.plain("§x§1§2§3§4§5§6hex"));
   }
+
+  @Test
+  void dashPlaceholdersCountAsMissingValues() {
+    assertTrue(MenuScreen.missing("--- "));
+    assertTrue(MenuScreen.missing(""));
+    assertTrue(MenuScreen.missing(null));
+    assertFalse(MenuScreen.missing("-3 ms"));
+    assertFalse(MenuScreen.missing("20 TPS"));
+  }
 }

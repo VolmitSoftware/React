@@ -475,11 +475,16 @@ public final class MapsTab implements ConsoleTab {
         row && mx >= createX && mx < createX + createW ? UiState.HOVER : UiState.IDLE, 0.0F, true);
     context.skin().button(draw, inventoryX, top, inventoryW, Tokens.ROW, theme, inventoryLabel, Glyph.PLUS,
         row && mx >= inventoryX && mx < inventoryX + inventoryW ? UiState.HOVER : UiState.IDLE);
-    if (context.nowMs() - createdAtMs < CREATED_MS) {
+    if (showsCreated(context.nowMs(), createdAtMs)) {
       int labelW = draw.textWidth(createdLabel, UiFont.CAPTION);
       draw.text(createdLabel, createX - Tokens.PAD - labelW, Chrome.middle(draw, top, Tokens.ROW, UiFont.CAPTION),
           Tokens.GOOD, UiFont.CAPTION);
     }
+  }
+
+  /** Whether the sent mark still shows; {@link Long#MIN_VALUE} means nothing was created yet. */
+  static boolean showsCreated(long nowMs, long createdAtMs) {
+    return createdAtMs != Long.MIN_VALUE && nowMs - createdAtMs < CREATED_MS;
   }
 
   private void create(boolean inventory) {

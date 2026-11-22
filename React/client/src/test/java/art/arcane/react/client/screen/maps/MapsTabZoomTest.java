@@ -15,4 +15,11 @@ class MapsTabZoomTest {
     Assertions.assertEquals(-6, MapsTab.zoomFactor(1024, 1024, 200, 200, 1.0, 0));
     Assertions.assertEquals(-2 - MapsTab.MAX_ZOOM_STEPS, MapsTab.zoomFactor(1024, 1024, 200, 200, 1.0, -99));
   }
+
+  @Test
+  void sentMarkShowsOnlyBrieflyAfterACreate() {
+    Assertions.assertFalse(MapsTab.showsCreated(5_000L, Long.MIN_VALUE), "nothing created yet");
+    Assertions.assertTrue(MapsTab.showsCreated(5_000L, 4_000L));
+    Assertions.assertFalse(MapsTab.showsCreated(5_000L, 5_000L - MapsTab.CREATED_MS));
+  }
 }

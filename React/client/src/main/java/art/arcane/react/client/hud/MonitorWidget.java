@@ -9,6 +9,7 @@ import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiFont;
+import art.arcane.react.client.ui.kit.TextFit;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -37,6 +38,7 @@ public final class MonitorWidget extends BaseWidget {
       HudStatus.MEMORY_USED, HudStatus.MEMORY_FREE);
 
   private final HudChart chart = new HudChart();
+  private final TextFit serverFit = new TextFit();
   private final String brand = Lang.get("react.client.hud.brand");
   private final String budget = String.format(Locale.ROOT, "%.0f ms", Tokens.MSPT_BUDGET);
   private final String[] stats = new String[STATS];
@@ -161,7 +163,9 @@ public final class MonitorWidget extends BaseWidget {
     draw.text(brand, pad, y, theme.line(), UiFont.CAPTION, true);
     String server = data.serverName();
     if (!server.isEmpty()) {
-      right(draw, server, w - pad, y, theme.sub(), UiFont.CAPTION, false);
+      int room = inner - draw.textWidth(brand, UiFont.CAPTION, true) - 8;
+      right(draw, serverFit.fit(draw, 0, server, room, UiFont.CAPTION, false), w - pad, y, theme.sub(), UiFont.CAPTION,
+          false);
     }
     y += 12;
 

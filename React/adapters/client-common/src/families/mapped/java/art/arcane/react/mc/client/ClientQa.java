@@ -3,6 +3,9 @@ package art.arcane.react.mc.client;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ClientSession;
 import art.arcane.react.client.screen.ConsoleScreen;
+import art.arcane.react.client.screen.maps.MapsTab;
+import art.arcane.react.client.screen.menu.MenuScreen;
+import art.arcane.react.client.screen.menu.ScreenClient;
 import art.arcane.react.client.settings.ClientSettingsScreen;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
@@ -34,8 +37,9 @@ import java.util.Locale;
  * {@code -Dreact.client.qaOut} (default {@code <game dir>/react-qa}). Commands: {@code wait <ms>},
  * {@code wait-world <s>}, {@code wait-ready <s>}, {@code console}, {@code hud-edit}, {@code settings}, {@code probe},
  * {@code theme <id>}, {@code style <id>}, {@code tab <id>}, {@code click <x> <y> [button]},
- * {@code scroll <x> <y> <amount>}, {@code key <glfw code> [mods]}, {@code type <text>}, {@code close}, {@code shot <name>},
- * {@code quit}. Coordinates are GUI units.
+ * {@code scroll <x> <y> <amount>}, {@code key <glfw code> [mods]}, {@code type <text>}, {@code cmd <command>},
+ * {@code screen}, {@code menu-press <key> <action>}, {@code menu-input <key> <action> <text>},
+ * {@code menu-view <row> <col>}, {@code maps <op> [arg]}, {@code close}, {@code shot <name>}, {@code quit}. Coordinates are GUI units.
  */
 final class ClientQa {
     private static final Logger LOGGER = LoggerFactory.getLogger("React");
@@ -183,6 +187,25 @@ final class ClientQa {
             case "shot":
                 shot(argument);
                 break;
+            case "cmd":
+                minecraft.player.connection.sendCommand(argument);
+                log("ok cmd " + argument);
+                break;
+            case "screen":
+                screenState(host);
+                break;
+            case "menu-press":
+                menuPress(argument, false);
+                break;
+            case "menu-input":
+                menuPress(argument, true);
+                break;
+            case "menu-view":
+                menuView(argument);
+                break;
+            case "maps":
+                maps(host, argument);
+                break;
             case "quit":
                 log("ok quit");
                 minecraft.stop();
@@ -191,6 +214,64 @@ final class ClientQa {
                 log("FAIL unknown command " + command);
                 break;
         }
+    }
+
+    private void screenState(MinecraftUiHost host) {
+        UiScreen screen = host.current();
+        log("ok screen mc=" + screenName() + " react=" + (screen == null ? "none" : screen.getClass().getSimpleName()));
+        if (screen instanceof MenuScreen menu) {
+            for (String line : menu.summary()) {
+                log("menu " + line);
+            }
+        } else if (screen instanceof ConsoleScreen console) {
+            log("console tab=" + (console.selected() == null ? "none" : console.selected().id()));
+        }
+    }
+
+    private void menuPress(String argument, boolean typed) {
+        String[] parts = argument.trim().split("\\s+", 3);
+        MenuScreen menu = ScreenClient.get().menu();
+        if (menu == null || parts.length < 2) {
+            log("FAIL menu-press: no menu");
+            return;
+        }
+        String text = typed && parts.length > 2 ? parts[2] : null;
+        boolean pressed = menu.press(parts[0], parts[1], text);
+        log((pressed ? "ok" : "FAIL") + " menu-press #" + menu.screenId() + " " + menu.view() + " " + argument);
+    }
+
+    private void menuView(String argument) {
+        String[] parts = argument.trim().split("\\s+");
+        MenuScreen menu = ScreenClient.get().menu();
+        boolean pressed = menu != null && menu.pressView(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+        log((pressed ? "ok" : "FAIL") + " menu-view " + argument);
+    }
+
+    private void maps(MinecraftUiHost host, String argument) {
+        String[] parts = argument.trim().split("\\s+", 2);
+        String rest = parts.length > 1 ? parts[1] : "";
+        if (!(host.current() instanceof ConsoleScreen console) || !(console.selected() instanceof MapsTab maps)) {
+            log("FAIL maps " + argument + ": maps tab not open");
+            return;
+        }
+        boolean ok = true;
+        switch (parts[0]) {
+            case "open":
+                ok = maps.select(rest);
+                break;
+            case "create":
+                ok = maps.createMap(false);
+                break;
+            case "back":
+                maps.back();
+                break;
+            case "state":
+                break;
+            default:
+                ok = false;
+                break;
+        }
+        log((ok ? "ok" : "FAIL") + " maps " + argument + " -> " + maps.summary());
     }
 
     private void tab(MinecraftUiHost host, String id) {
