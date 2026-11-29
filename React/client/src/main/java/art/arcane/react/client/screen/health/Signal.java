@@ -10,6 +10,7 @@ import art.arcane.react.client.ui.Tokens;
 final class Signal {
   final String id;
   final String label;
+  final String compact;
   final String shown;
   final int status;
   final String minimum;
@@ -21,6 +22,7 @@ final class Signal {
   Signal(IncidentContributorDto dto, String catalogUnit) {
     id = dto.id == null ? "" : dto.id;
     label = Readable.label(id, dto.label);
+    compact = Readable.compact(id, label);
     String display = dto.display == null ? "" : dto.display.trim();
     int space = display.indexOf(' ');
     String unit = Readable.unit(id, space < 0 ? "" : display.substring(space + 1), catalogUnit);

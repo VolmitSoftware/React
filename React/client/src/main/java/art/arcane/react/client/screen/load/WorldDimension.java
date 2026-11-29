@@ -288,7 +288,9 @@ public final class WorldDimension extends PaneDimension {
     int w = nav.bodyW();
     int hovered = rowAt(context.mouseX(), context.mouseY());
     int modeRight = x + w - LoadRows.INSET;
-    int valueRight = modeRight - modeW - LoadRows.STATUS_GLYPH - Tokens.GRID - 2;
+    boolean words = modeRight - modeW - LoadRows.STATUS_GLYPH - Tokens.GRID - 2 - VALUE_W - Tokens.GRID - x
+        - LoadRows.TEXT_X >= LoadRows.NAME_MIN;
+    int valueRight = modeRight - (words ? modeW : 0) - LoadRows.STATUS_GLYPH - Tokens.GRID - 2;
     int nameW = Math.max(0, valueRight - VALUE_W - Tokens.GRID - x - LoadRows.TEXT_X);
     int bottom = nav.bodyY() + nav.bodyH();
     for (int index = 0; index < list.length; index++) {
@@ -304,7 +306,7 @@ public final class WorldDimension extends PaneDimension {
           UiFont.BODY, chosen);
       HudFeed.Sample tick = sources.feed().value(tickIds[index]);
       LoadRows.value(draw, tick.display, valueRight, rowY, Tokens.ROW, theme.text(), context.skin().strongValues());
-      LoadRows.status(draw, theme, worldModes[index], worldStatus[index], modeRight, rowY, Tokens.ROW);
+      LoadRows.status(draw, theme, words ? worldModes[index] : "", worldStatus[index], modeRight, rowY, Tokens.ROW);
     }
   }
 

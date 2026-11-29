@@ -315,9 +315,12 @@ public final class ChunkDimension extends PaneDimension {
       draw.glyph(glyph, LoadRows.INSET + 1, rowY + (Tokens.ROW - 8) / 2, 8, theme.sub());
       textX = LoadRows.TEXT_X;
     }
-    int rightW = right == null ? 0 : Math.min(width / 2, draw.textWidth(right, UiFont.CAPTION));
-    String shown = fit.fit(draw, slot, text, Math.max(0, width - textX - rightW - 3 * Tokens.GRID), UiFont.BODY,
-        chosen);
+    int room = Math.max(0, width - textX - 3 * Tokens.GRID);
+    int rightW = right == null ? 0 : TextFit.numeric(right) ? draw.textWidth(right, UiFont.CAPTION)
+        : TextFit.numeric(text) ? Math.max(0, Math.min(draw.textWidth(right, UiFont.CAPTION),
+            room - draw.textWidth(text, UiFont.BODY, chosen)))
+        : Math.min(width / 2, draw.textWidth(right, UiFont.CAPTION));
+    String shown = fit.fit(draw, slot, text, Math.max(0, room - rightW), UiFont.BODY, chosen);
     draw.text(shown, textX, LoadRows.textY(draw, rowY, Tokens.ROW, UiFont.BODY), theme.text(), UiFont.BODY, chosen);
     if (right != null) {
       String cut = fit.fit(draw, slot + 1_000, right, rightW, UiFont.CAPTION, false);

@@ -217,12 +217,14 @@ public final class Palette extends Component {
       draw.text(kinds[entry.kind().ordinal()], x + Tokens.PAD, captionY, theme.sub(), UiFont.CAPTION);
       String value = entry.value() == null ? null : entry.value().get();
       int valueRight = x + w - Tokens.PAD;
-      int nameW = valueRight - nameX - (value == null || value.isEmpty() ? 0 : valueW + Tokens.PAD);
+      String fitted = value == null || value.isEmpty() ? ""
+          : values.fit(draw, row, value, TextFit.numeric(value) ? valueRight - nameX : valueW, UiFont.BODY, false);
+      int fittedW = fitted.isEmpty() ? 0 : draw.textWidth(fitted, UiFont.BODY);
+      int nameW = valueRight - nameX - (fitted.isEmpty() ? 0 : Math.max(valueW, fittedW) + Tokens.PAD);
       draw.text(names.fit(draw, row, entry.name(), nameW, UiFont.BODY, chosen), nameX, textY,
           chosen ? theme.text() : Motion.mix(theme.sub(), theme.text(), Math.max(lift, 0.6F)), UiFont.BODY, chosen);
-      if (value != null && !value.isEmpty()) {
-        String fitted = values.fit(draw, row, value, valueW, UiFont.BODY, false);
-        draw.text(fitted, valueRight - draw.textWidth(fitted, UiFont.BODY), textY, theme.text(), UiFont.BODY);
+      if (!fitted.isEmpty()) {
+        draw.text(fitted, valueRight - fittedW, textY, theme.text(), UiFont.BODY);
       }
     }
     draw.popPose();

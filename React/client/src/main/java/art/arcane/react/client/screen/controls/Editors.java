@@ -146,7 +146,8 @@ public final class Editors extends Component {
         editor.text.bounds(editorX, editorY, editorW, Tokens.ROW);
       }
       if (editor.slider != null) {
-        editor.slider.bounds(editorX + VALUE_W, editorY, editorW - VALUE_W, Tokens.ROW);
+        int valueW = Math.min(editor.valueW, editorW / 2);
+        editor.slider.bounds(editorX + valueW, editorY, editorW - valueW, Tokens.ROW);
       }
       if (editor.segments != null) {
         int segmentsW = segmentsW(editor.segments, editorW, width);
@@ -206,8 +207,7 @@ public final class Editors extends Component {
       editor.slider.enabled(live);
       editor.slider.render(draw, context);
       String shown = field.unit().isEmpty() ? field.draft() : field.draft() + " " + field.unit();
-      draw.text(values.fit(draw, index, shown, VALUE_W - Tokens.GRID, UiFont.BODY, false), editorX, textY,
-          theme.text(), UiFont.BODY);
+      draw.text(shown, editorX, textY, theme.text(), UiFont.BODY);
       return;
     }
     switch (field.kind()) {
@@ -604,6 +604,15 @@ public final class Editors extends Component {
     return false;
   }
 
+  private static int valueW(Field field) {
+    String unit = field.unit().isEmpty() ? "" : " " + field.unit();
+    int widest = 0;
+    for (double sample : new double[] {field.min(), field.max(), field.min() + field.step(), field.max() - field.step()}) {
+      widest = Math.max(widest, Reserve.text(field.format(sample) + unit));
+    }
+    return Math.max(VALUE_W, widest + Tokens.GRID);
+  }
+
   /** The editor of one field. */
   private final class Editor {
     private final Field field;
@@ -611,12 +620,15 @@ public final class Editors extends Component {
     private final Segments segments;
     private final Dropdown dropdown;
     private final Slider slider;
+    /** Room before the slider for the widest value of the range with its unit. */
+    private final int valueW;
     private int top;
 
     private Editor(Field field) {
       this.field = field;
       this.slider = field.ranged() ? new Slider(field.min(), field.max(), field.step(), parse(field.draft()),
           this::slid) : null;
+      this.valueW = slider == null ? 0 : valueW(field);
       this.text = field.kind().typed() && slider == null ? new TextField(field.draft(), field::draft) : null;
       if (text != null) {
         text.maxLength(Field.MAX_LENGTH);

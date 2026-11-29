@@ -817,7 +817,7 @@ public final class HealthPlace implements Place {
       List<Signal> ranked = new ArrayList<>(signals);
       ranked.sort((Signal a, Signal b) -> Double.compare(b.rank, a.rank));
       for (int index = 0; index < Math.min(2, ranked.size()); index++) {
-        strip.add(ranked.get(index).label, ranked.get(index).shown);
+        strip.add(ranked.get(index).label, ranked.get(index).compact, ranked.get(index).shown);
       }
     }
     layoutColumn();

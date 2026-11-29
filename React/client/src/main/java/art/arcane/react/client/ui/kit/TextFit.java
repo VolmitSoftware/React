@@ -33,6 +33,19 @@ public final class TextFit {
     return result;
   }
 
+  /** True when {@code text} carries a digit: a value that must never be cut, only given room. */
+  public static boolean numeric(String text) {
+    if (text == null) {
+      return false;
+    }
+    for (int index = 0; index < text.length(); index++) {
+      if (Character.isDigit(text.charAt(index))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** The longest prefix of {@code text} that fits with an ellipsis, or the text itself when it fits. */
   public static String cut(UiDraw draw, String text, int maxWidth, UiFont font, boolean strong) {
     if (draw.textWidth(text, font, strong) <= maxWidth) {

@@ -23,6 +23,8 @@ final class LoadRows {
   static final int VALUE_W = Reserve.digits(6);
   /** A count such as {@code 12,345}. */
   static final int COUNT_W = Reserve.digits(7);
+  /** The least room a name keeps before a row drops its secondary columns: a recognizable prefix. */
+  static final int NAME_MIN = Reserve.digits(8);
   private static final String VANILLA = "minecraft:";
 
   private LoadRows() {

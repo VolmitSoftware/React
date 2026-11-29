@@ -28,6 +28,7 @@ import art.arcane.react.client.ui.kit.Facts;
 import art.arcane.react.client.ui.kit.FootStrip;
 import art.arcane.react.client.ui.kit.Inspector;
 import art.arcane.react.client.ui.kit.Pane;
+import art.arcane.react.client.ui.kit.Reserve;
 import art.arcane.react.client.ui.kit.ScrollArea;
 import art.arcane.react.client.ui.kit.Segments;
 import art.arcane.react.client.ui.kit.TextFit;
@@ -53,6 +54,9 @@ public final class OwnerDimension extends PaneDimension {
   private static final int WINDOW_CELL = 28;
   private static final int FACT_ROWS = 4;
   private static final int MIN_CHART = 40;
+  /** A foot strip fact cell: a short caption beside a cost such as {@code 12.34 ms/s}. */
+  private static final int FACT_CELL = Reserve.text("Recent", UiFont.CAPTION) + Reserve.text("12.34 ms/s")
+      + 3 * Tokens.GRID;
 
   private final LoadWindow.Shared window;
   private final ApiHandle<OwnerCostDto> cost;
@@ -232,9 +236,12 @@ public final class OwnerDimension extends PaneDimension {
       navScroll.bounds(nav.bodyX(), nav.bodyY(), nav.bodyW(), nav.bodyH());
     }
     if (visible(1)) {
-      int stageH = footStrip() ? height - FootStrip.HEIGHT - Tokens.GRID : height;
+      int factRows = paneW(1) >= 4 * FACT_CELL ? 1 : 2;
+      int stripH = factRows * Tokens.ROW_FACT + Tokens.GRID + Tokens.ROW_CONTROL;
+      int stageH = footStrip() ? height - stripH - Tokens.GRID : height;
       place(stage, 1, top, stageH);
-      strip.bounds(paneX(1), top + stageH + Tokens.GRID, paneW(1), FootStrip.HEIGHT);
+      strip.factRows(factRows);
+      strip.bounds(paneX(1), top + stageH + Tokens.GRID, paneW(1), stripH);
       int chartH = Math.max(MIN_CHART, stage.bodyH() * 3 / 8);
       chart.bounds(stage.bodyX() + Tokens.GRID, stage.bodyY() + Tokens.GRID, stage.bodyW() - 2 * Tokens.GRID, chartH);
       int kindY = stage.bodyY() + Tokens.GRID + chartH + Tokens.GRID;
@@ -250,7 +257,7 @@ public final class OwnerDimension extends PaneDimension {
           Tokens.ROW_CONTROL);
     } else if (visible(1) && footStrip()) {
       refusalY = -1;
-      buttons(strip.x() + Tokens.GRID, strip.y() + Tokens.ROW_FACT + Tokens.GRID, strip.w() - 2 * Tokens.GRID,
+      buttons(strip.x() + Tokens.GRID, strip.y() + strip.h() - Tokens.ROW_CONTROL, strip.w() - 2 * Tokens.GRID,
           Tokens.ROW_CONTROL);
     } else {
       refusalY = -1;
@@ -320,8 +327,10 @@ public final class OwnerDimension extends PaneDimension {
       inspector.leave(context.nowMs());
     }
     navScroll.begin(draw);
-    int barX = width - LoadRows.INSET - LoadRows.BAR_W;
-    int valueRight = barX - Tokens.GRID;
+    int barW = width - LoadRows.INSET - LoadRows.BAR_W - Tokens.GRID - LoadRows.VALUE_W - Tokens.GRID
+        - LoadRows.TEXT_X >= LoadRows.NAME_MIN ? LoadRows.BAR_W : 0;
+    int barX = width - LoadRows.INSET - barW;
+    int valueRight = barW > 0 ? barX - Tokens.GRID : barX;
     int nameW = Math.max(0, valueRight - LoadRows.VALUE_W - Tokens.GRID - LoadRows.TEXT_X);
     for (int rank = 0; rank < ids.length; rank++) {
       int rowY = rank * Tokens.ROW;
@@ -336,8 +345,10 @@ public final class OwnerDimension extends PaneDimension {
       String name = fit.fit(draw, rank, names[rank], nameW, UiFont.BODY, chosen);
       draw.text(name, LoadRows.TEXT_X, LoadRows.textY(draw, rowY, Tokens.ROW, UiFont.BODY), ink, UiFont.BODY, chosen);
       LoadRows.value(draw, valueText[rank], valueRight, rowY, Tokens.ROW, ink, context.skin().strongValues());
-      LoadRows.share(draw, theme, barX, rowY, Tokens.ROW, LoadRows.BAR_W, shares[rank],
-          rank < Tokens.SERIES_COUNT ? Tokens.series(theme, rank) : Tokens.seriesOther(theme));
+      if (barW > 0) {
+        LoadRows.share(draw, theme, barX, rowY, Tokens.ROW, barW, shares[rank],
+            rank < Tokens.SERIES_COUNT ? Tokens.series(theme, rank) : Tokens.seriesOther(theme));
+      }
     }
     navScroll.end(draw);
     navScroll.render(draw, context);

@@ -741,7 +741,14 @@ public final class MapsPlace implements Place {
     int top = foot.y() + (Tokens.ROW_FACT - UiFont.BODY.size()) / 2 + 2;
     int left = foot.x() + Tokens.GRID;
     int cell = Reserve.text("Loading", UiFont.BODY) + Tokens.PAD;
-    int cellsX = foot.x() + foot.w() - Tokens.GRID - 3 * cell;
+    int cellsX = foot.x() + foot.w() - Tokens.GRID;
+    for (int index = 4; index >= 2; index--) {
+      String value = TextFit.numeric(facts[index]) ? facts[index]
+          : factFit.fit(draw, index, facts[index], cell - Tokens.PAD, UiFont.BODY, false);
+      int valueW = draw.textWidth(value, UiFont.BODY);
+      draw.text(value, cellsX - valueW, top, index == 4 ? theme.sub() : theme.text(), UiFont.BODY);
+      cellsX -= Math.max(cell, valueW + Tokens.PAD);
+    }
     int nameW = Math.max(0, (cellsX - left) * 3 / 5 - Tokens.PAD);
     int categoryX = left + nameW + Tokens.PAD;
     boolean strong = context.skin().strongValues();
@@ -749,12 +756,6 @@ public final class MapsPlace implements Place {
         strong);
     draw.text(factFit.fit(draw, 1, facts[1], Math.max(0, cellsX - categoryX - Tokens.PAD), UiFont.BODY, false),
         categoryX, top, theme.sub(), UiFont.BODY);
-    for (int index = 2; index < 5; index++) {
-      String value = factFit.fit(draw, index, facts[index], cell - Tokens.PAD, UiFont.BODY, false);
-      int right = cellsX + (index - 1) * cell;
-      draw.text(value, right - draw.textWidth(value, UiFont.BODY), top, index == 4 ? theme.sub() : theme.text(),
-          UiFont.BODY);
-    }
   }
 
   private void message(UiDraw draw, String text, Theme theme) {

@@ -248,11 +248,11 @@ public final class Rows extends Component {
       draw.fill(barX, barY, barX + Math.round(BAR_W * Math.min(1.0F, row.fraction())), barY + 2, theme.line());
       right = barX - Tokens.GRID;
     }
-    int metaW = row.meta().isEmpty() ? 0 : draw.textWidth(metas.fit(draw, index, row.meta(), width / 3, UiFont.BODY,
-        false), UiFont.BODY);
+    int metaRoom = TextFit.numeric(row.meta()) ? right - left : width / 3;
+    String meta = metas.fit(draw, index, row.meta(), metaRoom, UiFont.BODY, false);
+    int metaW = meta.isEmpty() ? 0 : draw.textWidth(meta, UiFont.BODY);
     if (metaW > 0) {
-      draw.text(metas.fit(draw, index, row.meta(), width / 3, UiFont.BODY, false), right - metaW, textY, theme.sub(),
-          UiFont.BODY);
+      draw.text(meta, right - metaW, textY, theme.sub(), UiFont.BODY);
       right -= metaW + Tokens.GRID;
     }
     int ink = off || row.pending() ? theme.sub() : theme.text();

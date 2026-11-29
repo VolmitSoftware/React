@@ -49,6 +49,16 @@ public final class Readable {
     return clean(server.isEmpty() ? id : server);
   }
 
+  /**
+   * The label for sampler {@code id} in a tight cell: its {@code react.client.metric.short.<id>} entry, else
+   * {@code label} unchanged.
+   */
+  public static String compact(String id, String label) {
+    String key = PREFIX + "short." + id;
+    String named = Lang.get(key);
+    return named != null && !named.equals(key) ? named : label;
+  }
+
   /** A world key such as {@code minecraft:the_nether} as {@code The nether}. */
   public static String world(String key) {
     if (key == null || key.isBlank()) {

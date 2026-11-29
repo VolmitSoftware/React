@@ -135,7 +135,10 @@ public final class TreeList extends Component {
       draw.icon(icon, cursor, top + (Tokens.ROW - Table.ICON) / 2, Table.ICON, theme.sub());
       cursor += Table.ICON + 3;
     }
-    int valueLeft = contentW - VALUE_W;
+    String value = source.value(row);
+    String shownValue = value == null ? "" : TextFit.numeric(value) ? value
+        : fit.fit(draw, row * 2 + 1, value, VALUE_W, UiFont.BODY, false);
+    int valueLeft = contentW - Math.max(VALUE_W, shownValue.isEmpty() ? 0 : draw.textWidth(shownValue, UiFont.BODY));
     float share = source.share(row);
     if (share >= 0.0F) {
       int barLeft = valueLeft - BAR_W - 4;
@@ -147,10 +150,10 @@ public final class TreeList extends Component {
     int textY = Chrome.middle(draw, top, Tokens.ROW, UiFont.BODY);
     String label = fit.fit(draw, row * 2, source.label(row), Math.max(0, valueLeft - cursor - 4), UiFont.BODY, chosen);
     draw.text(label, cursor, textY, theme.text(), UiFont.BODY, chosen);
-    String value = fit.fit(draw, row * 2 + 1, source.value(row), VALUE_W, UiFont.BODY, false);
-    if (!value.isEmpty()) {
+    if (!shownValue.isEmpty()) {
       int status = source.status(row);
-      draw.text(value, contentW - draw.textWidth(value, UiFont.BODY), textY, status != 0 ? status : theme.sub(), UiFont.BODY);
+      draw.text(shownValue, contentW - draw.textWidth(shownValue, UiFont.BODY), textY, status != 0 ? status : theme.sub(),
+          UiFont.BODY);
     }
   }
 
