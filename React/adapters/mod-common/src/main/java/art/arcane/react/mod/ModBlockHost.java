@@ -36,7 +36,9 @@ import net.minecraft.world.level.material.FluidState;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
@@ -53,6 +55,7 @@ public final class ModBlockHost implements BlockHost {
     private static final HostListeners<FluidFlowEvent> FLOWS = new HostListeners<>();
     private static final HostListeners<FluidLevelEvent> LEVELS = new HostListeners<>();
     private static final HostListeners<FallingBlockEvent> FALLING = new HostListeners<>();
+    private static final Map<Block, String> TYPE_NAMES = new ConcurrentHashMap<>();
     private static volatile FallingTickHook fallingHook;
 
     private final MinecraftServer server;
@@ -368,6 +371,15 @@ public final class ModBlockHost implements BlockHost {
         }
     }
 
+    /** Hot path (every neighbour update a listener inspects): one registry lookup per block type. */
+    static String typeName(Block block) {
+        String cached = TYPE_NAMES.get(block);
+        if (cached != null) {
+            return cached;
+        }
+        return TYPE_NAMES.computeIfAbsent(block, VanillaApi::blockTypeName);
+    }
+
     private static GameLocation location(ServerLevel level, BlockPos pos) {
         return new GameLocation(ModReactWorld.idOf(level), pos.getX(), pos.getY(), pos.getZ());
     }
@@ -410,7 +422,7 @@ public final class ModBlockHost implements BlockHost {
 
         @Override
         public String type() {
-            return VanillaApi.blockTypeName(state.getBlock());
+            return typeName(state.getBlock());
         }
 
         @Override
@@ -429,7 +441,7 @@ public final class ModBlockHost implements BlockHost {
 
         @Override
         public String changedType() {
-            return VanillaApi.blockTypeName(changed);
+            return typeName(changed);
         }
     }
 

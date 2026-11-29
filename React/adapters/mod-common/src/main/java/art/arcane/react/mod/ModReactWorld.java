@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** A loaded dimension. Vanilla levels carry no UUID, so the id is derived from the dimension key and stays stable. */
 public record ModReactWorld(ServerLevel level) implements ReactWorld {
     private static final Map<ResourceKey<Level>, UUID> IDS = new ConcurrentHashMap<>();
+    private static final Map<ResourceKey<Level>, String> NAMES = new ConcurrentHashMap<>();
 
     public ModReactWorld {
         Objects.requireNonNull(level, "level");
@@ -34,7 +35,16 @@ public record ModReactWorld(ServerLevel level) implements ReactWorld {
     }
 
     public static String nameOf(ServerLevel level) {
-        return VanillaApi.dimensionId(level.dimension());
+        return nameOf(level.dimension());
+    }
+
+    /** Hot path (per-chunk physics samples): the key is formatted once per dimension and cached. */
+    public static String nameOf(ResourceKey<Level> dimension) {
+        String cached = NAMES.get(dimension);
+        if (cached != null) {
+            return cached;
+        }
+        return NAMES.computeIfAbsent(dimension, VanillaApi::dimensionId);
     }
 
     @Override

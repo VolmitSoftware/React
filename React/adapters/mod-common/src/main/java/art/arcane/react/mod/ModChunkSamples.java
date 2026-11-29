@@ -178,8 +178,16 @@ final class ModChunkSamples {
             return null;
         }
         String worldKey = ModReactWorld.nameOf(level);
-        return worlds.computeIfAbsent(worldKey, (String ignored) -> new ConcurrentHashMap<>())
-                .computeIfAbsent(VanillaApi.pack(chunkX, chunkZ),
-                        (Long ignored) -> new SampledChunk(ModReactWorld.idOf(level), worldKey, chunkX, chunkZ));
+        Map<Long, SampledChunk> chunks = worlds.get(worldKey);
+        if (chunks == null) {
+            chunks = worlds.computeIfAbsent(worldKey, (String ignored) -> new ConcurrentHashMap<>());
+        }
+        Long key = VanillaApi.pack(chunkX, chunkZ);
+        SampledChunk chunk = chunks.get(key);
+        if (chunk != null) {
+            return chunk;
+        }
+        return chunks.computeIfAbsent(key,
+                (Long ignored) -> new SampledChunk(ModReactWorld.idOf(level), worldKey, chunkX, chunkZ));
     }
 }
