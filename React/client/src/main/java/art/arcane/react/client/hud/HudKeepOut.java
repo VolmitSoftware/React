@@ -64,10 +64,19 @@ final class HudKeepOut {
     return a.w > 0 && b.w > 0 && a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom();
   }
 
+  int width() {
+    return width;
+  }
+
+  int height() {
+    return height;
+  }
+
   /**
    * Puts a {@code w} by {@code h} surface beside {@code anchor}: below it, above it, at the screen's left or right
-   * edge level with it, then at the top or bottom edge, taking the first spot on screen that leaves the crosshair and
-   * {@code avoid} clear; failing that, the first spot clear of the crosshair, then the first on screen.
+   * edge level with it, then at the top or bottom edge. It takes the first spot on screen that leaves the anchor, the
+   * crosshair and {@code avoid} clear; failing that, the first clear of the anchor and the crosshair, then the first
+   * clear of the crosshair, then the first on screen.
    */
   void place(int w, int h, HudRect anchor, HudRect avoid, int gap, HudRect out) {
     int x = clamp(anchor.x + anchor.w / 2 - w / 2, 4, width - w - 4);
@@ -81,18 +90,20 @@ final class HudKeepOut {
         {x, 4},
         {x, height - h - 4}};
     int fallback = -1;
-    for (int pass = 0; pass < 2; pass++) {
+    for (int pass = 0; pass < 3; pass++) {
       for (int index = 0; index < spots.length; index++) {
         out.set(spots[index][0], spots[index][1], w, h);
         boolean onScreen = out.x >= 0 && out.y >= 0 && out.right() <= width && out.bottom() <= height;
         if (!onScreen || onCrosshair(out)) {
           continue;
         }
-        if (pass == 1 || avoid == null || !overlaps(out, avoid)) {
-          return;
-        }
         if (fallback < 0) {
           fallback = index;
+        }
+        boolean clearOfAnchor = !overlaps(out, anchor);
+        boolean clearOfAvoid = avoid == null || !overlaps(out, avoid);
+        if (pass == 2 || clearOfAnchor && (pass == 1 || clearOfAvoid)) {
+          return;
         }
       }
     }

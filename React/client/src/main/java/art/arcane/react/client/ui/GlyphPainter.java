@@ -403,6 +403,18 @@ public final class GlyphPainter {
           rect(3, 7, 10, 7.5F);
           arc(8, 7, 3.25F, 1.5F * PI, 2.5F * PI);
           break;
+        case UNDO:
+          line(4, 4.5F, 9, 4.5F);
+          arc(9, 8.25F, 3.75F, 0, PI);
+          line(9, 12, 5, 12);
+          path(6.5F, 2, 4, 4.5F, 6.5F, 7);
+          break;
+        case REDO:
+          line(12, 4.5F, 7, 4.5F);
+          arc(7, 8.25F, 3.75F, PI, 2 * PI);
+          line(7, 12, 11, 12);
+          path(9.5F, 2, 12, 4.5F, 9.5F, 7);
+          break;
         default:
           box(2, 2, 12, 12);
           break;

@@ -157,7 +157,7 @@ public final class Button extends Component {
   private void content(UiDraw draw, RenderContext context, int left, int width, String text, Glyph mark, int ink,
       float sink) {
     int offset = sink > 0.5F ? 1 : 0;
-    int glyphW = mark == null ? 0 : GLYPH + GAP;
+    int glyphW = mark == null ? 0 : text.isEmpty() ? GLYPH : GLYPH + GAP;
     String shown = fit.fit(draw, text == confirmLabel ? 1 : text == cancelLabel ? 2 : 0, text,
         Math.max(0, width - 2 * GAP - glyphW), UiFont.BODY, true);
     int textW = draw.textWidth(shown, UiFont.BODY, true);

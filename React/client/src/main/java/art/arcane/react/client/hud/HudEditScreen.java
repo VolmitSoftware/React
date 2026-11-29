@@ -53,6 +53,9 @@ public final class HudEditScreen implements UiScreen {
   private final HudHistory history = new HudHistory();
   private final HudSnap snap = new HudSnap();
   private final HudKeepOut keepOut = new HudKeepOut();
+  private final HudRect guard = new HudRect();
+  private final List<HudRect> unselected = new ArrayList<>();
+  private final List<HudRect> unselectedRects = new ArrayList<>();
   private final HudLayouts layouts;
   private final HudDock dock;
   private final HudStrip strip;
@@ -149,13 +152,20 @@ public final class HudEditScreen implements UiScreen {
     }
     HudWidgetSpec chosenSpec = chosen >= 0 ? renderer.spec(chosen) : null;
     String source = chosenSpec == null ? null : sourceLabel(chosenSpec);
-    if (chosenSpec != null) {
-      strip.layout(draw, chosenSpec, chosenRect, source, width, keepOut, null);
+    HudRect guardRect = chosenRect == null ? null : guard(chosenRect, guard);
+    unselected.clear();
+    for (int index = 0; index < renderer.count(); index++) {
+      if (index != chosen) {
+        unselected.add(renderer.shown(index, unselectedRect(index)));
+      }
     }
-    dock.layout(draw, width, keepOut, chosenRect, chosenSpec == null ? null : strip.rect, renderer.config().active(),
+    if (chosenSpec != null) {
+      strip.layout(draw, chosenSpec, guardRect, source, width, keepOut, null);
+    }
+    dock.layout(keepOut, guardRect, chosenSpec == null ? null : strip.rect, unselected, renderer.config().active(),
         history.undoDepth() > 0, history.redoDepth() > 0, chosenSpec != null && !chosenSpec.placement().visible());
     if (chosenSpec != null && HudKeepOut.overlaps(strip.rect, dock.rect)) {
-      strip.layout(draw, chosenSpec, chosenRect, source, width, keepOut, dock.rect);
+      strip.layout(draw, chosenSpec, guardRect, source, width, keepOut, dock.rect);
     }
     for (int index = 0; index < renderer.count(); index++) {
       decorate(draw, theme, index, index == chosen);
@@ -676,6 +686,18 @@ public final class HudEditScreen implements UiScreen {
       result |= HudSnap.BOTTOM;
     }
     return result;
+  }
+
+  /** {@code rect} grown by the handles' hit reach on every side: what the dock and the strip must not cover. */
+  static HudRect guard(HudRect rect, HudRect out) {
+    return out.set(rect.x - HANDLE, rect.y - HANDLE, rect.w + 2 * HANDLE, rect.h + 2 * HANDLE);
+  }
+
+  private HudRect unselectedRect(int index) {
+    while (unselectedRects.size() <= index) {
+      unselectedRects.add(new HudRect());
+    }
+    return unselectedRects.get(index);
   }
 
   /** The edges of the selected widget's handle under the point: eight handles, hit {@code 2 * HANDLE} square. */

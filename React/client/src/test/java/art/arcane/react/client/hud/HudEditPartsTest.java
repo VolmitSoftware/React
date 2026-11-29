@@ -47,14 +47,6 @@ class HudEditPartsTest {
   }
 
   @Test
-  void dockLeavesTheBottomWhenTheSelectionIsUnderIt() {
-    HudRect dock = new HudRect().set(200, 280, 240, 20);
-    assertFalse(HudDock.moveUp(dock, null));
-    assertFalse(HudDock.moveUp(dock, new HudRect().set(0, 0, 100, 100)));
-    assertTrue(HudDock.moveUp(dock, new HudRect().set(300, 250, 60, 40)));
-  }
-
-  @Test
   void keepOutZonesFollowTheScreenAndSurfacesAvoidTheCrosshair() {
     HudKeepOut keepOut = new HudKeepOut();
     keepOut.layout(640, 360);

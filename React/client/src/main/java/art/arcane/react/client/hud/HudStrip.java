@@ -24,7 +24,7 @@ import java.util.function.IntConsumer;
 /**
  * The inspector strip: one control row under the selected widget, or above it when there is no room below. Source
  * (the sampler list, the map picker, or the monitor's groups), the graph's line or area segments, and continuous
- * opacity and scale sliders. It keeps clear of the crosshair and the dock.
+ * opacity and scale sliders. It keeps clear of the widget's handles, the crosshair and the dock.
  */
 final class HudStrip {
   static final int H = Tokens.ROW_CONTROL;
@@ -46,6 +46,8 @@ final class HudStrip {
   private boolean hasSource;
   private boolean hasVariant;
   private boolean labels;
+  /** False on screens too narrow for the percent and scale readouts beside the sliders. */
+  private boolean readouts;
   private int opacityLabelX;
   private int scaleLabelX;
   private int opacityValueX;
@@ -68,10 +70,10 @@ final class HudStrip {
   }
 
   /**
-   * Fits the strip to {@code spec} beside {@code widget}: below it, else above, clear of the crosshair and the dock.
-   * {@code sourceLabel} is null for widgets with no source.
+   * Fits the strip to {@code spec} beside {@code guard}, the selected widget with its handles: below it, else above,
+   * never on it, and clear of the crosshair and the dock. {@code sourceLabel} is null for widgets with no source.
    */
-  void layout(UiDraw draw, HudWidgetSpec spec, HudRect widget, String sourceLabel, int screenW, HudKeepOut keepOut,
+  void layout(UiDraw draw, HudWidgetSpec spec, HudRect guard, String sourceLabel, int screenW, HudKeepOut keepOut,
       HudRect dock) {
     HudPlacement placement = spec.placement();
     hasSource = sourceLabel != null;
@@ -109,11 +111,16 @@ final class HudStrip {
       }
       if (over > 0 && hasVariant) {
         segmentW = Math.max(24, SEGMENT_W - (over + 1) / 2);
+        over -= 2 * (SEGMENT_W - segmentW);
       }
+      readouts = over <= 0;
+    } else {
+      readouts = true;
     }
+    int valueW = readouts ? VALUE_W : 0;
     int width = 2 * PAD + (hasSource ? sourceW + GAP : 0) + (hasVariant ? 2 * segmentW + GAP : 0)
-        + 2 * (labelW + sliderW + VALUE_W) + GAP;
-    keepOut.place(width, H, widget, dock, 4, rect);
+        + 2 * (labelW + sliderW + valueW) + GAP;
+    keepOut.place(width, H, guard, dock, 2, rect);
     int x = rect.x + PAD;
     int y = rect.y + PAD;
     int controlH = H - 2 * PAD;
@@ -128,7 +135,7 @@ final class HudStrip {
     opacityLabelX = x;
     opacity.bounds(x + labelW, y, sliderW, controlH);
     opacityValueX = x + labelW + sliderW + 4;
-    x += labelW + sliderW + VALUE_W + GAP;
+    x += labelW + sliderW + valueW + GAP;
     scaleLabelX = x;
     scale.bounds(x + labelW, y, sliderW, controlH);
     scaleValueX = x + labelW + sliderW + 4;
@@ -163,8 +170,10 @@ final class HudStrip {
       draw.text(scaleLabel, scaleLabelX, textY, theme.sub(), UiFont.CAPTION, true);
     }
     int valueY = Chrome.middle(draw, rect.y, rect.h, UiFont.BODY);
-    draw.text(opacityText, opacityValueX, valueY, theme.text(), UiFont.BODY);
-    draw.text(scaleText, scaleValueX, valueY, theme.text(), UiFont.BODY);
+    if (readouts) {
+      draw.text(opacityText, opacityValueX, valueY, theme.text(), UiFont.BODY);
+      draw.text(scaleText, scaleValueX, valueY, theme.text(), UiFont.BODY);
+    }
   }
 
   boolean mouse(UiMouseEvent event) {

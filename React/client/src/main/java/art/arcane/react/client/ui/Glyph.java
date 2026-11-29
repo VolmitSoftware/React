@@ -43,5 +43,7 @@ public enum Glyph {
   CHECK,
   PLUS,
   MINUS,
-  LOCK
+  LOCK,
+  UNDO,
+  REDO
 }
