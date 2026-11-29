@@ -19,6 +19,11 @@ public interface HudData {
   /** The sampler's readable label in upper case; the same instance until {@link #labelsRevision()} moves. */
   String label(String samplerId);
 
+  /** A shorter label for tight cells (for example {@code CHUNKS} for {@code LOADED CHUNKS}); the full label when none. */
+  default String compactLabel(String samplerId) {
+    return label(samplerId);
+  }
+
   /** The unit printed beside the sampler's value, without chat-bar tags; empty for none. */
   default String unit(String samplerId) {
     return sample(samplerId).suffix;

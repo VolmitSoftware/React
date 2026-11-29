@@ -104,7 +104,7 @@ public final class OwnersWidget extends BaseWidget {
         draw.ownerIcon(board.id(index), x, y, 8);
       }
       draw.text(fitted[index], x + nameX, y, theme.text(), UiFont.BODY);
-      right(draw, board.value(index), x + columnW, y + 1, theme.sub(), UiFont.CAPTION, false);
+      right(draw, board.value(index), x + columnW, y + 1, theme.sub(), UiFont.CAPTION, true);
       int barY = y + 11;
       int barW = columnW - nameX;
       draw.fill(x + nameX, barY, x + columnW, barY + 1, theme.faint());

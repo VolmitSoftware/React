@@ -329,5 +329,9 @@
   "react.client.metric.wormholes-view-entities": "Wormholes view entities",
   "react.client.metric.wormholes-view-subscriptions": "Wormholes view subscriptions",
   "react.client.metric.wormholes-wire-in": "Wormholes wire in",
-  "react.client.metric.wormholes-wire-out": "Wormholes wire out"
+  "react.client.metric.wormholes-wire-out": "Wormholes wire out",
+  "react.client.metric.short.chunks": "Chunks",
+  "react.client.metric.short.memory-used-after-gc": "Heap GC",
+  "react.client.metric.short.physics-event-span": "Physics",
+  "react.client.metric.short.redstone-event-span": "Redstone"
 }

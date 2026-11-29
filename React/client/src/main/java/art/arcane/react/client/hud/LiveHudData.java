@@ -1,5 +1,6 @@
 package art.arcane.react.client.hud;
 
+import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.ApiHandle;
 import art.arcane.react.client.data.ClientSession;
@@ -35,6 +36,7 @@ final class LiveHudData implements HudData {
   private final AlertBoard alerts = new AlertBoard();
   private final Map<String, String> catalogNames = new HashMap<>();
   private final Map<String, String> labels = new HashMap<>();
+  private final Map<String, String> compactLabels = new HashMap<>();
   private final Map<String, String[]> units = new HashMap<>();
   private final List<MapChoice> maps = new ArrayList<>();
   private long labelsRevision;
@@ -139,6 +141,18 @@ final class LiveHudData implements HudData {
     return label;
   }
 
+  @Override
+  public String compactLabel(String samplerId) {
+    String compact = compactLabels.get(samplerId);
+    if (compact == null) {
+      String key = "react.client.metric.short." + samplerId;
+      String named = Lang.get(key);
+      compact = named == null || named.equals(key) ? label(samplerId) : named.toUpperCase(Locale.ROOT);
+      compactLabels.put(samplerId, compact);
+    }
+    return compact;
+  }
+
   /** Cleans the suffix only when it changes, so a steady sample costs one map lookup and no allocation. */
   @Override
   public String unit(String samplerId) {
@@ -211,6 +225,7 @@ final class LiveHudData implements HudData {
 
   private void relabel() {
     labels.clear();
+    compactLabels.clear();
     labelsRevision++;
   }
 

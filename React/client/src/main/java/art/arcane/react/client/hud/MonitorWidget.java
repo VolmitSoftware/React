@@ -611,7 +611,9 @@ public final class MonitorWidget extends BaseWidget {
 
   /** Sampler {@code id}'s label cut to {@code width}, cached under {@code slot}. */
   private String label(UiDraw draw, HudData data, int slot, String id, int width) {
-    return labelFit.fit(draw, slot + 1, data.label(id), Math.max(0, width), UiFont.CAPTION, true);
+    String full = data.label(id);
+    String text = draw.textWidth(full, UiFont.CAPTION, true) > width ? data.compactLabel(id) : full;
+    return labelFit.fit(draw, slot + 1, text, Math.max(0, width), UiFont.CAPTION, true);
   }
 
   /** The card split; see {@link #card(int, int, int, boolean, Card)}. */
