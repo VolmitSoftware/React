@@ -26,13 +26,15 @@ class ReactShutdownLifecycleTest {
   @Test
   void reloadCommitReportsSuccessfulAndIncompleteDrains() throws ReflectiveOperationException {
     React plugin = Mockito.mock(React.class);
+    ReactLifecycle lifecycle = new ReactLifecycle(plugin);
+    setField(React.class, plugin, "lifecycle", lifecycle);
     Mockito.doCallRealMethod().when(plugin).commitReload(ReloadAware.PreUnloadReason.HOT_RELOAD);
     try (MockedStatic<React> logging = Mockito.mockStatic(React.class)) {
-      setField(plugin, "shutdownDrained", true);
+      setField(ReactLifecycle.class, lifecycle, "shutdownDrained", true);
       plugin.commitReload(ReloadAware.PreUnloadReason.HOT_RELOAD).toCompletableFuture().join();
       Mockito.verify(plugin).stop();
 
-      setField(plugin, "shutdownDrained", false);
+      setField(ReactLifecycle.class, lifecycle, "shutdownDrained", false);
       CompletionException failure = Assertions.assertThrows(CompletionException.class,
           () -> plugin.commitReload(ReloadAware.PreUnloadReason.HOT_RELOAD).toCompletableFuture().join());
       Assertions.assertInstanceOf(IllegalStateException.class, failure.getCause());
@@ -73,14 +75,14 @@ class ReactShutdownLifecycleTest {
     }
   }
 
-  private static Object readField(Object target, String name) throws ReflectiveOperationException {
-    Field field = React.class.getDeclaredField(name);
+  private static Object readField(Class<?> type, Object target, String name) throws ReflectiveOperationException {
+    Field field = type.getDeclaredField(name);
     field.setAccessible(true);
     return field.get(target);
   }
 
-  private static void setField(Object target, String name, Object value) throws ReflectiveOperationException {
-    Field field = React.class.getDeclaredField(name);
+  private static void setField(Class<?> type, Object target, String name, Object value) throws ReflectiveOperationException {
+    Field field = type.getDeclaredField(name);
     field.setAccessible(true);
     field.set(target, value);
   }
@@ -121,6 +123,7 @@ class ReactShutdownLifecycleTest {
       previousAudienceProvider = (BukkitAudiences) readStaticField("audienceProvider");
 
       plugin = Mockito.mock(React.class, Mockito.CALLS_REAL_METHODS);
+      ReactLifecycle lifecycle = new ReactLifecycle(plugin);
       ticker = Mockito.mock(Ticker.class);
       bridgeRegistry = Mockito.mock(NmsBridgeRegistry.class);
       schedulerCancelled = new AtomicBoolean(false);
@@ -135,7 +138,7 @@ class ReactShutdownLifecycleTest {
       IController cleanupController = Mockito.mock(IController.class);
       Mockito.doAnswer(invocation -> {
         Assertions.assertFalse(schedulerCancelled.get());
-        Assertions.assertSame(bridgeRegistry, readField(plugin, "bridgeRegistry"));
+        Assertions.assertSame(bridgeRegistry, readField(ReactLifecycle.class, lifecycle, "bridgeRegistry"));
         Mockito.verify(bridgeRegistry, Mockito.never()).clear();
         controllerStops.incrementAndGet();
         return null;
@@ -145,11 +148,9 @@ class ReactShutdownLifecycleTest {
       Mockito.doNothing().when(plugin).unregisterListener(Mockito.any());
       Mockito.doNothing().when(plugin).unregisterAll();
 
-      setField(plugin, "alreadyDrained", new AtomicBoolean(false));
-      setField(plugin, "runtimeSettingsLock", new Object());
-      setField(plugin, "runtimeSettingsSubmissionLock", new Object());
-      setField(plugin, "controllerRegistry", controllers);
-      setField(plugin, "bridgeRegistry", bridgeRegistry);
+      setField(ReactLifecycle.class, lifecycle, "controllerRegistry", controllers);
+      setField(ReactLifecycle.class, lifecycle, "bridgeRegistry", bridgeRegistry);
+      setField(React.class, plugin, "lifecycle", lifecycle);
       React.instance = plugin;
       React.ticker = ticker;
       React.executors = null;

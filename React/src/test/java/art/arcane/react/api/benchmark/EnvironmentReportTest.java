@@ -68,7 +68,7 @@ class EnvironmentReportTest {
       Assertions.assertTrue(content.contains("CPU Overview"));
       Assertions.assertFalse(content.contains("diagnostic report"));
       Assertions.assertFalse(content.contains("JVM arguments"));
-      Mockito.verify(fixture.plugin, Mockito.never()).debugDump();
+      Mockito.verify(fixture.plugin, Mockito.never()).requestDebugDump(Mockito.any(), Mockito.anyBoolean());
       Mockito.verify(fixture.plugin, Mockito.never()).getDescription();
       fixture.bukkit.verifyNoInteractions();
       fixture.messenger.verifyNoInteractions();

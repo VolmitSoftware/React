@@ -17,7 +17,7 @@ import org.bukkit.util.Vector;
 
 public final class BukkitCommandDebug {
   public void dump(VolmitSender sender, boolean upload) {
-    React.instance.debugDump().request(BukkitCommandSender.bukkit(sender), upload);
+    React.instance.requestDebugDump(BukkitCommandSender.bukkit(sender), upload);
   }
 
   public void entityData(VolmitSender sender) {

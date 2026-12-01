@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
-import java.lang.reflect.Field;
 import java.util.List;
 
 class ReactNearbyPlayerTest {
@@ -23,13 +22,11 @@ class ReactNearbyPlayerTest {
 
   @BeforeEach
   @SuppressWarnings("unchecked")
-  void setUp() throws ReflectiveOperationException {
+  void setUp() {
     previous = React.instance;
     React plugin = Mockito.mock(React.class);
     controllers = Mockito.mock(Registry.class);
-    Field registryField = React.class.getDeclaredField("controllerRegistry");
-    registryField.setAccessible(true);
-    registryField.set(plugin, controllers);
+    Mockito.when(plugin.getControllerRegistry()).thenReturn(controllers);
     React.instance = plugin;
   }
 

@@ -20,14 +20,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 class ActionSuiteCheckTest {
   @Test
   @SuppressWarnings("unchecked")
-  void failedActionRecordsFailureAndAdvancesWithoutSuccessAnnouncement() throws ReflectiveOperationException {
+  void failedActionRecordsFailureAndAdvancesWithoutSuccessAnnouncement() {
     React previous = React.instance;
     React plugin = Mockito.mock(React.class);
     Registry<IController> controllers = Mockito.mock(Registry.class);
@@ -68,7 +67,7 @@ class ActionSuiteCheckTest {
 
     World world = Mockito.mock(World.class);
     Mockito.when(world.getSpawnLocation()).thenReturn(new Location(world, 0D, 64D, 0D));
-    setField(plugin, "controllerRegistry", controllers);
+    Mockito.when(plugin.getControllerRegistry()).thenReturn(controllers);
     React.instance = plugin;
     try (MockedStatic<Bukkit> bukkit = Mockito.mockStatic(Bukkit.class)) {
       bukkit.when(Bukkit::getWorlds).thenReturn(List.of(world));
@@ -108,11 +107,5 @@ class ActionSuiteCheckTest {
       }
     }
     throw new AssertionError("Missing test result for " + name);
-  }
-
-  private static void setField(Object target, String name, Object value) throws ReflectiveOperationException {
-    Field field = React.class.getDeclaredField(name);
-    field.setAccessible(true);
-    field.set(target, value);
   }
 }

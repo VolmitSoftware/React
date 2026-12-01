@@ -23,7 +23,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -35,6 +34,7 @@ class ReactRuntimeSettingsTest {
   private ReactConfiguration previousConfiguration;
   private ReactConfiguration configuration;
   private React plugin;
+  private ReactLifecycle lifecycle;
   private ReactMetrics firstMetrics;
   private ReactMetrics secondMetrics;
   private MockedStatic<ReactMetrics> metrics;
@@ -49,10 +49,8 @@ class ReactRuntimeSettingsTest {
     configuration.setMetrics(false);
     ReactConfiguration.applyHotloadSnapshot(configuration);
     plugin = mock(React.class);
-    field(React.class, "runtimeSettingsLock").set(plugin, new Object());
-    field(React.class, "runtimeSettingsSubmissionLock").set(plugin, new Object());
-    field(React.class, "ready").set(plugin, true);
-    doCallRealMethod().when(plugin).refreshRuntimeSettings(configuration);
+    lifecycle = new ReactLifecycle(plugin);
+    field(ReactLifecycle.class, "ready").set(lifecycle, true);
     React.executors = capturingRuntime();
     firstMetrics = mock(ReactMetrics.class);
     secondMetrics = mock(ReactMetrics.class);
@@ -74,21 +72,21 @@ class ReactRuntimeSettingsTest {
   @Test
   void updateChecksFollowPublishedSettingsAndIgnoreUncommittedEdits() throws Exception {
     BukkitUpdateService updates = mock(BukkitUpdateService.class);
-    field(React.class, "updates").set(plugin, updates);
+    field(ReactLifecycle.class, "updates").set(lifecycle, updates);
     configuration.setUpdateNotifications(false);
-    plugin.refreshRuntimeSettings(configuration);
+    lifecycle.refreshRuntimeSettings(configuration);
     configuration.setUpdateNotifications(true);
     pending.removeFirst().run();
-    assertEquals(false, field(React.class, "updateNotificationsEnabled").get(plugin));
+    assertEquals(false, field(ReactLifecycle.class, "updateNotificationsEnabled").get(lifecycle));
     verify(updates, times(1)).reconfigure();
 
     apply();
-    assertEquals(true, field(React.class, "updateNotificationsEnabled").get(plugin));
+    assertEquals(true, field(ReactLifecycle.class, "updateNotificationsEnabled").get(lifecycle));
     verify(updates, times(2)).reconfigure();
 
-    field(React.class, "ready").set(plugin, false);
+    field(ReactLifecycle.class, "ready").set(lifecycle, false);
     configuration.setUpdateNotifications(false);
-    plugin.refreshRuntimeSettings(configuration);
+    lifecycle.refreshRuntimeSettings(configuration);
     assertEquals(0, pending.size());
     verify(updates, times(2)).reconfigure();
   }
@@ -116,9 +114,9 @@ class ReactRuntimeSettingsTest {
   @Test
   void queuedRefreshUsesTheLatestSettingsWithoutStartingAnObsoleteRuntime() {
     configuration.setMetrics(true);
-    plugin.refreshRuntimeSettings(configuration);
+    lifecycle.refreshRuntimeSettings(configuration);
     configuration.setMetrics(false);
-    plugin.refreshRuntimeSettings(configuration);
+    lifecycle.refreshRuntimeSettings(configuration);
     pending.removeFirst().run();
     pending.removeFirst().run();
     metrics.verifyNoInteractions();
@@ -126,7 +124,7 @@ class ReactRuntimeSettingsTest {
 
   @Test
   void queuedRefreshDoesNotReadUncommittedConfigEdits() {
-    plugin.refreshRuntimeSettings(configuration);
+    lifecycle.refreshRuntimeSettings(configuration);
     configuration.setMetrics(true);
     configuration.setUnsafeBytecode(true);
     pending.removeFirst().run();
@@ -136,7 +134,7 @@ class ReactRuntimeSettingsTest {
 
   @Test
   void submittingSettingsDoesNotWaitForAnInFlightRuntimeOperation() throws Exception {
-    Object lock = field(React.class, "runtimeSettingsLock").get(plugin);
+    Object lock = field(ReactLifecycle.class, "runtimeSettingsLock").get(lifecycle);
     CountDownLatch entered = new CountDownLatch(1);
     CountDownLatch release = new CountDownLatch(1);
     CompletableFuture<Void> applying = CompletableFuture.runAsync(() -> {
@@ -152,7 +150,7 @@ class ReactRuntimeSettingsTest {
     });
     try {
       assertTrue(entered.await(5, TimeUnit.SECONDS));
-      assertTimeoutPreemptively(Duration.ofSeconds(1), () -> plugin.refreshRuntimeSettings(configuration));
+      assertTimeoutPreemptively(Duration.ofSeconds(1), () -> lifecycle.refreshRuntimeSettings(configuration));
       assertEquals(1, pending.size());
     } finally {
       release.countDown();
@@ -163,10 +161,10 @@ class ReactRuntimeSettingsTest {
   @Test
   void queuedRefreshCannotStartMetricsAfterShutdown() throws Exception {
     configuration.setMetrics(true);
-    plugin.refreshRuntimeSettings(configuration);
-    field(React.class, "ready").set(plugin, false);
+    lifecycle.refreshRuntimeSettings(configuration);
+    field(ReactLifecycle.class, "ready").set(lifecycle, false);
     pending.removeFirst().run();
-    plugin.refreshRuntimeSettings(configuration);
+    lifecycle.refreshRuntimeSettings(configuration);
     assertEquals(0, pending.size());
     metrics.verifyNoInteractions();
   }
@@ -174,7 +172,7 @@ class ReactRuntimeSettingsTest {
   @Test
   void queuedRefreshCannotApplyToAReplacementRuntime() {
     configuration.setMetrics(true);
-    plugin.refreshRuntimeSettings(configuration);
+    lifecycle.refreshRuntimeSettings(configuration);
     React.executors = capturingRuntime();
     pending.removeFirst().run();
     metrics.verifyNoInteractions();
@@ -199,7 +197,7 @@ class ReactRuntimeSettingsTest {
   }
 
   private void apply() {
-    plugin.refreshRuntimeSettings(configuration);
+    lifecycle.refreshRuntimeSettings(configuration);
     pending.removeFirst().run();
   }
 
