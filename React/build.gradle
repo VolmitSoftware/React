@@ -16,7 +16,6 @@
  */
 
 
-import art.arcane.volmit.packaging.PackagingMode
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import io.github.slimjar.resolver.data.Mirror
 
@@ -234,8 +233,6 @@ java {
 }
 
 tasks.named('compileJava', JavaCompile).configure {
-    // We need parameter meta for the decree command system
-    options.compilerArgs.add('-parameters')
     options.encoding = 'UTF-8'
     options.release.set(25)
 }
@@ -391,14 +388,12 @@ pluginPackaging {
     }
     artifacts {
         create('distribution') {
-            stripDirectories = true
-            stripLocalVariables = true
-            releaseCompression = providers.gradleProperty('compactRelease').map { it.toBoolean() }
-                    .getOrElse(!PackagingMode.resolve(providers).development())
-            packed = true
-            packedJarAccessors = ['art/arcane/react/React#jar']
-            taskName = 'shadowJar'
             policyName = 'React'
+            packed = true
+            packedCompactPayload = true
+            packedMaximumBootstrapClasses = 125
+            packedJarAccessors = ['art/arcane/react/React#jar']
+            packedPayloadOnlyPrefixes = ['art/arcane/react/api/rendering/map-font.txt']
             prunePrefixes = ['art/arcane/react/util/arcane/volmlib/']
             keepPrefixes = ['art/arcane/react/util/arcane/volmlib/util/matter/slices/', 'art/arcane/react/util/arcane/volmlib/nativelib/']
             shrinkRules = [file('packaging/shrink.pro')]

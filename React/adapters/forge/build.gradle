@@ -120,7 +120,9 @@ if (targetProperties.forgeRuntimeMappings == 'srg') {
         output.set(layout.buildDirectory.file(developmentJar.flatMap { Jar task -> task.archiveFileName }
             .map { String filename -> "libs/${filename}" }))
     }
-    productionJar.configure { doLast { compactJar(output.get().asFile) } }
-    ext.compactShadowJar = false
     ext.distributionJar = productionJar.flatMap { RenameJar task -> task.output }
+    pluginPackaging.artifacts.distribution {
+        taskName = 'reobfShadowJar'
+        outputJar = project.ext.distributionJar
+    }
 }

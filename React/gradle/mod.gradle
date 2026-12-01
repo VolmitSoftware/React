@@ -1,4 +1,4 @@
-import art.arcane.volmit.packaging.JarCompactor
+import art.arcane.volmit.packaging.PluginPackagingPlugin
 
 buildscript {
     repositories {
@@ -7,6 +7,16 @@ buildscript {
     }
     dependencies {
         classpath('com.github.VolmitSoftware.VolmLib:packaging:master-SNAPSHOT')
+    }
+}
+
+apply plugin: PluginPackagingPlugin
+
+pluginPackaging {
+    artifacts {
+        create('distribution') {
+            modded = true
+        }
     }
 }
 
@@ -199,18 +209,6 @@ tasks.named('shadowJar').configure {
     String displayVersion = loaderVersion.startsWith(target + '-') ? loaderVersion.substring(target.length() + 1) : loaderVersion
     displayVersion = displayVersion.replaceFirst(/-beta$/, '')
     archiveFileName.set("${react.projectName} v${version} [${platform}] ${target}+${displayVersion}.jar")
-    doLast {
-        if (compactShadowJar) {
-            compactJar(archiveFile.get().asFile)
-        }
-    }
-}
-File compressionCache = new File(gradle.gradleUserHomeDir, 'caches/volmit-packaging/compression')
-ext.compactShadowJar = true
-ext.compactJar = { File archive ->
-    long before = archive.length()
-    JarCompactor.compact(archive, new JarCompactor.CompactionOptions(Collections.<String>emptySet(), false, true, true, compressionCache.toPath()))
-    logger.lifecycle("${archive.name}: ${before} -> ${archive.length()} bytes")
 }
 
 // Profiler frames on obfuscated runtimes read through a runtime-to-Mojang name map written from the build's own

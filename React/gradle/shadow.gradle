@@ -57,7 +57,7 @@ tasks.named('shadowJar').configure {
     relocatedLibraries.each { String source, String target ->
         relocate(source, "${react.projectGroup}.internal.${target}")
     }
-    exclude('META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/maven/**', 'META-INF/*.kotlin_module',
+    exclude('META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/*.kotlin_module',
         'META-INF/proguard/**', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/DEPENDENCIES', '**/module-info.class')
     // VolmLib's shared jar mostly needs Bukkit; only these packages are usable on a mod server. Core widens this list.
     List<String> volmLibKept = ['art/arcane/volmlib/util/localization/', 'art/arcane/volmlib/util/director/',
