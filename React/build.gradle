@@ -390,7 +390,6 @@ pluginPackaging {
         create('distribution') {
             policyName = 'React'
             packed = true
-            packedCompactPayload = true
             packedMaximumBootstrapClasses = 125
             packedJarAccessors = ['art/arcane/react/React#jar']
             packedPayloadOnlyPrefixes = ['art/arcane/react/api/rendering/map-font.txt']
