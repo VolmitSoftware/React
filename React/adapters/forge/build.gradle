@@ -2,8 +2,8 @@ import net.minecraftforge.renamer.gradle.RenameJar
 
 plugins {
     id 'java'
-    id 'net.minecraftforge.gradle' version '7.0.40'
-    id 'net.minecraftforge.renamer' version '1.1.2' apply false
+    id 'net.minecraftforge.gradle' version '7.0.41'
+    id 'net.minecraftforge.renamer' version '1.2.0' apply false
     id 'com.gradleup.shadow' version '9.5.1'
 }
 apply from: '../../gradle/mod.gradle'
@@ -86,6 +86,13 @@ if (targetProperties.forgeRuntimeMappings == 'srg') {
     // merged map drops, so they are appended here as class blocks for the rename pass.
     Provider<RegularFile> shadowSource = layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
     Provider<RegularFile> renameMap = layout.buildDirectory.file('mappings/reobfWithShadows.tsrg')
+    // The processor's side files are not compiler outputs Gradle knows about, so a compileJava restored from the
+    // build cache comes back without them unless they are declared here.
+    tasks.named('compileJava', JavaCompile).configure {
+        outputs.file(shadowSource).withPropertyName('mixinShadowMappings')
+        outputs.file(layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json')).withPropertyName('mixinRefmap')
+    }
+    renamer.mixin.generatedMappings.configure { dependsOn(tasks.named('compileJava')) }
     bundleFrameNames(renamer.mixin.generatedMappings.flatMap { task -> task.output }, 'tsrg')
     TaskProvider<Task> shadowMappings = tasks.register('shadowMixinMappings') {
         Provider<RegularFile> merged = renamer.mixin.generatedMappings.flatMap { task -> task.output }
