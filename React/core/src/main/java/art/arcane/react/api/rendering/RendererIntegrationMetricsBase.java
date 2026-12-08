@@ -19,8 +19,10 @@
 
 package art.arcane.react.api.rendering;
 
+import art.arcane.react.client.protocol.MapProjection;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.localization.catalog.RendererMessages;
+import art.arcane.react.platform.MapRenderTarget;
 import art.arcane.react.platform.IntegrationMetricsHost;
 import art.arcane.react.util.data.TinyColor;
 import art.arcane.volmlib.integration.IntegrationMetricSample;
@@ -28,13 +30,14 @@ import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.TextKey;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * A grid of one integration's published metrics with its health line.
  */
-public abstract class RendererIntegrationMetricsBase implements ReactRenderer {
+public abstract class RendererIntegrationMetricsBase implements ProjectedMapRenderer {
   private final IntegrationMetricsHost host;
 
   protected RendererIntegrationMetricsBase(IntegrationMetricsHost host) {
@@ -48,6 +51,35 @@ public abstract class RendererIntegrationMetricsBase implements ReactRenderer {
   @Override
   public MegamapGrid.MegamapCapability megamapCapability() {
     return MegamapGrid.MegamapCapability.adaptiveWall();
+  }
+
+  @Override
+  public MapProjection projection(MapRenderTarget target, int historyPoints) {
+    String name = ReactLanguage.raw(title());
+    String header = headerValue(target);
+    if (header != null && !header.isBlank()) {
+      name += " · " + header;
+    }
+    if (!host.available()) {
+      return new MapProjection.Bars(name, ReactLanguage.raw(RendererMessages.BRIDGE_UNAVAILABLE), List.of());
+    }
+    IntegrationMetricsHost.Status status = host.status(pluginId());
+    String health = status == null ? "MISSING" : status.health();
+    List<MetricLine> metrics = metricLines();
+    int count = Math.min(metrics.size(), MapProjection.MAX_BARS);
+    List<MapProjection.Bar> rows = new ArrayList<>(count);
+    for (int i = 0; i < count; i++) {
+      MetricLine metric = metrics.get(i);
+      IntegrationMetricSample sample = metricSample(metric, target);
+      double value = scaledValue(metric, sample);
+      float fraction = Double.isFinite(value) ? (float) normalized(value) : 0F;
+      rows.add(new MapProjection.Bar(metricLabel(metric), formatSample(metric, sample), fraction));
+    }
+    String note = statusLine(RendererMessages.health(health));
+    if (status != null && status.message() != null && !status.message().isBlank()) {
+      note += " · " + status.message();
+    }
+    return new MapProjection.Bars(name, note, rows);
   }
 
   @Override
@@ -135,9 +167,12 @@ public abstract class RendererIntegrationMetricsBase implements ReactRenderer {
       return;
     }
 
-    double value = Math.abs(scaledValue(metric, sample));
-    double normalized = 1D - (1D / (1D + value));
+    double normalized = normalized(scaledValue(metric, sample));
     RendererLayout.bar(this, track, normalized, MapTheme.severity(normalized));
+  }
+
+  private double normalized(double value) {
+    return 1D - (1D / (1D + Math.abs(value)));
   }
 
   private int[] equalWeights(int columns) {
@@ -160,6 +195,14 @@ public abstract class RendererIntegrationMetricsBase implements ReactRenderer {
 
   protected String headerValue() {
     return null;
+  }
+
+  protected String headerValue(MapRenderTarget target) {
+    return headerValue();
+  }
+
+  protected IntegrationMetricSample metricSample(MetricLine metric, MapRenderTarget target) {
+    return metricSample(metric);
   }
 
   protected IntegrationMetricSample metricSample(MetricLine metric) {

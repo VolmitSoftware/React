@@ -455,7 +455,8 @@ public final class ClientUiService implements ClientInbound {
       return;
     }
     try {
-      maps.received(session.id, frame, (ServerFrame out) -> sessions.get(session.id) == session && send(session, out) >= 0);
+      maps.received(session.id, frame, session.has(ClientCapabilities.MAP_PROJECTIONS),
+          (ServerFrame out) -> sessions.get(session.id) == session && send(session, out) >= 0);
     } catch (RuntimeException failure) {
       WebLog.warn("React client maps failed for " + session.name + ": " + failure.getMessage(), failure);
     }
@@ -680,7 +681,7 @@ public final class ClientUiService implements ClientInbound {
 
   int serverMask(WebConfiguration.Client config) {
     int mask = baseMask(config);
-    return maps == ClientMapsHandler.NONE ? mask & ~ClientCapabilities.MAPS : mask;
+    return maps == ClientMapsHandler.NONE ? mask & ~(ClientCapabilities.MAPS | ClientCapabilities.MAP_PROJECTIONS) : mask;
   }
 
   static int baseMask(WebConfiguration.Client config) {

@@ -4,6 +4,7 @@ import art.arcane.react.client.maps.MapClient;
 import art.arcane.react.client.protocol.BodyEncoding;
 import art.arcane.react.client.protocol.ClientFrame;
 import art.arcane.react.client.protocol.FrameLimits;
+import art.arcane.react.client.protocol.MapProjection;
 import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.client.ui.UiSurfaces;
 import org.junit.jupiter.api.Assertions;
@@ -53,6 +54,26 @@ class MapThumbnailsTest {
     Assertions.assertEquals(Long.MIN_VALUE, thumbnails.capturedAtMs("renderer-0"));
     thumbnails.close();
     Assertions.assertNull(thumbnails.surface("a"));
+  }
+
+  @Test
+  void chartThumbnailsSurviveClosingTheHandleAndClearOnServerSwitch() {
+    List<ClientFrame> sent = new ArrayList<>();
+    MapClient client = new MapClient(sent::add, () -> UiSurfaces.ARRAY);
+    client.session(true);
+    MapThumbnails thumbnails = new MapThumbnails(client, UiSurfaces.ARRAY);
+    thumbnails.update(List.of("tick-time"), 1, 0L);
+    ClientFrame.MapOpen open = (ClientFrame.MapOpen) sent.get(0);
+    MapProjection.Trend trend = new MapProjection.Trend("Tick time", "20 ms", "", "", List.of(12F, 20F));
+    client.accept(new ServerFrame.MapData(open.handle(), trend));
+    thumbnails.update(List.of("tick-time"), 1, 10L);
+
+    Assertions.assertEquals(new ClientFrame.MapClose(open.handle()), sent.get(sent.size() - 1));
+    Assertions.assertEquals(trend, thumbnails.chart("tick-time").projection());
+    Assertions.assertNull(thumbnails.surface("tick-time"));
+    client.session(false);
+    client.session(true);
+    Assertions.assertNull(thumbnails.chart("tick-time"));
   }
 
   private static List<String> range(int from, int to) {

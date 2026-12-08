@@ -99,6 +99,28 @@ class FrameCodecTest {
   }
 
   @Test
+  void chartFramesRoundTripAndRejectOversizedCounts() throws ClientProtocolException {
+    ServerFrame.MapData trend = new ServerFrame.MapData(3, new MapProjection.Trend("🧭".repeat(140), "5 ms",
+        "L 1 ms", "H 5 ms", Collections.nCopies(MapProjection.MAX_POINTS, 5F)));
+    ServerFrame.MapData bars = new ServerFrame.MapData(4, new MapProjection.Bars("Chunk share", "Total 12",
+        List.of(new MapProjection.Bar("Plains", "75%", 0.75F), new MapProjection.Bar("Hills", "25%", 0.25F))));
+    assertEquals(trend, roundTrip(trend));
+    assertEquals(bars, roundTrip(bars));
+
+    FrameWriter malformed = new FrameWriter(16);
+    malformed.u8(0x4D);
+    malformed.varInt(3);
+    malformed.string("", 0);
+    malformed.u8(1);
+    malformed.string("", 0);
+    malformed.varInt(MapProjection.MAX_BARS + 1);
+    malformed.bytes(new byte[64], 64);
+    assertThrows(ClientProtocolException.class, () -> FrameCodec.decodeServer(malformed.toByteArray()));
+    byte[] encoded = FrameCodec.encode(bars);
+    assertThrows(ClientProtocolException.class, () -> FrameCodec.decodeServer(Arrays.copyOf(encoded, encoded.length - 1)));
+  }
+
+  @Test
   void screenFramesUseTheirTypeBytes() throws ClientProtocolException {
     assertEquals(0x0A, FrameCodec.encode(new ClientFrame.ScreenClick(1, 0, ScreenClickKind.LEFT))[0]);
     assertEquals(0x0B, FrameCodec.encode(new ClientFrame.ScreenClosed(1))[0]);

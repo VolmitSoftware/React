@@ -2,9 +2,10 @@ package art.arcane.react.content.feature;
 
 import art.arcane.react.api.rendering.MapTheme;
 import art.arcane.react.api.rendering.MegamapGrid;
-import art.arcane.react.api.rendering.ReactRenderer;
+import art.arcane.react.api.rendering.ProjectedMapRenderer;
 import art.arcane.react.api.rendering.Region;
 import art.arcane.react.api.rendering.RendererLayout;
+import art.arcane.react.client.protocol.MapProjection;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.localization.catalog.MapMessages;
 import art.arcane.react.localization.catalog.RendererMessages;
@@ -27,7 +28,7 @@ import java.util.function.ToIntFunction;
 /**
  * A donut chart of named shares with a legend, for the viewer holding or framing the map.
  */
-public abstract class SharePieRenderer implements ReactRenderer {
+public abstract class SharePieRenderer implements ProjectedMapRenderer {
   private static final int MIN_VISIBLE_SLICES = 3;
   private static final int MAX_VISIBLE_SLICES = 32;
   private static final long BUCKET_CACHE_TTL_MS = 45L;
@@ -90,6 +91,26 @@ public abstract class SharePieRenderer implements ReactRenderer {
   @Override
   public MegamapGrid.MegamapCapability megamapCapability() {
     return MegamapGrid.MegamapCapability.adaptiveWall();
+  }
+
+  @Override
+  public final MapProjection projection(MapRenderTarget target, int historyPoints) {
+    String name = ReactLanguage.raw(title());
+    if (!viewerAvailable(target)) {
+      return new MapProjection.Bars(name, ReactLanguage.raw(RendererMessages.PIE_VIEWER_UNAVAILABLE), List.of());
+    }
+    List<Slice> slices = normalize(cachedBuckets(target), MapProjection.MAX_BARS);
+    if (slices.isEmpty()) {
+      return new MapProjection.Bars(name, ReactLanguage.raw(emptyMessage()), List.of());
+    }
+    List<MapProjection.Bar> rows = new ArrayList<>(slices.size());
+    for (Slice slice : slices) {
+      String value = Form.f(slice.ratio() * 100D, 1) + "% · " + compact(slice.count());
+      rows.add(new MapProjection.Bar(slice.label(), value, (float) slice.ratio()));
+    }
+    return new MapProjection.Bars(name, ReactLanguage.raw(RendererMessages.PIE_TOTAL,
+        MessageArgument.untrusted("total", compact(total(slices))),
+        MessageArgument.untrusted("unit", totalUnitLabel())), rows);
   }
 
   @Override

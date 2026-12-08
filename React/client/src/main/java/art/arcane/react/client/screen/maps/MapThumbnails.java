@@ -1,5 +1,6 @@
 package art.arcane.react.client.screen.maps;
 
+import art.arcane.react.client.hud.MapProjectionChart;
 import art.arcane.react.client.maps.MapClient;
 import art.arcane.react.client.maps.MapView;
 import art.arcane.react.client.ui.UiSurface;
@@ -27,26 +28,48 @@ final class MapThumbnails {
   private final UiSurfaces surfaces;
   private final Map<String, Thumb> thumbs = new LinkedHashMap<>(16, 0.75F, true);
   private final List<Thumb> live = new ArrayList<>(MapClient.MAX_HANDLES);
+  private int sessionRevision;
   private long openedAtMs = Long.MIN_VALUE;
 
   MapThumbnails(MapClient client, UiSurfaces surfaces) {
     this.client = client;
     this.surfaces = surfaces;
+    sessionRevision = client.sessionRevision();
   }
 
   /** The latest picture of {@code rendererId}, or null before its first frame. */
   UiSurface surface(String rendererId) {
-    Thumb thumb = thumbs.get(rendererId);
+    Thumb thumb = cached(rendererId);
     return thumb == null ? null : thumb.surface;
   }
 
+  MapProjectionChart chart(String rendererId) {
+    Thumb thumb = cached(rendererId);
+    return thumb == null ? null : thumb.chart;
+  }
+
+  private Thumb cached(String rendererId) {
+    checkSession();
+    return thumbs.get(rendererId);
+  }
+
+  private void checkSession() {
+    int revision = client.sessionRevision();
+    if (revision != sessionRevision) {
+      close();
+      openedAtMs = Long.MIN_VALUE;
+      sessionRevision = revision;
+    }
+  }
+
   long capturedAtMs(String rendererId) {
-    Thumb thumb = thumbs.get(rendererId);
+    Thumb thumb = cached(rendererId);
     return thumb == null ? Long.MIN_VALUE : thumb.capturedAtMs;
   }
 
   /** Harvests finished views, then opens the stalest visible renderer when a handle is spare and the gap has passed. */
   void update(List<String> visible, int spareHandles, long nowMs) {
+    checkSession();
     harvest(nowMs);
     boolean due = openedAtMs == Long.MIN_VALUE || nowMs - openedAtMs >= OPEN_GAP_MS;
     if (spareHandles > 0 && due) {
@@ -73,9 +96,7 @@ final class MapThumbnails {
   void close() {
     pause();
     for (Thumb thumb : thumbs.values()) {
-      if (thumb.surface != null) {
-        thumb.surface.close();
-      }
+      thumb.releasePicture();
     }
     thumbs.clear();
   }
@@ -90,7 +111,22 @@ final class MapThumbnails {
       Thumb thumb = iterator.next();
       MapView view = thumb.view;
       UiSurface picture = view.surface();
-      if (picture != null && view.frames() > 0) {
+      MapProjectionChart chart = view.chart();
+      if (chart != null) {
+        if (thumb.surface != null) {
+          thumb.surface.close();
+          thumb.surface = null;
+        }
+        if (thumb.chart == null) {
+          thumb.chart = new MapProjectionChart(() -> surfaces);
+        }
+        thumb.chart.show(chart.projection());
+        thumb.capturedAtMs = nowMs;
+      } else if (picture != null && view.frames() > 0) {
+        if (thumb.chart != null) {
+          thumb.chart.close();
+          thumb.chart = null;
+        }
         if (thumb.surface == null) {
           thumb.surface = surfaces.create(picture.pixelWidth(), picture.pixelHeight());
         }
@@ -131,9 +167,7 @@ final class MapThumbnails {
       Map.Entry<String, Thumb> entry = iterator.next();
       Thumb thumb = entry.getValue();
       if (thumb.view == null && !visible.contains(entry.getKey())) {
-        if (thumb.surface != null) {
-          thumb.surface.close();
-        }
+        thumb.releasePicture();
         iterator.remove();
       }
     }
@@ -142,12 +176,24 @@ final class MapThumbnails {
   private static final class Thumb {
     private final String rendererId;
     private UiSurface surface;
+    private MapProjectionChart chart;
     private MapView view;
     private long capturedAtMs = Long.MIN_VALUE;
     private long openedAtMs;
 
     private Thumb(String rendererId) {
       this.rendererId = rendererId;
+    }
+
+    private void releasePicture() {
+      if (surface != null) {
+        surface.close();
+        surface = null;
+      }
+      if (chart != null) {
+        chart.close();
+        chart = null;
+      }
     }
   }
 }

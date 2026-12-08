@@ -26,16 +26,19 @@ import art.arcane.react.content.sampler.SamplerReactJobsQueue;
 import art.arcane.react.content.sampler.SamplerSchedulerBacklog;
 import art.arcane.react.content.sampler.SamplerTickTime;
 import art.arcane.react.content.sampler.SamplerTicksPerSecond;
+import art.arcane.react.client.protocol.MapProjection;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.localization.catalog.RendererMessages;
+import art.arcane.react.platform.MapRenderTarget;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.TextKey;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-public class RendererReactMetrics implements ReactRenderer {
+public class RendererReactMetrics implements ProjectedMapRenderer {
   public static final String ID = "react-metrics";
 
   private static final List<MetricLine> METRICS = List.of(
@@ -64,6 +67,18 @@ public class RendererReactMetrics implements ReactRenderer {
   @Override
   public MegamapGrid.MegamapCapability megamapCapability() {
     return MegamapGrid.MegamapCapability.adaptiveWall();
+  }
+
+  @Override
+  public MapProjection projection(MapRenderTarget target, int historyPoints) {
+    List<MapProjection.Bar> rows = new ArrayList<>(METRICS.size());
+    for (MetricLine metric : METRICS) {
+      Double sampled = sample(metric.samplerId());
+      rows.add(new MapProjection.Bar(ReactLanguage.raw(metric.labelKey()), formatSample(metric, sampled),
+          sampled == null ? 0F : (float) normalized(metric, sampled)));
+    }
+    return new MapProjection.Bars(ReactLanguage.raw(RendererMessages.TITLE_REACT_METRICS),
+        ReactLanguage.raw(RendererMessages.STATUS_LOCAL), rows);
   }
 
   @Override
@@ -121,9 +136,13 @@ public class RendererReactMetrics implements ReactRenderer {
       return;
     }
 
-    double normalized = Math.max(0D, Math.min(1D, sampled / Math.max(1D, metric.maxValue())));
+    double normalized = normalized(metric, sampled);
     double pressure = metric.higherIsBetter() ? Math.min(1D, (1D - normalized) * 2D) : normalized;
     RendererLayout.bar(this, track, normalized, MapTheme.severity(pressure));
+  }
+
+  private double normalized(MetricLine metric, double sampled) {
+    return Math.max(0D, Math.min(1D, sampled / Math.max(1D, metric.maxValue())));
   }
 
   private int[] equalWeights(int columns) {

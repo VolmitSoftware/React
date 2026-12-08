@@ -38,6 +38,10 @@ public interface ClientMapsHandler {
   /** One map frame of the player's session; other frame types are ignored. Any thread. */
   void received(UUID playerId, ClientFrame frame, ClientMapsSink sink);
 
+  default void received(UUID playerId, ClientFrame frame, boolean projections, ClientMapsSink sink) {
+    received(playerId, frame, sink);
+  }
+
   /** The session ended: every view of the player closes without a {@code MapClosed}. */
   void left(UUID playerId);
 

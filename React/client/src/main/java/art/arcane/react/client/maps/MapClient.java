@@ -35,6 +35,7 @@ public final class MapClient {
   private final List<Consumer<String>> warnings = new ArrayList<>();
   private List<MapEntry> listing = Collections.emptyList();
   private int listingRevision;
+  private int sessionRevision;
   private boolean ready;
   private int nextHandle = 1;
 
@@ -53,6 +54,7 @@ public final class MapClient {
   public static void install() {
     ReactClient.listen(ServerFrame.MapListing.class, DEFAULT::accept);
     ReactClient.listen(ServerFrame.MapFrame.class, DEFAULT::accept);
+    ReactClient.listen(ServerFrame.MapData.class, DEFAULT::accept);
     ReactClient.listen(ServerFrame.MapClosed.class, DEFAULT::accept);
     ReactClient.onSession((ClientSession session) -> DEFAULT.session(session.has(ClientCapabilities.MAPS)));
     DEFAULT.onWarning((String message) -> {
@@ -103,6 +105,10 @@ public final class MapClient {
     return listingRevision;
   }
 
+  public int sessionRevision() {
+    return sessionRevision;
+  }
+
   public boolean ready() {
     return ready;
   }
@@ -118,6 +124,9 @@ public final class MapClient {
   }
 
   public void accept(ServerFrame frame) {
+    if (!ready) {
+      return;
+    }
     if (frame instanceof ServerFrame.MapListing) {
       listing = MapEntry.parse(((ServerFrame.MapListing) frame).json());
       listingRevision++;
@@ -134,6 +143,11 @@ public final class MapClient {
           warning.accept("Dropped a map frame: " + exception.getMessage());
         }
       }
+    } else if (frame instanceof ServerFrame.MapData data) {
+      MapView view = views.get(data.handle());
+      if (view != null) {
+        view.apply(data, surfaces, Motion.now());
+      }
     } else if (frame instanceof ServerFrame.MapClosed) {
       ServerFrame.MapClosed closed = (ServerFrame.MapClosed) frame;
       MapView view = views.remove(closed.handle());
@@ -149,9 +163,11 @@ public final class MapClient {
       return;
     }
     ready = mapsReady;
+    sessionRevision++;
     if (!mapsReady) {
       listing = Collections.emptyList();
       listingRevision++;
+      views.values().forEach(MapView::reset);
       return;
     }
     for (MapView view : views.values()) {

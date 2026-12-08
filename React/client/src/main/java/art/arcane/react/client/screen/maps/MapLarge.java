@@ -1,6 +1,7 @@
 package art.arcane.react.client.screen.maps;
 
 import art.arcane.react.client.Lang;
+import art.arcane.react.client.hud.MapProjectionChart;
 import art.arcane.react.client.maps.MapClient;
 import art.arcane.react.client.maps.MapEntry;
 import art.arcane.react.client.maps.MapView;
@@ -137,26 +138,51 @@ final class MapLarge {
   /** The frame size in map pixels, for logs. */
   String frame() {
     MapView current = view;
-    return current != null && current.surface() != null ? current.pixelWidth() + "x" + current.pixelHeight() : "none";
+    if (current == null || current.frames() == 0) {
+      return "none";
+    }
+    return current.chart() == null ? current.pixelWidth() + "x" + current.pixelHeight() : "projection";
   }
 
   /** Draws the view centred in the area on its plate; false while there is no picture yet. */
   boolean render(UiDraw draw, Theme theme, int x, int y, int w, int h) {
     MapView current = view;
     UiSurface surface = current == null ? null : current.surface();
-    if (surface == null) {
+    MapProjectionChart chart = current == null ? null : current.chart();
+    if (surface == null && chart == null) {
       return false;
     }
+    int pixelW = current.pixelWidth();
+    int pixelH = current.pixelHeight();
     double gui = Math.max(0.0001, draw.guiScale());
-    int next = zoomFactor(surface.pixelWidth(), surface.pixelHeight(), w - 2 * MapGallery.INSET,
-        h - 2 * MapGallery.INSET, gui, zoomSteps);
-    if (next != factor) {
-      factor = next;
-      zoomText = zoomText(next);
+    int availableW = w - 2 * MapGallery.INSET;
+    int availableH = h - 2 * MapGallery.INSET;
+    if (availableW <= 0 || availableH <= 0) {
+      return false;
     }
-    double unit = factor > 0 ? factor / gui : 1.0 / ((-factor) * gui);
-    double drawnW = surface.pixelWidth() * unit;
-    double drawnH = surface.pixelHeight() * unit;
+    double unit;
+    double drawnW;
+    double drawnH;
+    if (chart != null) {
+      double zoom = Math.pow(1.25, zoomSteps);
+      int percent = (int) Math.round(zoom * 100);
+      if (factor != percent) {
+        factor = percent;
+        zoomText = percent + "%";
+      }
+      unit = zoom;
+      drawnW = availableW * zoom;
+      drawnH = availableH * zoom;
+    } else {
+      int next = zoomFactor(pixelW, pixelH, availableW, availableH, gui, zoomSteps);
+      if (next != factor) {
+        factor = next;
+        zoomText = zoomText(next);
+      }
+      unit = factor > 0 ? factor / gui : 1.0 / ((-factor) * gui);
+      drawnW = pixelW * unit;
+      drawnH = pixelH * unit;
+    }
     panX = clampPan(panX, drawnW, w);
     panY = clampPan(panY, drawnH, h);
     double left = x + (drawnW <= w ? (w - drawnW) / 2.0 : -panX);
@@ -166,11 +192,16 @@ final class MapLarge {
     draw.pushScissor(x, y, x + w, y + h);
     plate(draw, (int) Math.floor(left) - MapGallery.INSET, (int) Math.floor(top) - MapGallery.INSET,
         (int) Math.ceil(drawnW) + 2 * MapGallery.INSET, (int) Math.ceil(drawnH) + 2 * MapGallery.INSET, theme);
-    draw.pushPose();
-    draw.translate((float) left, (float) top);
-    draw.scale((float) unit);
-    draw.blit(surface, 0, 0, surface.pixelWidth(), surface.pixelHeight(), 1.0F);
-    draw.popPose();
+    if (chart != null) {
+      chart.drawInGallery(draw, theme, (int) Math.round(left), (int) Math.round(top), (int) Math.round(drawnW),
+          (int) Math.round(drawnH));
+    } else {
+      draw.pushPose();
+      draw.translate((float) left, (float) top);
+      draw.scale((float) unit);
+      draw.blit(surface, 0, 0, pixelW, pixelH, 1.0F);
+      draw.popPose();
+    }
     draw.popScissor();
     return true;
   }

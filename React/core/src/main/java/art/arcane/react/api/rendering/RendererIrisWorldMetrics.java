@@ -4,6 +4,7 @@ package art.arcane.react.api.rendering;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.localization.catalog.RendererMessages;
 import art.arcane.react.platform.IntegrationMetricsHost;
+import art.arcane.react.platform.MapRenderTarget;
 import art.arcane.react.util.data.TinyColor;
 import art.arcane.volmlib.integration.IntegrationMetricGroup;
 import art.arcane.volmlib.integration.IntegrationMetricSample;
@@ -129,15 +130,23 @@ public final class RendererIrisWorldMetrics extends RendererIntegrationMetricsBa
 
   @Override
   protected String headerValue() {
-    IntegrationMetricGroup group = currentGroup();
-    return group == null
-        ? ReactLanguage.raw(RendererMessages.STATUS_NO_WORLD)
-        : fitText(group.label(), 54 * uiScale());
+    return fitText(headerValue(target()), 54 * uiScale());
+  }
+
+  @Override
+  protected String headerValue(MapRenderTarget target) {
+    IntegrationMetricGroup group = currentGroup(target);
+    return group == null ? ReactLanguage.raw(RendererMessages.STATUS_NO_WORLD) : group.label();
   }
 
   @Override
   protected IntegrationMetricSample metricSample(MetricLine metric) {
-    IntegrationMetricGroup group = currentGroup();
+    return metricSample(metric, target());
+  }
+
+  @Override
+  protected IntegrationMetricSample metricSample(MetricLine metric, MapRenderTarget target) {
+    IntegrationMetricGroup group = currentGroup(target);
     if (group == null) {
       return IntegrationMetricSample.unavailable(
           IntegrationMetricSchema.descriptor(metric.key()),
@@ -155,8 +164,8 @@ public final class RendererIrisWorldMetrics extends RendererIntegrationMetricsBa
         : sample;
   }
 
-  private IntegrationMetricGroup currentGroup() {
-    String scope = host().available() ? host().worldScope(target()) : null;
+  private IntegrationMetricGroup currentGroup(MapRenderTarget target) {
+    String scope = host().available() ? host().worldScope(target) : null;
     return scope == null ? null : host().group("iris", "world", scope);
   }
 

@@ -5,14 +5,16 @@ import art.arcane.react.api.rendering.MapRendererRegistry;
 import art.arcane.react.api.rendering.MapRuntime;
 import art.arcane.react.api.rendering.MapSettings;
 import art.arcane.react.api.rendering.MegamapGrid;
-import art.arcane.react.api.rendering.ReactRenderer;
+import art.arcane.react.api.rendering.ProjectedMapRenderer;
 import art.arcane.react.client.protocol.BodyCodec;
 import art.arcane.react.client.protocol.ClientFrame;
 import art.arcane.react.client.protocol.ClientProtocolException;
 import art.arcane.react.client.protocol.FrameCodec;
 import art.arcane.react.client.protocol.FrameLimits;
+import art.arcane.react.client.protocol.MapProjection;
 import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.platform.MapHost;
+import art.arcane.react.platform.MapRenderTarget;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -105,6 +107,35 @@ class ClientMapServiceTest {
   }
 
   @Test
+  void capableViewsStreamOnlyChangedDataAndLegacyViewsStillRasterize() {
+    service.received(PLAYER, new ClientFrame.MapOpen(1, "test-marker", 2, 2), true, sent::add);
+    tick();
+
+    ServerFrame.MapData chart = Assertions.assertInstanceOf(ServerFrame.MapData.class, roundTrip(sent.getFirst()));
+    Assertions.assertEquals(1, chart.handle());
+    Assertions.assertEquals(256, marker.historyPoints);
+    Assertions.assertEquals(0, marker.renders);
+    clock.addAndGet(150L);
+    tick();
+    Assertions.assertEquals(1, marker.projections);
+    clock.addAndGet(350L);
+    tick();
+    Assertions.assertEquals(2, marker.projections);
+    Assertions.assertEquals(1, sent.size());
+
+    marker.markX++;
+    clock.addAndGet(500L);
+    tick();
+    Assertions.assertInstanceOf(ServerFrame.MapData.class, sent.get(1));
+    Assertions.assertEquals(0, marker.renders);
+
+    service.received(PLAYER, new ClientFrame.MapOpen(1, "test-marker", 2, 2), sent::add);
+    tick();
+    Assertions.assertInstanceOf(ServerFrame.MapFrame.class, sent.get(2));
+    Assertions.assertEquals(4, marker.renders);
+  }
+
+  @Test
   void refusesUnknownRenderersOversizedGridsAndAFifthHandle() {
     service.received(PLAYER, new ClientFrame.MapOpen(1, "no-such-map", 1, 1), sent::add);
     service.received(PLAYER, new ClientFrame.MapOpen(2, "test-marker", 8, 8), sent::add);
@@ -190,8 +221,19 @@ class ClientMapServiceTest {
     }
   }
 
-  private static final class Marker implements ReactRenderer {
-    private volatile int markX = 200;
+  private static final class Marker implements ProjectedMapRenderer {
+    private int markX = 200;
+    private int renders;
+    private int projections;
+    private int historyPoints;
+
+    @Override
+    public MapProjection projection(MapRenderTarget target, int points) {
+      Assertions.assertEquals(PLAYER, target.viewerId());
+      projections++;
+      historyPoints = points;
+      return new MapProjection.Trend("Marker", Integer.toString(markX), "", "", List.of((float) markX));
+    }
 
     @Override
     public String getId() {
@@ -205,6 +247,7 @@ class ClientMapServiceTest {
 
     @Override
     public void render() {
+      renders++;
       fillRgb(0, 0, width(), height(), BACKGROUND);
       fillRgb(markX, 8, 6, 6, MARK);
     }

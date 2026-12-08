@@ -1,10 +1,13 @@
 package art.arcane.react.client.maps;
 
+import art.arcane.react.client.hud.MapProjectionChart;
 import art.arcane.react.client.protocol.ClientProtocolException;
 import art.arcane.react.client.protocol.FrameLimits;
 import art.arcane.react.client.protocol.ServerFrame;
 import art.arcane.react.client.ui.UiSurface;
 import art.arcane.react.client.ui.UiSurfaces;
+
+import java.util.function.Supplier;
 
 /**
  * A live view of one server map renderer, streamed as {@code MapFrame}s into a surface {@code gridW * 128} by
@@ -17,6 +20,7 @@ public final class MapView {
   private final int gridW;
   private final int gridH;
   private UiSurface surface;
+  private MapProjectionChart chart;
   private boolean closed;
   private String closedReason = "";
   private int frames;
@@ -68,6 +72,10 @@ public final class MapView {
     return surface;
   }
 
+  public MapProjectionChart chart() {
+    return chart;
+  }
+
   public boolean closed() {
     return closed;
   }
@@ -103,11 +111,51 @@ public final class MapView {
     if (target == null) {
       target = surfaces.create(pixelWidth(), pixelHeight());
     }
-    MapPalette.apply(frame, target.pixels(), target.pixelWidth(), target.pixelHeight());
+    try {
+      MapPalette.apply(frame, target.pixels(), target.pixelWidth(), target.pixelHeight());
+    } catch (ClientProtocolException failure) {
+      if (surface == null) {
+        target.close();
+      }
+      throw failure;
+    }
+    if (chart != null) {
+      chart.close();
+      chart = null;
+    }
     surface = target;
     target.markDirty();
     frames++;
     frameAtMs = nowMs;
+  }
+
+  void apply(ServerFrame.MapData frame, Supplier<UiSurfaces> surfaces, long nowMs) {
+    if (closed) {
+      return;
+    }
+    if (surface != null) {
+      surface.close();
+      surface = null;
+    }
+    if (chart == null) {
+      chart = new MapProjectionChart(surfaces);
+    }
+    chart.show(frame.projection());
+    frames++;
+    frameAtMs = nowMs;
+  }
+
+  void reset() {
+    frames = 0;
+    frameAtMs = Long.MIN_VALUE;
+    if (chart != null) {
+      chart.close();
+      chart = null;
+    }
+    if (surface != null) {
+      surface.close();
+      surface = null;
+    }
   }
 
   void closedByServer(String reason) {
@@ -117,10 +165,6 @@ public final class MapView {
 
   private void release() {
     closed = true;
-    UiSurface current = surface;
-    surface = null;
-    if (current != null) {
-      current.close();
-    }
+    reset();
   }
 }

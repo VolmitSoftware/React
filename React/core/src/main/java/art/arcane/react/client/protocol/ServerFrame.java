@@ -122,6 +122,12 @@ public sealed interface ServerFrame {
     }
   }
 
+  record MapData(int handle, MapProjection projection) implements ServerFrame {
+    public MapData {
+      Objects.requireNonNull(projection, "projection");
+    }
+  }
+
   /**
    * Opens, replaces or closes a native screen; {@code json} depends on {@code kind}. A screen id names one opened menu
    * so a late click on a replaced screen is dropped.

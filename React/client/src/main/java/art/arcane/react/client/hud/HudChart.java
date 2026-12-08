@@ -2,18 +2,21 @@ package art.arcane.react.client.hud;
 
 import art.arcane.react.client.ReactClient;
 import art.arcane.react.client.data.FloatRing;
-import art.arcane.react.client.data.HudFeed;
 import art.arcane.react.client.ui.Raster;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
 import art.arcane.react.client.ui.UiSurface;
+import art.arcane.react.client.ui.UiSurfaces;
+
+import java.util.function.Supplier;
 
 /**
  * A line or area chart of the newest samples of a ring, rasterized into a surface. It re-rasterizes only when the
  * ring moves, the size or colour changes; otherwise it only blits.
  */
 final class HudChart {
-  private final float[] xy = new float[HudFeed.HISTORY * 2];
+  private final Supplier<UiSurfaces> surfaces;
+  private float[] xy = new float[0];
   private UiSurface surface;
   private FloatRing ring;
   private long revision = Long.MIN_VALUE;
@@ -29,19 +32,33 @@ final class HudChart {
   private float peakValue = Float.NaN;
   private int points;
 
+  HudChart() {
+    this(ReactClient::surfaces);
+  }
+
+  HudChart(Supplier<UiSurfaces> surfaces) {
+    this.surfaces = surfaces;
+  }
+
   /** Draws the chart over {@code w} by {@code h} widget units; {@code min} or {@code max} NaN follow the data. */
   void draw(UiDraw draw, HudFrame frame, FloatRing data, int x, int y, int w, int h, int visiblePoints, float min,
       float max, int argb, boolean filled) {
-    int pw = Math.max(1, (int) Math.round(w * frame.pixelScale()));
-    int ph = Math.max(1, (int) Math.round(h * frame.pixelScale()));
+    draw(draw, frame.pixelScale(), 1.0F, data, x, y, w, h, visiblePoints, min, max, argb, filled);
+  }
+
+  void draw(UiDraw draw, double pixelScale, float opacity, FloatRing data, int x, int y, int w, int h,
+      int visiblePoints, float min, float max, int argb, boolean filled) {
+    int pw = Math.max(1, (int) Math.round(w * pixelScale));
+    int ph = Math.max(1, (int) Math.round(h * pixelScale));
+    int window = Math.max(2, Math.min(visiblePoints, data.capacity()));
     boolean same = surface != null && pw == pixelW && ph == pixelH && data == ring && data.revision() == revision
         && argb == lineArgb && filled == area && sameBound(min, fixedMin) && sameBound(max, fixedMax)
-        && visiblePoints == points;
+        && window == points;
     if (!same) {
-      raster(data, pw, ph, visiblePoints, min, max, argb, filled);
+      raster(data, pw, ph, window, min, max, argb, filled);
     }
     if (ring.size() > 0) {
-      draw.blit(surface, x, y, w, h, 1.0F);
+      draw.blit(surface, x, y, w, h, opacity);
     }
   }
 
@@ -88,7 +105,7 @@ final class HudChart {
       boolean filled) {
     if (surface == null || pw != pixelW || ph != pixelH) {
       close();
-      surface = ReactClient.surfaces().create(pw, ph);
+      surface = surfaces.get().create(pw, ph);
       pixelW = pw;
       pixelH = ph;
     }
@@ -98,7 +115,10 @@ final class HudChart {
     area = filled;
     fixedMin = min;
     fixedMax = max;
-    points = Math.max(2, Math.min(visiblePoints, data.capacity()));
+    points = visiblePoints;
+    if (xy.length < points * 2) {
+      xy = new float[points * 2];
+    }
     Raster.clear(surface, 0);
     int count = Math.min(points, data.size());
     int first = data.size() - count;

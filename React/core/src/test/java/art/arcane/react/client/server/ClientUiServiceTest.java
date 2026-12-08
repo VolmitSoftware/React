@@ -77,7 +77,7 @@ class ClientUiServiceTest {
 
     ServerFrame.Offer offer = only(ServerFrame.Offer.class);
     Assertions.assertEquals(ClientProtocol.VERSION, offer.version());
-    Assertions.assertEquals(ClientCapabilities.ALL & ~ClientCapabilities.MAPS, offer.mask());
+    Assertions.assertEquals(ClientCapabilities.ALL & ~(ClientCapabilities.MAPS | ClientCapabilities.MAP_PROJECTIONS), offer.mask());
   }
 
   @Test
@@ -88,7 +88,7 @@ class ClientUiServiceTest {
     ServerFrame.Accept accept = only(ServerFrame.Accept.class);
     Assertions.assertEquals(ClientRole.ADMIN, accept.role());
     Assertions.assertEquals("Plugin", accept.ownerNoun());
-    Assertions.assertEquals(ClientCapabilities.ALL & ~ClientCapabilities.MAPS, accept.mask());
+    Assertions.assertEquals(ClientCapabilities.ALL & ~(ClientCapabilities.MAPS | ClientCapabilities.MAP_PROJECTIONS), accept.mask());
     Assertions.assertEquals(3, only(ServerFrame.Catalog.class).entries().size());
     ServerFrame.Monitor monitor = only(ServerFrame.Monitor.class);
     Assertions.assertEquals("CPU", monitor.groups().get(0).name());
@@ -262,6 +262,12 @@ class ClientUiServiceTest {
     maps = new ClientMapsHandler() {
       @Override
       public void received(UUID playerId, ClientFrame frame, ClientMapsSink sink) {
+        Assertions.fail("Expected the negotiated map capabilities");
+      }
+
+      @Override
+      public void received(UUID playerId, ClientFrame frame, boolean projections, ClientMapsSink sink) {
+        Assertions.assertTrue(projections);
         calls.add(frame.getClass().getSimpleName());
         if (frame instanceof ClientFrame.MapOpen) {
           Assertions.assertTrue(sink.send(new ServerFrame.MapClosed(((ClientFrame.MapOpen) frame).handle(), "done")));

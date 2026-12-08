@@ -112,6 +112,14 @@ public class Graph {
     return sum / (last - first + 1);
   }
 
+  public synchronized double[] snapshot(int window) {
+    double[] samples = new double[Math.min(size, clampWindow(window))];
+    for (int index = 0; index < samples.length; index++) {
+      samples[index] = get(samples.length - 1 - index);
+    }
+    return samples;
+  }
+
   public synchronized void push(double v) {
     sequence[head] = v;
     head = (head + 1) % CAPACITY;

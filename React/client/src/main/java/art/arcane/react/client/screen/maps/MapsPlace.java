@@ -2,6 +2,7 @@ package art.arcane.react.client.screen.maps;
 
 import art.arcane.react.client.Lang;
 import art.arcane.react.client.ReactClient;
+import art.arcane.react.client.hud.MapProjectionChart;
 import art.arcane.react.client.maps.MapClient;
 import art.arcane.react.client.maps.MapEntry;
 import art.arcane.react.client.maps.MapPick;
@@ -585,9 +586,12 @@ public final class MapsPlace implements Place {
       visible.add(cell.entry.id());
       MapLarge.plate(draw, cell.x, cell.y, MapGallery.PLATE, MapGallery.PLATE, theme);
       UiSurface picture = thumbnails.surface(cell.entry.id());
+      MapProjectionChart chart = thumbnails.chart(cell.entry.id());
       int thumbX = cell.x + MapGallery.INSET;
       int thumbY = cell.y + MapGallery.INSET;
-      if (picture != null) {
+      if (chart != null) {
+        chart.preview(draw, theme, thumbX, thumbY, MapGallery.THUMB);
+      } else if (picture != null) {
         draw.blit(picture, thumbX, thumbY, MapGallery.THUMB, MapGallery.THUMB, 1.0F);
       } else {
         loading = true;
@@ -709,7 +713,7 @@ public final class MapsPlace implements Place {
         index = gallery.indexOf(pickedId);
       }
       shown = index >= 0 && index < gallery.cells.size() ? gallery.cells.get(index).entry : null;
-      state = shown != null && thumbnails.surface(shown.id()) != null ? 1 : 0;
+      state = shown != null && (thumbnails.surface(shown.id()) != null || thumbnails.chart(shown.id()) != null) ? 1 : 0;
     }
     if (shown == factsEntry && state == factsKey && factsLarge == (large.entry() != null)) {
       return;

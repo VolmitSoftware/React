@@ -10,6 +10,7 @@ public final class ClientNegotiation {
   }
 
   public static int mask(int clientMask, int serverMask, ClientRole role) {
-    return clientMask & serverMask & role.mask() & ClientCapabilities.ALL;
+    int mask = clientMask & serverMask & role.mask() & ClientCapabilities.ALL;
+    return (mask & ClientCapabilities.MAPS) == 0 ? mask & ~ClientCapabilities.MAP_PROJECTIONS : mask;
   }
 }

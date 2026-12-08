@@ -2,6 +2,7 @@ package art.arcane.react.client.maps;
 
 import art.arcane.react.api.rendering.MapRuntime;
 import art.arcane.react.api.rendering.MapSettings;
+import art.arcane.react.api.rendering.ProjectedMapRenderer;
 import art.arcane.react.client.protocol.ClientFrame;
 import art.arcane.react.client.protocol.ClientProtocolException;
 import art.arcane.react.client.protocol.FrameCodec;
@@ -54,6 +55,7 @@ class MapsPipelineShotTest {
   private ClientMapService service;
   private MapClient client;
   private long bytesSent;
+  private boolean projections;
 
   @BeforeEach
   void setUp() {
@@ -95,6 +97,32 @@ class MapsPipelineShotTest {
       view.close();
     }
     Assertions.assertTrue(blank.isEmpty(), "blank: " + blank);
+    Assertions.assertEquals(0, client.openCount());
+  }
+
+  @Test
+  void projectedRenderersReachTheClientAsDataAndRenderInTheMapsPlace() {
+    projections = true;
+    for (MapEntry entry : client.listing()) {
+      if (!(runtime.registry().resolve(entry.id()) instanceof ProjectedMapRenderer)) {
+        continue;
+      }
+      MapView view = client.openView(entry.id(), entry.gridW(), entry.gridH());
+      tick(1_000L);
+      Assertions.assertNotNull(view.chart(), entry.id());
+      Assertions.assertNull(view.surface(), entry.id());
+      view.close();
+    }
+    MapView heatmap = client.openView("entity-pressure-heatmap", 1, 1);
+    tick(1_000L);
+    Assertions.assertNotNull(heatmap.surface());
+    heatmap.close();
+    English.install();
+    Tokens.look(new ClientLook(Theme.CYAN, Style.WIRE));
+    shot("projection-gallery", "maps", new int[] {640, 360}, true);
+    shot("projection-trend", "maps?renderer=tick-time", new int[] {640, 360}, true);
+    shot("projection-metrics", "maps?renderer=react-metrics", new int[] {640, 360}, true);
+    shot("projection-share-small", "maps?renderer=event-mod-pie-map", new int[] {320, 180}, true);
     Assertions.assertEquals(0, client.openCount());
   }
 
@@ -215,7 +243,7 @@ class MapsPipelineShotTest {
   private boolean toServer(ClientFrame frame) {
     try {
       ClientFrame decoded = FrameCodec.decodeClient(FrameCodec.encode(frame));
-      service.received(PLAYER, decoded, this::toClient);
+      service.received(PLAYER, decoded, projections, this::toClient);
       return true;
     } catch (ClientProtocolException exception) {
       throw new AssertionError(exception);

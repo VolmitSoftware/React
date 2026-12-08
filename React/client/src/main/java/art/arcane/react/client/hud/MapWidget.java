@@ -1,8 +1,7 @@
 package art.arcane.react.client.hud;
 
-import art.arcane.react.client.ReactClient;
+import art.arcane.react.client.maps.MapClient;
 import art.arcane.react.client.maps.MapView;
-import art.arcane.react.client.protocol.ClientCapabilities;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
 import art.arcane.react.client.ui.UiDraw;
@@ -12,13 +11,13 @@ import art.arcane.react.client.ui.UiSurface;
 import java.util.Set;
 
 /**
- * A live server map renderer, streamed through {@link MapView}: drawn nearest-neighbour at the largest whole-pixel
- * scale the box holds, centred, with the rest of the box letterboxed.
+ * A live map pin. Statistical projections use the HUD chart style and streamed pixels retain their map palette.
  */
 public final class MapWidget extends BaseWidget {
   private static final int NATURAL_W = 96;
   private static final int INSET = 2;
 
+  private final MapClient client;
   private final int gridW;
   private final int gridH;
   private static final long REOPEN_MS = 5_000L;
@@ -27,7 +26,12 @@ public final class MapWidget extends BaseWidget {
   private long openedAtMs = Long.MIN_VALUE;
 
   public MapWidget(HudWidgetSpec spec) {
+    this(spec, MapClient.get());
+  }
+
+  MapWidget(HudWidgetSpec spec, MapClient client) {
     super(spec);
+    this.client = client;
     int[] grid = grid(spec.variant());
     gridW = grid[0];
     gridH = grid[1];
@@ -80,7 +84,14 @@ public final class MapWidget extends BaseWidget {
     int w = size.width;
     int h = size.height;
     frame(draw, frame, w, h, 0);
-    UiSurface surface = surface(frame.nowMs());
+    updateView(frame.nowMs());
+    int areaW = w - 2 * INSET;
+    int areaH = h - 2 * INSET;
+    if (view != null && view.chart() != null) {
+      view.chart().draw(draw, theme, INSET, INSET, areaW, areaH, frame.pixelScale(), frame.opacity());
+      return;
+    }
+    UiSurface surface = view == null ? null : view.surface();
     if (surface == null) {
       if (spec.source().isEmpty() || frame.editing()) {
         draw.text(spec.source().isEmpty() ? Tokens.MISSING : spec.source(), Tokens.PAD, Tokens.PAD, theme.dim(),
@@ -88,8 +99,6 @@ public final class MapWidget extends BaseWidget {
       }
       return;
     }
-    int areaW = w - 2 * INSET;
-    int areaH = h - 2 * INSET;
     draw.fill(INSET, INSET, INSET + areaW, INSET + areaH, frame.fade(Tokens.INK));
     double scale = Math.max(1e-3, frame.pixelScale());
     int level = pixelsPerMapPixel(surface.pixelWidth(), surface.pixelHeight(), areaW, areaH, scale);
@@ -110,21 +119,21 @@ public final class MapWidget extends BaseWidget {
 
   @Override
   public void close() {
+    openedAtMs = Long.MIN_VALUE;
     if (view != null) {
       view.close();
       view = null;
     }
   }
 
-  private UiSurface surface(long nowMs) {
-    if (spec.source().isEmpty() || !ReactClient.session().has(ClientCapabilities.MAPS)) {
+  private void updateView(long nowMs) {
+    if (spec.source().isEmpty() || !client.ready()) {
       close();
-      return null;
+      return;
     }
     if ((view == null || view.closed()) && (openedAtMs == Long.MIN_VALUE || nowMs - openedAtMs >= REOPEN_MS)) {
       openedAtMs = nowMs;
-      view = MapView.open(spec.source(), gridW, gridH);
+      view = client.openView(spec.source(), gridW, gridH);
     }
-    return view == null ? null : view.surface();
   }
 }

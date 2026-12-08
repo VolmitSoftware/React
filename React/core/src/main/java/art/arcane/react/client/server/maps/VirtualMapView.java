@@ -19,11 +19,10 @@ import java.util.function.IntSupplier;
  * with its own virtual map id and megamap tile, so the renderer lays itself out exactly as on an item-frame wall.
  * Changes queue in {@link MapDelivery} with the player as receiver; {@link #take} assembles them into one dirty rect.
  */
-final class VirtualMapView {
+final class VirtualMapView implements ServedMapView {
   static final int TILE = ReactRenderer.CANVAS_SIZE;
 
   private final int handle;
-  private final String rendererId;
   private final int gridW;
   private final int gridH;
   private final UUID playerId;
@@ -37,7 +36,6 @@ final class VirtualMapView {
   VirtualMapView(int handle, ReactRenderer renderer, int gridW, int gridH, UUID playerId, MapDelivery delivery,
       IntSupplier virtualIds) {
     this.handle = handle;
-    this.rendererId = renderer.getId();
     this.gridW = gridW;
     this.gridH = gridH;
     this.playerId = playerId;
@@ -55,14 +53,6 @@ final class VirtualMapView {
     }
   }
 
-  int handle() {
-    return handle;
-  }
-
-  String rendererId() {
-    return rendererId;
-  }
-
   int pixelWidth() {
     return gridW * TILE;
   }
@@ -71,8 +61,13 @@ final class VirtualMapView {
     return gridH * TILE;
   }
 
-  boolean closed() {
-    return closed;
+  @Override
+  public ServerFrame update(MapRendererRegistry registry, long intervalMs, int tileBudget, long nowMs) {
+    if (closed) {
+      return null;
+    }
+    compose(registry, intervalMs, tileBudget, nowMs);
+    return closed ? null : take(nowMs);
   }
 
   /** Draws every tile that is due; changed areas are copied into the view canvas and queued for the player. */
@@ -122,7 +117,8 @@ final class VirtualMapView {
     return frame(handle, canvas, pixelWidth(), x0, y0, x1 - x0, y1 - y0);
   }
 
-  void close() {
+  @Override
+  public void close() {
     closed = true;
     for (int index = 0; index < composers.length; index++) {
       composers[index].close();

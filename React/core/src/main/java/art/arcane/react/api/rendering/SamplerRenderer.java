@@ -1,14 +1,19 @@
 package art.arcane.react.api.rendering;
 
 import art.arcane.react.api.sampler.Sampler;
+import art.arcane.react.client.protocol.MapProjection;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.localization.catalog.MapMessages;
 import art.arcane.react.localization.catalog.RendererMessages;
+import art.arcane.react.platform.MapRenderTarget;
 import art.arcane.react.util.data.TinyColor;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.volmlib.util.localization.TextKey;
 import art.arcane.volmlib.util.math.M;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Draws a sampler's history graph on a map. Each sampler gets one when it is registered as a renderer.
  */
-public final class SamplerRenderer implements ReactRenderer {
+public final class SamplerRenderer implements ProjectedMapRenderer {
   private static final Map<String, TinyColor[]> PALETTE_CACHE = new ConcurrentHashMap<>();
   private static final Map<Sampler, SamplerRenderer> RENDERERS = Collections.synchronizedMap(new IdentityHashMap<>());
 
@@ -55,6 +60,33 @@ public final class SamplerRenderer implements ReactRenderer {
   @Override
   public MegamapGrid.MegamapCapability megamapCapability() {
     return MegamapGrid.MegamapCapability.adaptiveWall();
+  }
+
+  @Override
+  public MapProjection projection(MapRenderTarget target, int historyPoints) {
+    String title = MapMessages.localizedSamplerName(normalizeSamplerId(sampler.getId()), sampler.getName());
+    double[] history = Graph.of(sampler).snapshot(historyPoints);
+    List<Float> samples = new ArrayList<>(history.length);
+    double low = Double.POSITIVE_INFINITY;
+    double high = Double.NEGATIVE_INFINITY;
+    double latest = Double.NaN;
+    for (double value : history) {
+      if (Float.isFinite((float) value)) {
+        samples.add((float) value);
+        low = Math.min(low, value);
+        high = Math.max(high, value);
+        latest = value;
+      }
+    }
+    if (samples.isEmpty()) {
+      return new MapProjection.Trend(title, ReactLanguage.raw(RendererMessages.VALUE_NOT_AVAILABLE), "", "", samples);
+    }
+    return new MapProjection.Trend(title, sampler.format(latest), rangeLabel(RendererMessages.SAMPLER_LOW_VALUE, low),
+        rangeLabel(RendererMessages.SAMPLER_HIGH_VALUE, high), samples);
+  }
+
+  private String rangeLabel(TextKey key, double value) {
+    return ReactLanguage.raw(key, MessageArgument.untrusted("value", sampler.format(value)));
   }
 
   @Override

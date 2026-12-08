@@ -1,7 +1,13 @@
 package art.arcane.react.client.hud;
 
+import art.arcane.react.client.maps.MapClient;
 import art.arcane.react.client.maps.MapPick;
 import art.arcane.react.client.maps.MapPin;
+import art.arcane.react.client.protocol.ClientFrame;
+import art.arcane.react.client.protocol.MapProjection;
+import art.arcane.react.client.protocol.ServerFrame;
+import art.arcane.react.client.testing.Shots;
+import art.arcane.react.client.ui.ArraySurface;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
@@ -16,6 +22,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,6 +53,36 @@ class HudRendererTest {
     renderer.close();
     MapPin.handler(null);
     Tokens.look(ClientLook.DEFAULT);
+  }
+
+  @Test
+  void aMapPinPaintsAProjectedTrendAndReusesItsChartSurface() {
+    List<ClientFrame> sent = new ArrayList<>();
+    List<ArraySurface> surfaces = new ArrayList<>();
+    MapClient maps = new MapClient(sent::add, () -> (int w, int h) -> {
+      ArraySurface surface = new ArraySurface(w, h);
+      surfaces.add(surface);
+      return surface;
+    });
+    maps.session(true);
+    HudPlacement placement = HudPlacement.at(HudAnchor.TOP_LEFT, 0, 0).faded(0.8);
+    HudFrame frame = new HudFrame().set(0L, (HudData) null, placement, 2.0, false);
+    MapWidget pin = new MapWidget(new HudWidgetSpec("pin", HudWidgetType.MAP, "tick-time", "1x1", placement), maps);
+    StubDraw stub = new StubDraw(120, 90);
+    Size size = new Size();
+    size.set(120, 90);
+    pin.render(stub, frame, size);
+    ClientFrame.MapOpen open = (ClientFrame.MapOpen) sent.get(0);
+    MapProjection.Trend trend = new MapProjection.Trend("Tick time", "18 ms", "L 8 ms", "H 24 ms",
+        List.of(9F, 11F, 8F, 17F, 14F, 24F, 21F, 18F));
+    maps.accept(new ServerFrame.MapData(open.handle(), trend));
+    Shots.png(draw -> pin.render(draw, frame, size), 120, 90, 2.0,
+        Shots.directory().resolve("maps/projection-hud-pin.png"));
+    pin.render(stub, frame, size);
+    assertEquals(1, surfaces.size());
+    assertTrue(surfaces.get(0).uploads() > 0);
+    pin.close();
+    assertEquals(new ClientFrame.MapClose(open.handle()), sent.get(1));
   }
 
   @Test

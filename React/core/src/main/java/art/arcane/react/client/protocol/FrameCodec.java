@@ -36,6 +36,7 @@ public final class FrameCodec {
   public static final int S2C_MAP_FRAME = 0x4A;
   public static final int S2C_MAP_CLOSED = 0x4B;
   public static final int S2C_SCREEN = 0x4C;
+  public static final int S2C_MAP_DATA = 0x4D;
   /** Wrapper for one slice of a frame too large for one payload; see {@link FrameFragments}. */
   public static final int FRAGMENT = 0x7F;
 
@@ -270,6 +271,10 @@ public final class FrameCodec {
       out.u8(S2C_MAP_CLOSED);
       out.varInt(closed.handle());
       out.string(closed.reason(), TEXT);
+    } else if (frame instanceof ServerFrame.MapData data) {
+      out.u8(S2C_MAP_DATA);
+      out.varInt(data.handle());
+      writeProjection(out, data.projection());
     } else if (frame instanceof ServerFrame.Screen) {
       ServerFrame.Screen screen = (ServerFrame.Screen) frame;
       out.u8(S2C_SCREEN);
@@ -427,6 +432,8 @@ public final class FrameCodec {
       }
       case S2C_MAP_CLOSED:
         return new ServerFrame.MapClosed(in.varInt(), in.string(TEXT));
+      case S2C_MAP_DATA:
+        return new ServerFrame.MapData(in.varInt(), readProjection(in));
       case S2C_SCREEN: {
         int screenId = in.varInt();
         ScreenKind kind = ordinal(ScreenKind.values(), in.u8(), "screen kind");
@@ -435,6 +442,56 @@ public final class FrameCodec {
       default:
         throw new IllegalArgumentException("unknown server frame type " + type);
     }
+  }
+
+  private static void writeProjection(FrameWriter out, MapProjection projection) {
+    out.string(projection.title(), MapProjection.MAX_LABEL_BYTES);
+    if (projection instanceof MapProjection.Trend trend) {
+      out.u8(0);
+      out.string(trend.value(), MapProjection.MAX_LABEL_BYTES);
+      out.string(trend.low(), MapProjection.MAX_LABEL_BYTES);
+      out.string(trend.high(), MapProjection.MAX_LABEL_BYTES);
+      out.varInt(trend.samples().size());
+      for (float sample : trend.samples()) {
+        out.f32(sample);
+      }
+    } else if (projection instanceof MapProjection.Bars bars) {
+      out.u8(1);
+      out.string(bars.status(), MapProjection.MAX_LABEL_BYTES);
+      out.varInt(bars.rows().size());
+      for (MapProjection.Bar row : bars.rows()) {
+        out.string(row.label(), MapProjection.MAX_LABEL_BYTES);
+        out.string(row.value(), MapProjection.MAX_LABEL_BYTES);
+        out.f32(row.fraction());
+      }
+    }
+  }
+
+  private static MapProjection readProjection(FrameReader in) {
+    String title = in.string(MapProjection.MAX_LABEL_BYTES);
+    return switch (in.u8()) {
+      case 0 -> {
+        String value = in.string(MapProjection.MAX_LABEL_BYTES);
+        String low = in.string(MapProjection.MAX_LABEL_BYTES);
+        String high = in.string(MapProjection.MAX_LABEL_BYTES);
+        int size = in.count(MapProjection.MAX_POINTS);
+        List<Float> samples = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+          samples.add(in.f32());
+        }
+        yield new MapProjection.Trend(title, value, low, high, samples);
+      }
+      case 1 -> {
+        String status = in.string(MapProjection.MAX_LABEL_BYTES);
+        int size = in.count(MapProjection.MAX_BARS);
+        List<MapProjection.Bar> rows = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+          rows.add(new MapProjection.Bar(in.string(MapProjection.MAX_LABEL_BYTES), in.string(MapProjection.MAX_LABEL_BYTES), in.f32()));
+        }
+        yield new MapProjection.Bars(title, status, rows);
+      }
+      default -> throw new IllegalArgumentException("Unknown map projection");
+    };
   }
 
   private static byte[] finish(FrameWriter out, int maxBytes) throws ClientProtocolException {

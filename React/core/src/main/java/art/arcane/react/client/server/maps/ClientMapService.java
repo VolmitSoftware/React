@@ -4,14 +4,19 @@ import art.arcane.react.api.rendering.MapDelivery;
 import art.arcane.react.api.rendering.MapRendererRegistry;
 import art.arcane.react.api.rendering.MapRuntime;
 import art.arcane.react.api.rendering.MapRuntimeConfig;
+import art.arcane.react.api.rendering.ProjectedMapRenderer;
 import art.arcane.react.api.rendering.ReactRenderer;
+import art.arcane.react.api.web.WebLog;
 import art.arcane.react.client.protocol.ClientFrame;
 import art.arcane.react.client.protocol.FrameLimits;
+import art.arcane.react.client.protocol.MapProjection;
 import art.arcane.react.client.protocol.ServerFrame;
+import art.arcane.react.platform.MapRenderTarget;
 import art.arcane.react.platform.PlatformScheduler;
 import art.arcane.react.platform.ReactPlatform;
 import art.arcane.react.platform.ReactPlatforms;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,9 +28,8 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * Renders client map views on the platform's global thread, where item-frame maps render too. A tick runs every
- * server tick while any view is open and none while idle. Each tile redraws at the held-map interval of the map
- * settings; frames to a player stay inside that player's byte budget, and skipped changes go out with the next frame.
+ * Updates client map views on the platform's global thread while any view is open. Chart views sample their data at
+ * a bounded cadence. Pixel views use the held-map redraw interval. Both share the player's map byte budget.
  */
 public final class ClientMapService implements ClientMapsHandler {
   static final String CLOSED_UNAVAILABLE = "unavailable";
@@ -75,10 +79,15 @@ public final class ClientMapService implements ClientMapsHandler {
 
   @Override
   public void received(UUID playerId, ClientFrame frame, ClientMapsSink sink) {
+    received(playerId, frame, false, sink);
+  }
+
+  @Override
+  public void received(UUID playerId, ClientFrame frame, boolean projections, ClientMapsSink sink) {
     if (frame instanceof ClientFrame.MapList) {
       sink.send(new ServerFrame.MapListing(listing()));
     } else if (frame instanceof ClientFrame.MapOpen) {
-      open(playerId, (ClientFrame.MapOpen) frame, sink);
+      open(playerId, (ClientFrame.MapOpen) frame, projections, sink);
     } else if (frame instanceof ClientFrame.MapClose) {
       Session session = sessions.get(playerId);
       if (session != null) {
@@ -121,23 +130,33 @@ public final class ClientMapService implements ClientMapsHandler {
     int rate = bytesPerSecond.getAsInt();
     for (Map.Entry<UUID, Session> entry : sessions.entrySet()) {
       Session session = entry.getValue();
-      for (VirtualMapView view : session.views.values()) {
+      for (Map.Entry<Integer, ServedMapView> open : session.views.entrySet()) {
+        ServedMapView view = open.getValue();
         if (!session.budget.ready(now, rate)) {
           break;
         }
-        if (view.closed()) {
+        ServerFrame frame;
+        try {
+          frame = view.update(registry, intervalMs, tileBudget, now);
+        } catch (RuntimeException failure) {
+          WebLog.warn("React client map view failed for " + entry.getKey(), failure);
+          if (session.views.remove(open.getKey(), view)) {
+            view.close();
+            session.sink.send(new ServerFrame.MapClosed(open.getKey(), CLOSED_UNAVAILABLE));
+          }
           continue;
         }
-        view.compose(registry, intervalMs, tileBudget, now);
-        ServerFrame.MapFrame frame = view.take(now);
-        if (frame == null) {
+        if (frame == null || session.views.get(open.getKey()) != view) {
           continue;
         }
         if (!session.sink.send(frame)) {
           left(entry.getKey());
           break;
         }
-        session.budget.spend(frame.paletteIndices().length + 16);
+        if (frame instanceof ServerFrame.MapClosed && session.views.remove(open.getKey(), view)) {
+          view.close();
+        }
+        session.budget.spend(frameBytes(frame));
       }
     }
     sessions.values().removeIf((Session session) -> session.views.isEmpty());
@@ -146,7 +165,29 @@ public final class ClientMapService implements ClientMapsHandler {
     }
   }
 
-  private void open(UUID playerId, ClientFrame.MapOpen open, ClientMapsSink sink) {
+  private static int frameBytes(ServerFrame frame) {
+    if (!(frame instanceof ServerFrame.MapData data)) {
+      return frame instanceof ServerFrame.MapFrame pixels ? pixels.paletteIndices().length + 16 : 32;
+    }
+    MapProjection projection = data.projection();
+    int bytes = 16 + textBytes(projection.title());
+    if (projection instanceof MapProjection.Trend trend) {
+      return bytes + textBytes(trend.value()) + textBytes(trend.low()) + textBytes(trend.high())
+          + 4 * trend.samples().size();
+    }
+    MapProjection.Bars bars = (MapProjection.Bars) projection;
+    bytes += textBytes(bars.status());
+    for (MapProjection.Bar row : bars.rows()) {
+      bytes += textBytes(row.label()) + textBytes(row.value()) + 4;
+    }
+    return bytes;
+  }
+
+  private static int textBytes(String text) {
+    return 2 + text.getBytes(StandardCharsets.UTF_8).length;
+  }
+
+  private void open(UUID playerId, ClientFrame.MapOpen open, boolean projections, ClientMapsSink sink) {
     MapRuntime<?> active = runtime.get();
     if (active == null || !active.isActive()) {
       sink.send(new ServerFrame.MapClosed(open.handle(), CLOSED_UNAVAILABLE));
@@ -169,8 +210,12 @@ public final class ClientMapService implements ClientMapsHandler {
       sink.send(new ServerFrame.MapClosed(open.handle(), CLOSED_LIMIT));
       return;
     }
-    session.views.put(open.handle(), new VirtualMapView(open.handle(), renderer, open.gridW(), open.gridH(), playerId,
-        delivery, virtualIds::getAndDecrement));
+    ServedMapView view = projections && renderer instanceof ProjectedMapRenderer projected
+        ? new ProjectedMapView(open.handle(), projected, new MapRenderTarget(virtualIds.getAndDecrement(), null, playerId),
+            open.gridW() * FrameLimits.MAP_TILE_PIXELS)
+        : new VirtualMapView(open.handle(), renderer, open.gridW(), open.gridH(), playerId, delivery,
+            virtualIds::getAndDecrement);
+    session.views.put(open.handle(), view);
     sessions.putIfAbsent(playerId, session);
     schedule();
   }
@@ -199,7 +244,7 @@ public final class ClientMapService implements ClientMapsHandler {
   }
 
   private static final class Session {
-    private final Map<Integer, VirtualMapView> views = new ConcurrentHashMap<>();
+    private final Map<Integer, ServedMapView> views = new ConcurrentHashMap<>();
     private final MapByteBudget budget;
     private volatile ClientMapsSink sink;
 
@@ -209,7 +254,7 @@ public final class ClientMapService implements ClientMapsHandler {
     }
 
     private void close(int handle) {
-      VirtualMapView removed = views.remove(handle);
+      ServedMapView removed = views.remove(handle);
       if (removed != null) {
         removed.close();
       }
@@ -222,8 +267,8 @@ public final class ClientMapService implements ClientMapsHandler {
     }
 
     private void closeAll(String reason) {
-      for (VirtualMapView view : views.values()) {
-        sink.send(new ServerFrame.MapClosed(view.handle(), reason));
+      for (Integer handle : views.keySet()) {
+        sink.send(new ServerFrame.MapClosed(handle, reason));
       }
       closeAll();
     }
