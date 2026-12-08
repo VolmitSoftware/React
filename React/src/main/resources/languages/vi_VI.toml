@@ -294,9 +294,9 @@ radius = "Bán kính chunk dùng cho các bước kiểm thử dọn thực th�
 renderer = "Trình vẽ bản đồ cần mở"
 
 [command.parameter.test]
-confirm = "Phải là true; lệnh này tạo tải tổng hợp nặng trên thế giới 0"
+confirm_disposable = "Dùng true để tạo tải mô phỏng trong thế giới tạm thời"
 duration = "Số giây cho mỗi lượt, lượt đầu bật React rồi lượt sau tắt React"
-full = "Chạy toàn bộ bộ kiểm thử chuyên sâu"
+full_disposable = "Kiểm tra thế giới và tính năng từ bảng điều khiển máy chủ không có người chơi"
 json = "Ghi tệp báo cáo JSON"
 players = "Số người chơi mô phỏng"
 
@@ -409,8 +409,11 @@ disabled = "Đã tắt"
 enabled = "Đã bật"
 
 [command.runtime.test]
-load_confirm_required = "&cĐã từ chối: hãy truyền confirm=true để chạy kiểm thử tải. Lệnh này tạo tải tổng hợp nặng trên thế giới 0.&r"
-load_no_worlds = "&cTừ chối: không có thế giới nào được tải.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cDùng confirm=true để bắt đầu kiểm thử tải trong thế giới tạm thời.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cLỗi ghi báo cáo tải thử: &f{reason}&r"
 load_start = "&bBắt đầu kiểm thử tải&r - platform={platform} players={players} duration={duration}s x2 lượt"
 load_summary_fail = "&bKiểm thử tải:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bKiểm thử React:&r &cFAIL&r &7pass={pass} fail={fail} warn=
 summary_pass = "&bKiểm thử React:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia đa luồng theo vùng)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Sao chép dấu vân tay"

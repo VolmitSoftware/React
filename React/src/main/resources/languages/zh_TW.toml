@@ -294,9 +294,9 @@ radius = "本機清除實體與區塊測試步驟使用的區塊半徑"
 renderer = "要開啟的地圖繪製器"
 
 [command.parameter.test]
-confirm = "必須為 true；這會在世界 0 產生大量合成負載"
+confirm_disposable = "指定 true 以在暫時世界中產生模擬負載"
 duration = "每輪持續秒數，先開啟 React，再關閉 React"
-full = "執行完整的深度測試套件"
+full_disposable = "透過無玩家伺服器的主控台執行世界與功能檢查"
 json = "寫入 JSON 報告檔案"
 players = "合成玩家數量"
 
@@ -409,8 +409,11 @@ disabled = "已停用"
 enabled = "已啟用"
 
 [command.runtime.test]
-load_confirm_required = "&c已拒絕：請傳入 confirm=true 以執行負載測試。這會在世界 0 產生大量合成負載。&r"
-load_no_worlds = "&c已拒絕：目前沒有載入任何世界。&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&c指定 confirm=true 以在暫時世界中開始負載測試。&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&c無法寫入負載測試報告：&f{reason}&r"
 load_start = "&b負載測試開始&r - platform={platform} players={players} duration={duration}s x2 輪"
 load_summary_fail = "&b負載測試：&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bReact 測試：&r &cFAIL&r &7pass={pass} fail={fail} warn={war
 summary_pass = "&bReact 測試：&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "（Folia 區域執行緒）"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "複製指紋"

@@ -34,6 +34,7 @@ class StartPage extends StatelessWidget {
           children: <Widget>[
             PairLinkForm(onLink: (PairingLink link) => open?.call(link)),
             const PairCommandField(),
+            if (!paired) const PairSetupHelp(explain: true),
           ],
         ),
       ],

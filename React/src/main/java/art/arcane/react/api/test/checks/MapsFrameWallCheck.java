@@ -45,6 +45,12 @@ public final class MapsFrameWallCheck implements ReactAsyncSubsystemCheck {
       new Phase("mixed-frame-wall", false, true)
   );
 
+  private final World world;
+
+  public MapsFrameWallCheck(World world) {
+    this.world = world;
+  }
+
   @Override
   public String subsystem() {
     return SUBSYSTEM;
@@ -75,7 +81,7 @@ public final class MapsFrameWallCheck implements ReactAsyncSubsystemCheck {
       return;
     }
 
-    if (Bukkit.getWorlds().isEmpty()) {
+    if (world == null) {
       skipAll(
           report,
           ReactLanguage.raw("test.map.frame_wall_no_worlds", "No worlds are loaded; cannot build a live item-frame wall.")
@@ -91,7 +97,6 @@ public final class MapsFrameWallCheck implements ReactAsyncSubsystemCheck {
       return;
     }
 
-    World world = Bukkit.getWorlds().get(0);
     runPhase(report, controller, renderer, world, world.getSpawnLocation(), 0, done);
   }
 

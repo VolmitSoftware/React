@@ -2,6 +2,7 @@ package art.arcane.react.mod;
 
 import art.arcane.react.localization.OwnerWording;
 import art.arcane.react.localization.ReactLanguage;
+import art.arcane.react.util.director.ReactDirector;
 import art.arcane.react.platform.ReactCommandSender;
 import art.arcane.volmlib.util.localization.BukkitLanguageMessages;
 import art.arcane.volmlib.util.localization.MessageArgs;
@@ -120,7 +121,7 @@ final class ModLanguageCommand {
     }
 
     private static boolean canSelectServer(ReactCommandSender sender) {
-        return sender.hasPermission("volmit.language.admin") || sender.hasPermission("react.use");
+        return sender.hasPermission("volmit.language.admin") || ReactDirector.canAdminister(sender);
     }
 
     private void select(ReactCommandSender sender, PluginLanguageService languages, String scope, String locale) {

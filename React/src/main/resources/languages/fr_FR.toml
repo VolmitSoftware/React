@@ -294,9 +294,9 @@ radius = "Rayon de chunks utilisé pour les étapes de test de purge locale des 
 renderer = "Le moteur de rendu de carte à ouvrir"
 
 [command.parameter.test]
-confirm = "Doit être true ; cela génère une lourde charge synthétique sur le monde 0"
+confirm_disposable = "Utiliser true pour générer une charge dans un monde temporaire"
 duration = "Secondes par passe, d'abord avec React activé puis avec React désactivé"
-full = "Exécuter la suite complète de tests approfondis"
+full_disposable = "Vérifier le monde et les fonctionnalités depuis la console d’un serveur vide"
 json = "Écrire un fichier de rapport JSON"
 players = "Nombre de joueurs synthétiques"
 
@@ -409,8 +409,11 @@ disabled = "désactivé"
 enabled = "activé"
 
 [command.runtime.test]
-load_confirm_required = "&cRefusé : passez confirm=true pour exécuter le test de charge. Il génère une lourde charge synthétique sur le monde 0.&r"
-load_no_worlds = "&cRefusé : aucun monde n'est chargé.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cLancez le test de charge dans un monde temporaire avec confirm=true.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cÉchec de l'écriture du rapport du test de charge : &f{reason}&r"
 load_start = "&bDémarrage du test de charge&r - platform={platform} players={players} duration={duration}s x2 passes"
 load_summary_fail = "&bTest de charge :&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bTest React :&r &cFAIL&r &7pass={pass} fail={fail} warn={warn} 
 summary_pass = "&bTest React :&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia, threads par région)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Copier l'empreinte"

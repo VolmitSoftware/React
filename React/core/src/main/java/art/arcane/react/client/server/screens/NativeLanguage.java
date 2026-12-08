@@ -1,6 +1,7 @@
 package art.arcane.react.client.server.screens;
 
 import art.arcane.react.localization.ReactLanguage;
+import art.arcane.react.util.director.ReactDirector;
 import art.arcane.react.platform.ReactCommandSender;
 import art.arcane.react.platform.ReactPlatform;
 import art.arcane.react.platform.ReactPlatforms;
@@ -181,7 +182,7 @@ public final class NativeLanguage {
   }
 
   static boolean canServer(ReactCommandSender sender) {
-    return sender.hasPermission("volmit.language.admin") || sender.hasPermission("react.use");
+    return sender.hasPermission("volmit.language.admin") || ReactDirector.canAdminister(sender);
   }
 
   private static boolean same(String first, String second) {

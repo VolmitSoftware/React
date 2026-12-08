@@ -16,6 +16,7 @@ class _WebRelayConnection implements IRelayConnection, IServerPresence {
   final StreamController<bool> _presence = StreamController<bool>.broadcast();
   web.WebSocket? _ws;
   Timer? _reconnectTimer;
+  Duration? _brokerTimeout;
   bool _closed = false;
   int _reconnectAttempt = 0;
 
@@ -54,10 +55,6 @@ class _WebRelayConnection implements IRelayConnection, IServerPresence {
             serverId: _serverId,
           ).encode().toJS,
         );
-        for (final RelayFrame frame in _outbound) {
-          if (_mux.isPending(frame.requestId)) socket.send(frame.encode().toJS);
-        }
-        _outbound.clear();
       }).toJS,
     );
 
@@ -71,6 +68,14 @@ class _WebRelayConnection implements IRelayConnection, IServerPresence {
         if (frame == null) return;
         final bool? online = frame.online;
         if (frame.type == RelayFrameType.status && online != null) {
+          final Object? millis = frame.payload?['requestTimeoutMillis'];
+          _brokerTimeout = millis is int && millis > 0 && millis <= 3600000
+              ? Duration(milliseconds: millis)
+              : RelayRpcMux.defaultBrokerTimeout;
+          for (final RelayFrame queued in _outbound) {
+            if (_mux.isPending(queued.requestId)) _send(socket, queued);
+          }
+          _outbound.clear();
           if (!_presence.isClosed) _presence.add(online);
           return;
         }
@@ -109,6 +114,7 @@ class _WebRelayConnection implements IRelayConnection, IServerPresence {
           _quickRetries = 40;
         }
         _ws = null;
+        _brokerTimeout = null;
         _outbound.clear();
         _mux.failAll(
           RelayResponse(
@@ -128,8 +134,10 @@ class _WebRelayConnection implements IRelayConnection, IServerPresence {
 
   void _sendFrame(RelayFrame frame) {
     final web.WebSocket? socket = _ws;
-    if (socket != null && socket.readyState == web.WebSocket.OPEN) {
-      socket.send(frame.encode().toJS);
+    if (socket != null &&
+        socket.readyState == web.WebSocket.OPEN &&
+        _brokerTimeout != null) {
+      _send(socket, frame);
       return;
     }
     _outbound.removeWhere(
@@ -138,6 +146,11 @@ class _WebRelayConnection implements IRelayConnection, IServerPresence {
     if (!_closed && _outbound.length < 64) {
       _outbound.add(frame);
     }
+  }
+
+  void _send(web.WebSocket socket, RelayFrame frame) {
+    socket.send(frame.encode().toJS);
+    _mux.markSent(frame.requestId!, _brokerTimeout!);
   }
 
   void _scheduleReconnect() {

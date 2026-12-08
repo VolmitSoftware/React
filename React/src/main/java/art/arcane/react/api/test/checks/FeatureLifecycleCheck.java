@@ -6,6 +6,7 @@ import art.arcane.react.api.test.ReactAsyncSubsystemCheck;
 import art.arcane.react.api.test.TestReport;
 import art.arcane.react.core.controller.FeatureController;
 import art.arcane.react.localization.ReactLanguage;
+import art.arcane.react.localization.catalog.CommandMessages;
 import art.arcane.react.localization.catalog.TestMessages;
 import art.arcane.react.util.common.scheduling.J;
 import art.arcane.react.util.project.registry.Registry;
@@ -76,6 +77,12 @@ public class FeatureLifecycleCheck implements ReactAsyncSubsystemCheck {
   }
 
   private void cycleFeature(TestReport report, FeatureController controller, List<Feature> features, Map<String, Boolean> originalActive, Map<UUID, Boolean> baseline, int index, Runnable onDone) {
+    if (!Bukkit.getOnlinePlayers().isEmpty()) {
+      report.skip("features", "lifecycle", ReactLanguage.raw(CommandMessages.TEST_DISPOSABLE_WORLD_REQUIRED));
+      onDone.run();
+      return;
+    }
+
     if (index >= features.size()) {
       assertWorldAutoSave(report, baseline);
       onDone.run();
@@ -96,6 +103,11 @@ public class FeatureLifecycleCheck implements ReactAsyncSubsystemCheck {
     }
 
     J.s(() -> {
+      if (!Bukkit.getOnlinePlayers().isEmpty()) {
+        restoreFeature(controller, feature, originalActive);
+        advance.run();
+        return;
+      }
       boolean removedAfterDeactivate = !isActive(controller, id);
       try {
         controller.activateFeature(feature);
@@ -107,6 +119,11 @@ public class FeatureLifecycleCheck implements ReactAsyncSubsystemCheck {
       }
 
       J.s(() -> {
+        if (!Bukkit.getOnlinePlayers().isEmpty()) {
+          restoreFeature(controller, feature, originalActive);
+          advance.run();
+          return;
+        }
         boolean addedAfterActivate = isActive(controller, id);
         try {
           controller.deactivateFeature(feature);

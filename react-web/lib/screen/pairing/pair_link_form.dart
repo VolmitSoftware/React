@@ -5,6 +5,8 @@
 library;
 
 import 'package:arcane_jaspr/arcane_jaspr.dart';
+import 'package:jaspr/dom.dart' as dom;
+import 'package:jaspr/jaspr.dart' show Component;
 
 import '../../localization/reactor_locale.dart';
 import '../../localization/reactor_localizations.dart';
@@ -115,9 +117,9 @@ class _PairLinkFormState extends State<PairLinkForm> {
 
 /// The command to run on the server, read-only, with Copy.
 class PairCommandField extends StatelessWidget {
-  const PairCommandField({super.key});
+  const PairCommandField({this.id = 'pair-command', super.key});
 
-  static const String fieldId = 'pair-command';
+  final String id;
 
   Future<void> _copy() async {
     if (await writeClipboardText(pairCommand)) {
@@ -135,7 +137,7 @@ class PairCommandField extends StatelessWidget {
     dependOnReactorLocale(context);
     final String label = reactorText(ReactorText.pairCommand);
     return ArcaneFormField(
-      controlId: fieldId,
+      controlId: id,
       children: <Widget>[
         ArcaneFieldLabel(
           label,
@@ -166,5 +168,38 @@ class PairCommandField extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class PairSetupHelp extends StatelessWidget {
+  const PairSetupHelp({this.explain = false, super.key});
+
+  final bool explain;
+
+  @override
+  Widget build(BuildContext context) {
+    dependOnReactorLocale(context);
+    return dom.div(classes: 'ui-stack', <Widget>[
+      if (explain)
+        dom.p(classes: 'ui-caption', <Widget>[
+          Component.text(reactorText(ReactorText.pairSetup)),
+        ]),
+      ActionRow(
+        start: true,
+        secondary: <RowAction>[
+          RowAction(
+            reactorText(ReactorText.pairSetupGuide),
+            null,
+            href:
+                'https://github.com/VolmitSoftware/docs/blob/master/react/'
+                '01-installation-configuration.md#connecting-the-server',
+            attributes: const <String, String>{
+              'target': '_blank',
+              'rel': 'noopener noreferrer',
+            },
+          ),
+        ],
+      ),
+    ]);
   }
 }

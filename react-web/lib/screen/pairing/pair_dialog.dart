@@ -82,7 +82,8 @@ class _PairDialogState extends State<PairDialog> {
             id: 'pair-dialog-link',
             onLink: (PairingLink next) => setState(() => _link = next),
           ),
-          const PairCommandField(),
+          const PairCommandField(id: 'pair-dialog-command'),
+          const PairSetupHelp(explain: true),
         ] else if (component.open && link != null)
           PairingCard(
             key: ValueKey<String>(link.code),

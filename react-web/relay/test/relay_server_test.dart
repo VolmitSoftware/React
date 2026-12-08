@@ -551,7 +551,7 @@ void main() {
       expect(
         (await _nextFrame(appIter!)).encode(),
         '{"type":"status","serverId":"$fp","online":true,'
-        '"payload":{"online":true}}',
+        '"payload":{"online":true,"requestTimeoutMillis":10000}}',
       );
 
       await agentIter!.cancel();
@@ -559,7 +559,7 @@ void main() {
       expect(
         (await _nextFrame(appIter!)).encode(),
         '{"type":"status","serverId":"$fp","online":false,'
-        '"payload":{"online":false}}',
+        '"payload":{"online":false,"requestTimeoutMillis":10000}}',
       );
 
       await connectAndRegisterAgent();

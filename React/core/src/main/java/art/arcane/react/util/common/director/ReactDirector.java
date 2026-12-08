@@ -26,8 +26,10 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The {@code /react} command on any platform: permission gate, language shortcut, help pages, Director execution,
@@ -36,6 +38,9 @@ import java.util.Optional;
 public final class ReactDirector implements DirectorInvocationHook {
   public static final String ROOT_COMMAND = "react";
   public static final String ROOT_PERMISSION = "react.use";
+  public static final String ADMIN_PERMISSION = "react.admin";
+  private static final String DEBUG_PERMISSION = "react.debugdump";
+  private static final Set<String> MONITOR_COMMANDS = Set.of("monitor", "m", "mon", "map");
   private static final MiniMessage HELP_MARKUP = MiniMessage.miniMessage();
 
   private volatile DirectorRuntimeEngine director;
@@ -69,12 +74,10 @@ public final class ReactDirector implements DirectorInvocationHook {
     if (isLanguageCommand(args) && DirectorHosts.command().language(sender, Arrays.copyOfRange(args, 1, args.length))) {
       return;
     }
-    if (!(args.length > 0 && args[0].equalsIgnoreCase("debug")
-        && (args.length > 1 && args[1].equalsIgnoreCase("dump")
-            || args.length == 1 && sender.hasPermission("react.debugdump")))
-        && !sender.hasPermission(ROOT_PERMISSION) && !sender.hasPermission("react.*") && !sender.isOp()) {
+    String permission = requiredPermission(args);
+    if (!canRun(sender, permission)) {
       ReactLanguage.send(sender, RuntimeMessages.MISSING_PERMISSION,
-          MessageArgument.untrusted("permission", ROOT_PERMISSION));
+          MessageArgument.untrusted("permission", permission));
       return;
     }
 
@@ -93,9 +96,37 @@ public final class ReactDirector implements DirectorInvocationHook {
         return language.get();
       }
     }
+    if (args.length > 1 && !canRun(sender, requiredPermission(args))) {
+      return List.of();
+    }
     List<String> suggestions = runDirectorTab(sender, alias, args);
+    if (args.length <= 1) {
+      suggestions = suggestions.stream()
+          .filter(suggestion -> canRun(sender, requiredPermission(new String[]{suggestion})))
+          .toList();
+    }
     sender.playSound("minecraft:block.amethyst_block.chime", 0.25f, RNG.r.f(0.125f, 1.95f));
     return suggestions;
+  }
+
+  public static boolean canAdminister(ReactCommandSender sender) {
+    return sender.hasPermission(ADMIN_PERMISSION) || sender.hasPermission("react.*") || sender.isOp();
+  }
+
+  private static boolean canRun(ReactCommandSender sender, String permission) {
+    return canAdminister(sender) || sender.hasPermission(permission);
+  }
+
+  static String requiredPermission(String[] args) {
+    if (args.length == 0 || args[0].isBlank() || isHelpWord(args[0]) || isLanguageCommand(args)
+        || MONITOR_COMMANDS.contains(args[0].toLowerCase(Locale.ROOT))) {
+      return ROOT_PERMISSION;
+    }
+    if (args[0].equalsIgnoreCase("debug") && (args.length == 1 || args[1].equalsIgnoreCase("dump")
+        || args[1].isBlank() || isHelpWord(args[1]))) {
+      return DEBUG_PERMISSION;
+    }
+    return ADMIN_PERMISSION;
   }
 
   static boolean isLanguageCommand(String[] args) {
@@ -190,7 +221,12 @@ public final class ReactDirector implements DirectorInvocationHook {
       return false;
     }
 
-    DirectorMiniMenu.DirectorHelpPage listed = page.get().withEntries(CommandAvailability.listed(page.get().entries()));
+    DirectorMiniMenu.DirectorHelpPage listed = page.get().withEntries(
+        CommandAvailability.listed(page.get().entries()).stream()
+            .filter(entry -> canRun(sender, requiredPermission(page.get().node() == getDirector().getRoot()
+                ? new String[]{entry.getDescriptor().getName()}
+                : new String[]{page.get().node().getDescriptor().getName(), entry.getDescriptor().getName()})))
+            .toList());
     deliverHelp(sender, listed, DirectorMiniMenu.Theme.reactBlue());
     return true;
   }
@@ -247,7 +283,7 @@ public final class ReactDirector implements DirectorInvocationHook {
     return normalized.toArray(new String[0]);
   }
 
-  private boolean isHelpWord(String value) {
+  private static boolean isHelpWord(String value) {
     return value != null && (value.equalsIgnoreCase("help") || value.equals("?"));
   }
 
@@ -266,7 +302,22 @@ public final class ReactDirector implements DirectorInvocationHook {
 
   private DirectorExecutionResult runDirector(ReactCommandSender sender, String label, String[] args) {
     try {
-      return getDirector().execute(new DirectorInvocation(new SenderBridge(sender), label, Arrays.asList(args)));
+      DirectorRuntimeEngine engine = getDirector();
+      DirectorInvocation invocation = new DirectorInvocation(new SenderBridge(sender), label, Arrays.asList(args));
+      DirectorRuntimeNode node = engine.route(invocation).node();
+      if (node != null && node.getParent() != null) {
+        List<String> path = new ArrayList<>();
+        for (DirectorRuntimeNode current = node; current.getParent() != null; current = current.getParent()) {
+          path.add(0, current.getDescriptor().getName());
+        }
+        String permission = requiredPermission(path.toArray(String[]::new));
+        if (!canRun(sender, permission)) {
+          ReactLanguage.send(sender, RuntimeMessages.MISSING_PERMISSION,
+              MessageArgument.untrusted("permission", permission));
+          return DirectorExecutionResult.failure("Missing permission");
+        }
+      }
+      return engine.execute(invocation);
     } catch (Throwable e) {
       ReactPlatforms.get().reportError("Director command execution failed: "
           + e.getClass().getSimpleName() + " " + e.getMessage(), e);

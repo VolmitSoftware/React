@@ -291,7 +291,7 @@ void main() {
   });
 
   test(
-    'no answer from an https page to a local address: the browser blocked it',
+    'no answer from an HTTPS page to a local address gets LAN guidance',
     () async {
       await expectLater(
         redeemer(pageOrigin: 'https://react.volmitsoftware.com').redeem(link()),
@@ -303,6 +303,49 @@ void main() {
           ),
         ),
       );
+    },
+  );
+
+  test('an HTTPS page skips an insecure public endpoint', () async {
+    int requests = 0;
+    final MockClient client = MockClient((http.Request request) async {
+      requests++;
+      return _json(200, <String, Object?>{'data': key.pairAnswer()});
+    });
+    await expectLater(
+      redeemer(
+        pageOrigin: 'https://example.com',
+        client: client,
+      ).redeem(link(directUrl: 'http://play.example.com:9696')),
+      throwsA(
+        isA<PairingRefused>().having(
+          (PairingRefused error) => error.failure,
+          'failure',
+          PairingFailure.mixedContent,
+        ),
+      ),
+    );
+    expect(requests, 0);
+  });
+
+  test(
+    'a relay timeout after sending the secret has an unknown outcome',
+    () async {
+      final _Relay relay = provingRelay(
+        (_, _, _) => RelayResponse(status: 504, body: _error('relay_timeout')),
+      );
+      await expectLater(
+        redeemer(relay: relay)
+            .redeem(link(directUrl: null, relayUrl: 'wss://example.com')),
+        throwsA(
+          isA<PairingRefused>().having(
+            (PairingRefused error) => error.failure,
+            'failure',
+            PairingFailure.outcomeUnknown,
+          ),
+        ),
+      );
+      expect(relay.sent.where((entry) => entry.$1 == 'POST'), hasLength(1));
     },
   );
 

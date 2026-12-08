@@ -14,11 +14,17 @@ const String pairCommand = '/react web pair';
 /// One sentence on what happened, one on what to do next, and whether only
 /// a new link helps.
 class PairProblem {
-  const PairProblem(this.title, this.next, {this.newLink = false});
+  const PairProblem(
+    this.title,
+    this.next, {
+    this.newLink = false,
+    this.setupGuide = false,
+  });
 
   final String title;
   final String next;
   final bool newLink;
+  final bool setupGuide;
 }
 
 /// The words for a refused pairing. [pageOrigin] is this page's origin; the
@@ -39,6 +45,9 @@ PairProblem pairProblemFor(
     PairingFailure.revoked => spent(ReactorText.pairProblemRevoked),
     PairingFailure.unknown => spent(ReactorText.pairProblemUnknown),
     PairingFailure.wrongServer => spent(ReactorText.pairProblemWrongServer),
+    PairingFailure.outcomeUnknown => spent(
+      ReactorText.errorMutationOutcomeUnknown,
+    ),
     PairingFailure.originNotAllowed => PairProblem(
       reactorText(ReactorText.pairProblemOrigin),
       reactorText(ReactorText.pairNextOrigin, <String, Object?>{
@@ -54,6 +63,13 @@ PairProblem pairProblemFor(
     PairingFailure.localNetworkBlocked => PairProblem(
       reactorText(ReactorText.pairProblemBlocked),
       reactorText(ReactorText.pairNextBlocked),
+      setupGuide: true,
+    ),
+    PairingFailure.mixedContent => PairProblem(
+      reactorText(ReactorText.pairProblemMixedContent),
+      reactorText(ReactorText.pairNextMixedContent),
+      newLink: true,
+      setupGuide: true,
     ),
     PairingFailure.busy => PairProblem(
       reactorText(ReactorText.pairProblemBusy),

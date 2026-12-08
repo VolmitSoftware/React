@@ -312,6 +312,20 @@ void main() {
       expect(response.body, contains('Server not connected'));
     });
 
+    testServer('an unknown address has a dashboard recovery page', (
+      ServerTester tester,
+    ) async {
+      tester.pumpComponent(const ReactorApp());
+      final DocumentResponse response = await tester.request('/previous-page');
+      expect(response.body, contains(ReactorText.shellPageNotFound.english));
+      expect(
+        response.body,
+        contains(ReactorText.shellPageNotFoundDescription.english),
+      );
+      expect(response.body, contains('href="/"'));
+      expect(response.body, isNot(contains('RouterError')));
+    });
+
     test('the table holds every page', () {
       final List<String> paths = <String>[
         for (final RouteBase route in buildReactorRoutes())

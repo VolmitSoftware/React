@@ -294,9 +294,9 @@ radius = "Радиус в чанках для локальных шагов оч
 renderer = "Средство отрисовки карты, которое нужно открыть"
 
 [command.parameter.test]
-confirm = "Должно быть true; создаёт тяжёлую синтетическую нагрузку в мире 0"
+confirm_disposable = "Укажите true для создания искусственной нагрузки во временном мире"
 duration = "Секунд на проход: сначала с включённым React, затем с выключенным"
-full = "Запустить полный набор глубоких тестов"
+full_disposable = "Проверьте мир и функции из консоли сервера без игроков"
 json = "Записать отчёт в файл JSON"
 players = "Число синтетических игроков"
 
@@ -409,8 +409,11 @@ disabled = "отключено"
 enabled = "включено"
 
 [command.runtime.test]
-load_confirm_required = "&cОтказ: передайте confirm=true, чтобы запустить нагрузочный тест. Он создаёт тяжёлую синтетическую нагрузку в мире 0.&r"
-load_no_worlds = "&cОтказ: никакие миры не загружены.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cДля запуска теста нагрузки во временном мире укажите confirm=true.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cНе удалось записать отчёт нагрузочного теста: &f{reason}&r"
 load_start = "&bНагрузочный тест запускается&r - platform={platform} players={players} duration={duration}s x2 прохода"
 load_summary_fail = "&bНагрузочный тест:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bТест React:&r &cFAIL&r &7pass={pass} fail={fail} warn={war
 summary_pass = "&bТест React:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia, потоки по регионам)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Скопировать отпечаток"

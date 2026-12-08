@@ -294,9 +294,9 @@ radius = "Paikallisissa entiteetti- ja chunk-puhdistustesteissä käytettävä c
 renderer = "Avattava karttarenderöijä"
 
 [command.parameter.test]
-confirm = "Pakko olla true; tämä synnyttää raskaan synteettisen kuorman maailmaan 0"
+confirm_disposable = "Käytä arvoa true kuormittaaksesi tilapäistä maailmaa"
 duration = "Sekuntia per vaihe, ensin React päällä ja sen jälkeen React pois päältä"
-full = "Suorita koko syvä testisarja"
+full_disposable = "Suorita maailman ja ominaisuuksien tarkistukset tyhjän palvelimen konsolista"
 json = "Kirjoita JSON-raporttitiedosto"
 players = "Synteettisten pelaajien määrä"
 
@@ -409,8 +409,11 @@ disabled = "Pois käytöstä"
 enabled = "Käytössä"
 
 [command.runtime.test]
-load_confirm_required = "&cHylätty: anna confirm=true kuormitustestin suorittamiseksi. Se synnyttää raskaan synteettisen kuorman maailmaan 0.&r"
-load_no_worlds = "&cHylätty: yhtään maailmaa ei ole ladattuna.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cKäynnistä tilapäisen maailman kuormitustesti valinnalla confirm=true.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cKuormitustestiraporttia ei voitu kirjoittaa: &f{reason}&r"
 load_start = "&bKuormitustesti alkaa&r - platform={platform} players={players} duration={duration}s x2 vaihetta"
 load_summary_fail = "&bKuormitustesti:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bReact-testi:&r &cFAIL&r &7pass={pass} fail={fail} warn={warn} 
 summary_pass = "&bReact-testi:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia, aluekohtaiset säikeet)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Kopioi sormenjälki"

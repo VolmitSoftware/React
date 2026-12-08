@@ -86,6 +86,10 @@ void main() {
         final RelayFrame registered = sink.sent.last;
         expect(registered.type, equals(RelayFrameType.registered));
         expect(registered.serverId, equals(fp));
+        expect(registered.payload, <String, dynamic>{
+          'maxFrameBytes': RelayLimits.defaultMaxFrameBytes,
+          'requestTimeoutMillis': 10000,
+        });
       },
     );
 

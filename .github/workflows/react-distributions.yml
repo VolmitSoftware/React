@@ -1,0 +1,77 @@
+name: Build React distributions
+
+on:
+  pull_request:
+    paths:
+      - React/**
+      - .github/workflows/react-distributions.yml
+  push:
+    branches: [master]
+    paths:
+      - React/**
+      - .github/workflows/react-distributions.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: react-distributions-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VOLMLIB_REF: d769d7d6d3e8f15df47232968f58e6ce9a44680b
+  VOLMLIB_DIR: ${{ github.workspace }}/.deps/VolmLib
+  VOLMIT_PACKAGING: release
+
+jobs:
+  build:
+    name: ${{ matrix.distribution }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distribution: bukkit-and-proxy
+            tasks: build distributions
+            artifacts: React/build/distributions/React v*.jar
+          - distribution: fabric
+            tasks: buildFabric
+            artifacts: React/adapters/fabric/build/*/libs/React v*.jar
+          - distribution: forge
+            tasks: buildForge
+            artifacts: React/adapters/forge/build/*/libs/React v*.jar
+          - distribution: neoforge
+            tasks: buildNeoForge
+            artifacts: React/adapters/neoforge/build/*/libs/React v*.jar
+
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check out VolmLib
+        uses: actions/checkout@v6
+        with:
+          repository: VolmitSoftware/VolmLib
+          ref: ${{ env.VOLMLIB_REF }}
+          path: .deps/VolmLib
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.23.1'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build and verify distributions
+        working-directory: React
+        env:
+          GRADLE_TASKS: ${{ matrix.tasks }}
+        run: |
+          read -r -a tasks <<< "$GRADLE_TASKS"
+          ./gradlew --no-daemon --console=plain --max-workers=2 "${tasks[@]}"
+      - name: Upload verified jars
+        uses: actions/upload-artifact@v7
+        with:
+          name: react-${{ matrix.distribution }}-${{ github.sha }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error

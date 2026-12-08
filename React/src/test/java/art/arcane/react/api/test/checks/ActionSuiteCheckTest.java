@@ -12,15 +12,12 @@ import art.arcane.react.content.action.ActionPrewarmCriticalChunks;
 import art.arcane.react.core.controller.ActionController;
 import art.arcane.react.util.plugin.IController;
 import art.arcane.react.util.project.registry.Registry;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 class ActionSuiteCheckTest {
@@ -69,11 +66,10 @@ class ActionSuiteCheckTest {
     Mockito.when(world.getSpawnLocation()).thenReturn(new Location(world, 0D, 64D, 0D));
     Mockito.when(plugin.getControllerRegistry()).thenReturn(controllers);
     React.instance = plugin;
-    try (MockedStatic<Bukkit> bukkit = Mockito.mockStatic(Bukkit.class)) {
-      bukkit.when(Bukkit::getWorlds).thenReturn(List.of(world));
+    try {
       TestReport report = new TestReport("Paper", "26.1", false, true, 0L);
 
-      new ActionSuiteCheck().run(report, completionCount::incrementAndGet);
+      new ActionSuiteCheck(world).run(report, completionCount::incrementAndGet);
 
       TestCheck failed = find(report, ActionCollectGarbage.ID);
       TestCheck successful = find(report, ActionPrewarmCriticalChunks.ID);

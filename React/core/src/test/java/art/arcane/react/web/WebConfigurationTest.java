@@ -10,10 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class WebConfigurationTest {
 
   @Test
-  void defaultsOpenAuthenticatedListenerForExternalConnections() {
+  void defaultsOpenAuthenticatedLoopbackListener() {
     WebConfiguration c = new WebConfiguration();
     assertTrue(c.isListenerEnabled());
-    assertEquals("::", c.getListenAddress());
+    assertEquals("127.0.0.1", c.getListenAddress());
     assertEquals(9696, c.getPort());
     assertEquals("", c.getAdvertisedUrl());
     assertTrue(c.isRequireTokenForReads());

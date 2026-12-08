@@ -108,6 +108,60 @@ class RelayClientDispatchTest {
     }
 
     @Test
+    void oversizedResponseIsCorrelatedAndTheSameAgentCanAnswerAgain(@TempDir File dataFolder) throws Exception {
+        startClient(dataFolder, (method, path, headers, body) -> {
+            JsonObject response = new JsonObject();
+            if (path.equals("/api/v1/profile")) {
+                response.addProperty("sample", "界".repeat(512));
+            }
+            return new RelayRequestBridge.RelayResponse(200, response);
+        }, 20_000L, 75_000L, 1024, 10000);
+
+        route("large", "/api/v1/profile");
+        awaitReplies(1);
+        RelayFrame large = replies.getFirst();
+        assertEquals("large", large.requestId());
+        assertEquals(502, large.payload().get("status").getAsInt());
+        assertEquals("relay_response_too_large", large.payload().getAsJsonObject("body")
+            .getAsJsonObject("error").get("code").getAsString());
+
+        route("next", "/api/v1/metrics");
+        awaitReplies(2);
+        assertEquals("next", replies.getLast().requestId());
+        assertEquals(200, replies.getLast().payload().get("status").getAsInt());
+        assertEquals(1, registrations.get());
+    }
+
+    @Test
+    void anExpiredQueuedRouteIsNeverDispatched(@TempDir File dataFolder) throws Exception {
+        CountDownLatch started = new CountDownLatch(RelayClient.DISPATCH_THREADS);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger expiredDispatches = new AtomicInteger();
+        startClient(dataFolder, (method, path, headers, body) -> {
+            if (path.equals("/api/v1/hold")) {
+                started.countDown();
+                await(release);
+            } else {
+                expiredDispatches.incrementAndGet();
+            }
+            return new RelayRequestBridge.RelayResponse(200, new JsonObject());
+        }, 20_000L, 75_000L, 1024, 1000);
+
+        for (int index = 0; index < RelayClient.DISPATCH_THREADS; index++) {
+            route("hold-" + index, "/api/v1/hold");
+        }
+        assertTrue(started.await(5, TimeUnit.SECONDS));
+        route("expired", "/api/v1/mutation");
+
+        Thread.sleep(1100L);
+        release.countDown();
+        awaitReplies(RelayClient.DISPATCH_THREADS + 1);
+        RelayFrame expired = replies.stream().filter(reply -> "expired".equals(reply.requestId())).findFirst().orElseThrow();
+        assertEquals(504, expired.payload().get("status").getAsInt());
+        assertEquals(0, expiredDispatches.get());
+    }
+
+    @Test
     void anOversizedRelayFrameDropsTheConnectionAndReconnects(@TempDir File dataFolder) throws Exception {
         startClient(dataFolder, (method, path, headers, body) -> new RelayRequestBridge.RelayResponse(200, new JsonObject()),
             20_000L, 75_000L);
@@ -144,6 +198,11 @@ class RelayClientDispatchTest {
     }
 
     private void startClient(File dataFolder, RelayRequestBridge bridge, long pingMillis, long idleMillis) throws Exception {
+        startClient(dataFolder, bridge, pingMillis, idleMillis, 1024 * 1024, 10_000);
+    }
+
+    private void startClient(File dataFolder, RelayRequestBridge bridge, long pingMillis, long idleMillis,
+                             int maxFrameBytes, int requestTimeoutMillis) throws Exception {
         ConcurrentHashMap<String, byte[]> nonces = new ConcurrentHashMap<>();
         broker = Javalin.create();
         broker.ws("/agent", ws -> {
@@ -158,7 +217,10 @@ class RelayClientDispatchTest {
                 RelayFrame frame = RelayFrame.parse(ctx.message());
                 if ("register".equals(frame.type())) {
                     agent.set(ctx);
-                    ctx.send(new RelayFrame("registered", null, "hs", new JsonObject()).toJson());
+                    JsonObject limits = new JsonObject();
+                    limits.addProperty("maxFrameBytes", maxFrameBytes);
+                    limits.addProperty("requestTimeoutMillis", requestTimeoutMillis);
+                    ctx.send(new RelayFrame("registered", null, "hs", limits).toJson());
                     registrations.incrementAndGet();
                 } else if ("data".equals(frame.type())) {
                     replies.add(frame);

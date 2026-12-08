@@ -1,6 +1,5 @@
 package art.arcane.react.api.test.checks;
 
-import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.react.platform.bukkit.BukkitReactWorld;
 import art.arcane.react.React;
 import art.arcane.react.api.action.Action;
@@ -22,7 +21,6 @@ import art.arcane.react.model.AreaActionParams;
 import art.arcane.react.util.project.registry.Registry;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 
@@ -43,6 +41,12 @@ public class ActionSuiteCheck implements ReactAsyncSubsystemCheck {
       ActionPurgeChunks.ID
   );
 
+  private final World world;
+
+  public ActionSuiteCheck(World world) {
+    this.world = world;
+  }
+
   @Override
   public String subsystem() {
     return SUBSYSTEM;
@@ -57,7 +61,7 @@ public class ActionSuiteCheck implements ReactAsyncSubsystemCheck {
       return;
     }
 
-    if (Bukkit.getWorlds().isEmpty()) {
+    if (world == null) {
       for (String actionId : TEST_ACTION_ORDER) {
         report.skip(SUBSYSTEM, actionId, ReactLanguage.raw(TestMessages.ACTION_NO_WORLDS));
       }
@@ -65,7 +69,6 @@ public class ActionSuiteCheck implements ReactAsyncSubsystemCheck {
       return;
     }
 
-    World world = Bukkit.getWorlds().get(0);
     Location spawn = world.getSpawnLocation();
     int centerChunkX = spawn.getBlockX() >> 4;
     int centerChunkZ = spawn.getBlockZ() >> 4;

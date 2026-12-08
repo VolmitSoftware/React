@@ -294,9 +294,9 @@ radius = "Chunkstraal voor de lokale teststappen voor het opschonen van entiteit
 renderer = "De kaartweergave om te openen"
 
 [command.parameter.test]
-confirm = "Moet waar zijn; hiermee wordt zware synthetische belasting op wereld 0 gegenereerd"
+confirm_disposable = "Gebruik true om een tijdelijke wereld synthetisch te belasten"
 duration = "Seconden per ronde, eerst met React aan en daarna met React uit"
-full = "De volledige uitgebreide testsuite uitvoeren"
+full_disposable = "Controleer de wereld en functies via de console van een lege server"
 json = "Een JSON-rapportbestand schrijven"
 players = "Aantal synthetische spelers"
 
@@ -409,8 +409,11 @@ disabled = "uitgeschakeld"
 enabled = "ingeschakeld"
 
 [command.runtime.test]
-load_confirm_required = "&cGeweigerd: geef confirm=true mee om de belastingtest uit te voeren. Hiermee wordt zware synthetische belasting op wereld 0 gegenereerd.&r"
-load_no_worlds = "&cAfgewezen: geen werelden zijn geladen.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cStart de belastingtest in een tijdelijke wereld met confirm=true.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cKon het belastingtestrapport niet schrijven: &f{reason}&r"
 load_start = "&bBelastingtest gestart&r - platform={platform} players={players} duration={duration}s x2 rondes"
 load_summary_fail = "&bBelastingtest:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bReact test:&r &cFAIL&r &7pass={pass} fail={fail} warn={warn} s
 summary_pass = "&bReact test:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia met regiothreads)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "De vingerafdruk kopiëren"

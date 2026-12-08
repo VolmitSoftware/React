@@ -52,7 +52,7 @@ class WebConfigurationSchemaTest {
     Files.writeString(webToml.toPath(), generated, StandardCharsets.UTF_8);
 
     Assertions.assertTrue(generated.contains("listenerEnabled = true"));
-    Assertions.assertTrue(generated.contains("listenAddress = \"::\""));
+    Assertions.assertTrue(generated.contains("listenAddress = \"127.0.0.1\""));
     String topLevel = generated.contains("\n[") ? generated.substring(0, generated.indexOf("\n[")) : generated;
     Assertions.assertFalse(topLevel.contains("\nenabled ="));
     Assertions.assertFalse(topLevel.contains("\nbindAddress ="));

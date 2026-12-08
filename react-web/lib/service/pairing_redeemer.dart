@@ -31,9 +31,15 @@ enum PairingFailure {
   originNotAllowed,
   unreachable,
 
-  /// An https page reaching plain http on this computer or the network
-  /// got no answer: the browser most likely held or refused it.
+  /// An HTTPS page got no answer from a local address. Its browser may
+  /// require local network access or block the connection as mixed content.
   localNetworkBlocked,
+
+  /// An HTTPS page could not reach an insecure public endpoint.
+  mixedContent,
+
+  /// A relay timeout after sending the one-time secret.
+  outcomeUnknown,
 
   /// Another server answered, or the relay could not prove the server.
   wrongServer,
@@ -65,6 +71,7 @@ class PairingRefused implements Exception {
     PairingFailure.revoked,
     PairingFailure.unknown,
     PairingFailure.wrongServer,
+    PairingFailure.outcomeUnknown,
   }.contains(failure);
 
   @override
@@ -121,7 +128,7 @@ class PairingRedeemer {
   /// Opens a relay connection; null where there is no browser.
   final RelayOpener? openRelay;
 
-  /// This page's origin, to tell a blocked local address from a silent one.
+  /// This page's origin, to give transport-specific connection guidance.
   final String? pageOrigin;
   final Duration directTimeout;
   final DateTime Function() _now;
@@ -140,23 +147,37 @@ class PairingRedeemer {
       if (client != null && client.trim().isNotEmpty) 'client': client.trim(),
     };
     PairingRefused? refused;
-    bool blocked = false;
+    PairingBrowserPolicy? policy;
     final String? direct = link.directUrl;
     if (direct != null) {
-      try {
-        return await _direct(link, direct, body);
-      } on PairingRefused catch (refusal) {
-        refused = refusal;
-      } on _NoAnswer {
-        blocked = browserMayBlock(pageOrigin, direct);
+      final PairingBrowserPolicy? directPolicy = pairingBrowserPolicy(
+        pageOrigin,
+        direct,
+      );
+      if (directPolicy == PairingBrowserPolicy.mixedContent) {
+        policy = directPolicy;
+      } else {
+        try {
+          return await _direct(link, direct, body);
+        } on PairingRefused catch (refusal) {
+          refused = refusal;
+        } on _NoAnswer {
+          policy = directPolicy;
+        }
       }
     }
     final String? relay = link.relayUrl;
     final RelayOpener? open = openRelay;
-    if (relay != null && open != null) {
+    final PairingBrowserPolicy? relayPolicy = relay == null
+        ? null
+        : pairingBrowserPolicy(pageOrigin, relay);
+    if (relay != null &&
+        open != null &&
+        relayPolicy != PairingBrowserPolicy.mixedContent) {
       try {
         return await _relay(link, open(relay, link.fingerprint), body);
       } on PairingRefused catch (refusal) {
+        if (refusal.failure == PairingFailure.outcomeUnknown) rethrow;
         // The relay is not origin-checked, so its answer says more.
         if (refused == null ||
             refused.failure == PairingFailure.originNotAllowed) {
@@ -167,11 +188,12 @@ class PairingRedeemer {
       }
     }
     throw refused ??
-        PairingRefused(
-          blocked
-              ? PairingFailure.localNetworkBlocked
-              : PairingFailure.unreachable,
-        );
+        PairingRefused(switch (policy ?? relayPolicy) {
+          PairingBrowserPolicy.localNetwork =>
+            PairingFailure.localNetworkBlocked,
+          PairingBrowserPolicy.mixedContent => PairingFailure.mixedContent,
+          null => PairingFailure.unreachable,
+        });
   }
 
   Future<PairedToken> _direct(
@@ -235,6 +257,9 @@ class PairingRedeemer {
         },
         body: jsonEncode(body),
       );
+      if (answer.status == 504) {
+        throw const PairingRefused(PairingFailure.outcomeUnknown);
+      }
       if (answer.status == 200 && !await _proven(link, answer, again)) {
         throw const PairingRefused(PairingFailure.wrongServer);
       }

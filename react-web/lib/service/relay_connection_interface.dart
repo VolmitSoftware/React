@@ -25,6 +25,8 @@ abstract interface class IServerPresence {
 }
 
 class RelayRpcMux {
+  static const Duration defaultBrokerTimeout = Duration(seconds: 10);
+  static const Duration _replyMargin = Duration(seconds: 2);
   final String _serverId;
   final void Function(RelayFrame) _sendFrame;
   final Map<String, Completer<RelayResponse>> _pending =
@@ -57,6 +59,7 @@ class RelayRpcMux {
     final String requestId = (_nextId++).toString();
     final Completer<RelayResponse> completer = Completer<RelayResponse>();
     _pending[requestId] = completer;
+    _startTimeout(requestId, defaultBrokerTimeout);
     _sendFrame(
       RelayFrame(
         type: RelayFrameType.route,
@@ -70,23 +73,31 @@ class RelayRpcMux {
         ),
       ),
     );
-    _timeouts[requestId] = Timer(const Duration(seconds: 5), () {
+    return completer.future;
+  }
+
+  void markSent(String requestId, Duration brokerTimeout) =>
+      _startTimeout(requestId, brokerTimeout);
+
+  void _startTimeout(String requestId, Duration brokerTimeout) {
+    if (!_pending.containsKey(requestId)) return;
+    _timeouts.remove(requestId)?.cancel();
+    _timeouts[requestId] = Timer(brokerTimeout + _replyMargin, () {
       _timeouts.remove(requestId);
-      if (_pending.containsKey(requestId)) {
-        _pending.remove(requestId);
-        if (!completer.isCompleted) {
-          completer.complete(
-            RelayResponse(
+      _pending
+          .remove(requestId)
+          ?.complete(
+            const RelayResponse(
               status: 504,
               body: <String, dynamic>{
-                'error': <String, dynamic>{'message': 'relay request timeout'},
+                'error': <String, dynamic>{
+                  'code': 'relay_timeout',
+                  'message': 'Relay request timed out.',
+                },
               },
             ),
           );
-        }
-      }
     });
-    return completer.future;
   }
 
   void onFrame(RelayFrame frame) {

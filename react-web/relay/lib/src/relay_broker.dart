@@ -314,11 +314,14 @@ final class RelayBroker {
     }
   }
 
-  static RelayFrame _statusFrame(String serverId, bool online) => RelayFrame(
+  RelayFrame _statusFrame(String serverId, bool online) => RelayFrame(
     type: RelayFrameType.status,
     serverId: serverId,
     online: online,
-    payload: <String, dynamic>{'online': online},
+    payload: <String, dynamic>{
+      'online': online,
+      'requestTimeoutMillis': limits.requestTimeout.inMilliseconds,
+    },
   );
 
   void _removeApp(RelaySink app, _AppRegistration registration) {

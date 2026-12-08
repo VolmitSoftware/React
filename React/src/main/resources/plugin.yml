@@ -22,8 +22,14 @@ permissions:
     description: Allows choosing your own language for this plugin.
     default: true
   react.use:
-    description: Allows using the /react command root.
+    description: Allows help, monitors, and maps through /react.
     default: op
+  react.admin:
+    description: Allows administrative /react commands and managing the server language.
+    default: op
+    children:
+      react.use: true
+      react.debugdump: true
   react.client.operator:
     description: Lets the React client mod run diagnostics and controls.
     default: op
@@ -38,6 +44,7 @@ permissions:
       react.debugdump: true
       react.language.self: true
       react.use: true
+      react.admin: true
       react.client.operator: true
       react.client.admin: true
       react.shorthands.*: true

@@ -294,9 +294,9 @@ radius = "Chunk-Radius für die lokalen Testschritte zur Entitäten- und Chunk-B
 renderer = "Der zu öffnende Kartenrenderer"
 
 [command.parameter.test]
-confirm = "Muss true sein; erzeugt schwere synthetische Last auf Welt 0"
+confirm_disposable = "Mit true einen Lasttest in einer temporären Welt ausführen"
 duration = "Sekunden pro Durchlauf, zuerst mit React an, dann mit React aus"
-full = "Die vollständige ausführliche Testsuite ausführen"
+full_disposable = "Vollständige Welt- und Funktionsprüfungen über die Konsole eines leeren Servers ausführen"
 json = "Eine JSON-Berichtsdatei schreiben"
 players = "Synthetische Spielerzahl"
 
@@ -409,8 +409,11 @@ disabled = "deaktiviert"
 enabled = "aktiviert"
 
 [command.runtime.test]
-load_confirm_required = "&cAbgelehnt: confirm=true übergeben, um den Lasttest auszuführen. Er erzeugt schwere synthetische Last auf Welt 0.&r"
-load_no_worlds = "&cAbgelehnt: Es sind keine Welten geladen.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cStarte den Lasttest mit confirm=true in einer temporären Welt.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cFehler beim Schreiben des Lasttestberichts: &f{reason}&r"
 load_start = "&bLasttest startet&r - platform={platform} players={players} duration={duration}s x2 Durchgänge"
 load_summary_fail = "&bLasttest:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bReact Prüfung:&r &cFAIL&r &7pass={pass} fail={fail} warn={war
 summary_pass = "&bReact Prüfung:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia, regionsbasiertes Threading)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Fingerabdruck kopieren"

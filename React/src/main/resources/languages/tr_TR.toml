@@ -294,9 +294,9 @@ radius = "Yerel varlık temizleme ve chunk test adımları için kullanılan chu
 renderer = "Açılacak harita çizicisi"
 
 [command.parameter.test]
-confirm = "true olmalı; bu, 0 numaralı dünyada ağır sentetik yük oluşturur"
+confirm_disposable = "Geçici bir dünyada yapay yük oluşturmak için true yazın"
 duration = "Geçiş başına saniye; önce React açık, sonra React kapalı"
-full = "Tam derin test paketini çalıştır"
+full_disposable = "Dünya ve özellik denetimlerini boş sunucunun konsolundan çalıştırın"
 json = "JSON rapor dosyası yaz"
 players = "Sentetik oyuncu sayısı"
 
@@ -409,8 +409,11 @@ disabled = "Devre dışı"
 enabled = "Etkin"
 
 [command.runtime.test]
-load_confirm_required = "&cReddedildi: yük testini çalıştırmak için confirm=true verin. 0 numaralı dünyada ağır sentetik yük oluşturur.&r"
-load_no_worlds = "&cReddedildi: yüklü dünya yok.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cGeçici bir dünyada yük testini başlatmak için confirm=true yazın.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cYük testi raporu yazılamadı: &f{reason}&r"
 load_start = "&bYük testi başlatılıyor&r - platform={platform} oyuncular={players} süre={duration}s x2 geçiş"
 load_summary_fail = "&bYük testi:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bReact Test:&r &cFAIL&r &7pass={pass} fail={fail} warn={warn} s
 summary_pass = "&bReact testi:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia bölge iş parçacıklı)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Parmak izini kopyala"

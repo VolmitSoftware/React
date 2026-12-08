@@ -148,6 +148,7 @@ public class FeatureEntityTrimmer extends ReactFeature {
 
   public FeatureEntityTrimmer() {
     super(ID);
+    setEnabled(false);
   }
 
   @Override

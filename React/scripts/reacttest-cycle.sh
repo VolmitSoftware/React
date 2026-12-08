@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
 # reacttest-cycle.sh [platforms...]   (default: purpur spigot paper)
-# Cycles a single 'reacttest' multiplexor instance across platforms at MC 26.1.2,
-# runs /react test run + /react test loadtest, collects the JSON reports, then
-# deletes and rebuilds the instance for the next platform. File-based verification
-# only (never scrapes the console). Env overrides: PLAYERS, DURATION, RESULTS_DIR, BOT_SMOKE.
+# Runs full validation and load tests on an isolated Multiplexor instance per platform.
+# Env overrides: REACT_JAR, MC, PLAYERS, DURATION, RESULTS_DIR, BOT_SMOKE.
 set -uo pipefail
 
 MPX="/Users/creepshow/Developer/RemoteGit/VolmitSoftware/ServerMultiplexor"
-REACT_JAR="/Users/creepshow/Developer/RemoteGit/VolmitSoftware/React/React/build/libs/React v2.2.5 [CraftBukkit] 26.1.2-26.3.jar"
+REACT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REACT_VERSION="$(sed -n 's/^projectVersion=//p' "$REACT_ROOT/gradle.properties")"
+REACT_JAR="${REACT_JAR:-$REACT_ROOT/build/libs/React v$REACT_VERSION [CraftBukkit] 26.1.2-26.3.jar}"
 SMOKE="/Users/creepshow/Developer/react-sim/smoke-react.sh"
-INSTANCE="reacttest"
-MC="26.2"
-PORT="25599"
+MC="${MC:-26.3}"
 PLAYERS="${PLAYERS:-1000}"
 DURATION="${DURATION:-120}"
 RESULTS_DIR="${RESULTS_DIR:-/tmp/reacttest-results}"
-BOT_SMOKE="${BOT_SMOKE:-1}"
+BOT_SMOKE="${BOT_SMOKE:-0}"
 RUNTIME_LOG_DIR="$MPX/consumers/plugin-consumers/state/runtime"
+
+if [ ! -f "$REACT_JAR" ]; then
+  printf 'Build the React distribution first. Missing %s\n' "$REACT_JAR" >&2
+  exit 1
+fi
 
 PLATFORMS=("$@")
 [ ${#PLATFORMS[@]} -eq 0 ] && PLATFORMS=(purpur spigot paper)
@@ -24,7 +27,7 @@ PLATFORMS=("$@")
 mkdir -p "$RESULTS_DIR"
 LOG="$RESULTS_DIR/cycle.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
-mpx() { ( cd "$MPX" && ./start.sh "$@" ); }
+mpx() { ( cd "$MPX" && ./multiplexor --consumer plugin "$@" ); }
 
 poll_grep() { # <file> <ERE-pattern> <timeout_s>
   local f="$1" p="$2" t="$3" i=0
@@ -54,8 +57,7 @@ wait_ready() { # <rlog> <react_dir> <timeout_s>  echoes signal on stdout
 
 for PLATFORM in "${PLATFORMS[@]}"; do
   log "================= PLATFORM: $PLATFORM ================="
-  mpx consumer use plugin >>"$LOG" 2>&1
-  mpx instance delete "$INSTANCE" >>"$LOG" 2>&1 || true
+  INSTANCE="react-cycle-$$-$PLATFORM-${MC//./-}"
   if ! mpx server create "$INSTANCE" --type "$PLATFORM" --mc "$MC" --isolated >>"$LOG" 2>&1; then
     log "create failed for $PLATFORM; skipping"; continue
   fi
@@ -76,6 +78,11 @@ for PLATFORM in "${PLATFORMS[@]}"; do
   else
     printf 'online-mode=false\n' >>"$SP"
   fi
+  if grep -q '^server-ip=' "$SP"; then
+    sed -i '' -E 's/^server-ip=.*/server-ip=127.0.0.1/' "$SP"
+  else
+    printf 'server-ip=127.0.0.1\n' >>"$SP"
+  fi
 
   RLOG="$RUNTIME_LOG_DIR/$INSTANCE.log"
   rm -f "$RLOG" 2>/dev/null || true
@@ -94,8 +101,8 @@ for PLATFORM in "${PLATFORMS[@]}"; do
     sleep 30
   fi
 
-  SESS="$(tmux ls 2>/dev/null | grep -i "$INSTANCE" | head -1 | cut -d: -f1)"
-  if [ -z "$SESS" ]; then
+  SESS="mc-plugin-$INSTANCE"
+  if ! tmux has-session -t "=$SESS" 2>/dev/null; then
     log "no tmux session found for $INSTANCE; skipping $PLATFORM"
     mpx runtime stop "$INSTANCE" >>"$LOG" 2>&1 || true
     mpx instance delete "$INSTANCE" >>"$LOG" 2>&1 || true
@@ -104,7 +111,7 @@ for PLATFORM in "${PLATFORMS[@]}"; do
   log "ready. tmux session: $SESS"
   sleep 5
   ACTUAL_PORT="$(mpx instance port "$INSTANCE" 2>/dev/null | grep -oE '[0-9]{4,5}' | tail -1)"
-  [ -z "$ACTUAL_PORT" ] && ACTUAL_PORT="$PORT"
+  log "game port: $ACTUAL_PORT"
   log "server port: $ACTUAL_PORT"
 
   REPDIR="$IPATH/plugins/React/test-reports"
@@ -117,11 +124,11 @@ for PLATFORM in "${PLATFORMS[@]}"; do
 
   log "/react test loadtest players=$PLAYERS duration=$DURATION ..."
   rm -f "$REPDIR"/*loadtest.json 2>/dev/null || true
-  tmux send-keys -t "$SESS" "react test loadtest true players=$PLAYERS duration=$DURATION" Enter
+  tmux send-keys -t "$SESS" "react test loadtest confirm=true players=$PLAYERS duration=$DURATION" Enter
   LT_TIMEOUT=$((DURATION * 2 + 300))
   poll_glob "$REPDIR" '*loadtest.json' "$LT_TIMEOUT" && log "loadtest report OK" || log "loadtest report TIMEOUT"
 
-  if [ "$BOT_SMOKE" = "1" ]; then
+  if [ "$BOT_SMOKE" = "1" ] && [ -n "$ACTUAL_PORT" ] && [ -x "$SMOKE" ]; then
     log "bot smoke ..."
     "$SMOKE" 127.0.0.1 "$ACTUAL_PORT" 20 30 1.21.11 >"$RESULTS_DIR/$PLATFORM-botsmoke.json" 2>>"$LOG" || true
     log "bot smoke: $(cat "$RESULTS_DIR/$PLATFORM-botsmoke.json" 2>/dev/null)"
@@ -131,9 +138,16 @@ for PLATFORM in "${PLATFORMS[@]}"; do
   cp "$REPDIR"/*.json "$RESULTS_DIR/$PLATFORM/" 2>/dev/null || true
   log "collected $(ls "$RESULTS_DIR/$PLATFORM"/*.json 2>/dev/null | wc -l | tr -d ' ') report(s) for $PLATFORM"
 
-  mpx runtime stop "$INSTANCE" >>"$LOG" 2>&1 || true
-  sleep 6
-  mpx instance delete "$INSTANCE" >>"$LOG" 2>&1 || true
+  tmux send-keys -t "$SESS" stop Enter
+  for ((second=0; second<60; second++)); do
+    tmux has-session -t "=$SESS" 2>/dev/null || break
+    sleep 1
+  done
+  if tmux has-session -t "=$SESS" 2>/dev/null; then
+    log "server is still stopping; leaving $INSTANCE for inspection"
+  else
+    mpx instance delete "$INSTANCE" >>"$LOG" 2>&1
+  fi
   log "================= $PLATFORM complete ================="
 done
 

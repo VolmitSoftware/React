@@ -13,8 +13,10 @@ import art.arcane.react.model.ReactPlayer;
 import art.arcane.react.localization.catalog.CommandMessages;
 import art.arcane.react.localization.catalog.RuntimeMessages;
 import art.arcane.react.util.common.scheduling.J;
+import art.arcane.react.util.director.ReactDirector;
 import art.arcane.react.platform.bukkit.BukkitCommandSender;
 import art.arcane.react.util.plugin.VolmitSender;
+import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import org.bukkit.command.CommandSender;
@@ -25,6 +27,11 @@ public final class BukkitCommandReact {
 
   public void monitor(VolmitSender sender) {
     ReactPlayer player = React.controller(PlayerController.class).getPlayer(BukkitCommandSender.player(sender));
+    if (player == null) {
+      ReactLanguage.sendPrefixed(sender, RuntimeMessages.MISSING_PERMISSION,
+          MessageArgument.untrusted("permission", ReactDirector.ROOT_PERMISSION));
+      return;
+    }
     UUID playerId = BukkitCommandSender.player(sender).getUniqueId();
     boolean enabled = NativeScreens.shared().monitorToggle(playerId, player.isActionBarMonitoring());
     player.setActionBarMonitoring(enabled);

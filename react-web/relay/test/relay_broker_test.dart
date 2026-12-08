@@ -30,7 +30,7 @@ class _FakeSink implements RelaySink {
 
 String _statusJson(String serverId, bool online) =>
     '{"type":"status","serverId":"$serverId","online":$online,'
-    '"payload":{"online":$online}}';
+    '"payload":{"online":$online,"requestTimeoutMillis":10000}}';
 
 Map<String, dynamic> _routePayload({String method = 'GET', Object? body}) {
   return <String, dynamic>{

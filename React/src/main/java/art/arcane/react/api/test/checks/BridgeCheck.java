@@ -22,6 +22,11 @@ import org.bukkit.entity.FallingBlock;
 import java.util.UUID;
 
 public final class BridgeCheck implements ReactAsyncSubsystemCheck {
+  private final World world;
+
+  public BridgeCheck(World world) {
+    this.world = world;
+  }
 
   @Override
   public String subsystem() {
@@ -31,6 +36,10 @@ public final class BridgeCheck implements ReactAsyncSubsystemCheck {
   @Override
   public void run(TestReport report, Runnable onDone) {
     checkHealth(report);
+    if (world == null) {
+      onDone.run();
+      return;
+    }
     checkFallingBlock(report, onDone);
   }
 
@@ -100,13 +109,6 @@ public final class BridgeCheck implements ReactAsyncSubsystemCheck {
   }
 
   private void checkFallingBlock(TestReport report, Runnable onDone) {
-    if (Bukkit.getWorlds().isEmpty()) {
-      report.skip("bridge", "falling-block", ReactLanguage.raw(TestMessages.BRIDGE_NO_WORLDS));
-      onDone.run();
-      return;
-    }
-
-    World world = Bukkit.getWorlds().get(0);
     Location spawnLocation = world.getSpawnLocation();
     J.s(spawnLocation, () -> {
       try {

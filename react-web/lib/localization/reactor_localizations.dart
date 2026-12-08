@@ -637,6 +637,11 @@ enum ReactorText {
   ),
   startForgot('start.forgot', 'Forgot {server}.', <String>{'server'}),
   pairTitle('pair.title', 'Pair a server'),
+  pairSetup(
+    'pair.setup',
+    'Connecting to a server on another machine? Set up an HTTPS reverse proxy or a secure relay first.',
+  ),
+  pairSetupGuide('pair.setup_guide', 'Connection setup'),
   pairLink('pair.link', 'Pairing link'),
   pairNewLink('pair.new_link', 'New link'),
   pairPair('pair.pair', 'Pair'),
@@ -696,7 +701,11 @@ enum ReactorText {
   ),
   pairProblemBlocked(
     'pair.problem.blocked',
-    'The browser blocked the connection to your server.',
+    'Could not reach the server on your local network.',
+  ),
+  pairProblemMixedContent(
+    'pair.problem.mixed_content',
+    'This pairing link uses an insecure connection.',
   ),
   pairProblemWrongServer(
     'pair.problem.wrong_server',
@@ -719,11 +728,15 @@ enum ReactorText {
   ),
   pairNextUnreachable(
     'pair.next.unreachable',
-    'Check that it is running, then press Pair again.',
+    'Check that React is running and that the address in the pairing link is reachable, then press Pair again.',
   ),
   pairNextBlocked(
     'pair.next.blocked',
-    "Allow local network access for this site in the browser's site settings, then press Pair again.",
+    'Check that React is running and allow local network access if your browser asks. If your browser blocks plain HTTP, use an HTTPS reverse proxy or a secure relay.',
+  ),
+  pairNextMixedContent(
+    'pair.next.mixed_content',
+    'Use an HTTPS reverse proxy on the server or a secure WSS relay, then run /react web pair again.',
   ),
   pairNextBusy('pair.next.busy', 'Wait a few seconds, then press Pair again.'),
   pairNextOther('pair.next.other', 'Press Pair again, or make a new link.'),
@@ -744,6 +757,11 @@ enum ReactorText {
     <String>{'days'},
   ),
   shellFleetUnavailable('shell.fleet_unavailable', 'Server group unavailable'),
+  shellPageNotFound('shell.page_not_found', 'Page not found'),
+  shellPageNotFoundDescription(
+    'shell.page_not_found_description',
+    'This dashboard address may have changed. Open Home to find your servers.',
+  ),
   shellFleetUnavailableDescription(
     'shell.fleet_unavailable_description',
     'The server group has not been initialized yet.',
@@ -1303,6 +1321,14 @@ enum ReactorText {
   logsReconnecting('screen.logs.reconnecting', 'Reconnecting'),
   errorAuthentication('error.authentication', 'Authentication failed.'),
   errorUnavailable('error.unavailable', 'The React server is unavailable.'),
+  errorMutationOutcomeUnknown(
+    'error.mutation_outcome_unknown',
+    'The request timed out and may have taken effect. Check the server before trying again.',
+  ),
+  errorRelayResponseTooLarge(
+    'error.relay_response_too_large',
+    'The response is too large for the relay.',
+  ),
   errorBadRequest('error.bad_request', 'The request was not accepted.'),
   errorForbidden('error.forbidden', 'This account does not have access.'),
   errorNotFound('error.not_found', 'The requested resource was not found.'),

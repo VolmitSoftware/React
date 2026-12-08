@@ -294,9 +294,9 @@ radius = "로컬 엔티티 및 청크 정리 테스트 단계에 사용되는 �
 renderer = "열 지도 렌더러"
 
 [command.parameter.test]
-confirm = "true여야 합니다. 월드 0에 강한 가상 부하를 생성합니다"
+confirm_disposable = "임시 월드에 가상 부하를 생성하려면 true를 지정합니다"
 duration = "패스당 초. 먼저 React를 켠 상태에서, 다음에는 React를 끈 상태에서 실행"
-full = "전체 정밀 테스트 모음 실행"
+full_disposable = "플레이어가 없는 서버 콘솔에서 월드와 기능을 검사합니다"
 json = "JSON 보고서 파일 작성"
 players = "가상 플레이어 수"
 
@@ -409,8 +409,11 @@ disabled = "비활성화"
 enabled = "활성화"
 
 [command.runtime.test]
-load_confirm_required = "&c거부됨: confirm=true를 전달해야 부하 테스트를 실행합니다. 월드 0에 강한 가상 부하를 생성합니다.&r"
-load_no_worlds = "&c거부됨: 로드된 월드가 없습니다.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&c임시 월드에서 부하 테스트를 시작하려면 confirm=true를 지정하세요.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&c부하 테스트 보고서 작성 실패: &f{reason}&r"
 load_start = "&b부하 테스트 시작&r - 플랫폼={platform} 플레이어={players} 시간={duration}초 x2회차"
 load_summary_fail = "&b부하 테스트:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bReact 테스트:&r &cFAIL&r &7pass={pass} fail={fail} warn={wa
 summary_pass = "&bReact 테스트:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia 리전 스레딩)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "지문 복사"

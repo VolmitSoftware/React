@@ -3,6 +3,7 @@ package art.arcane.react.proxy.bungee;
 import art.arcane.react.platform.ReactCommandSender;
 import art.arcane.react.proxy.ProxyHost;
 import art.arcane.react.proxy.ProxyRuntime;
+import art.arcane.react.util.director.ReactDirector;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.ServerPing;
@@ -92,7 +93,8 @@ final class BungeeReact implements ProxyHost {
   }
 
   private static boolean permitted(CommandSender sender) {
-    return sender.hasPermission(ProxyRuntime.PERMISSION) || sender.hasPermission("react.*");
+    return sender.hasPermission(ProxyRuntime.PERMISSION) || sender.hasPermission(ReactDirector.ADMIN_PERMISSION)
+            || sender.hasPermission("react.*");
   }
 
   /** {@code /react} from players, routed by {@link ReactLine}; the highest priority lets chat plugins cancel first. */

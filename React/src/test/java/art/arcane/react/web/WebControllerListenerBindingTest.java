@@ -30,8 +30,9 @@ class WebControllerListenerBindingTest {
   }
 
   @Test
-  void defaultWildcardAcceptsIpv4AndIpv6Loopback(@TempDir File dataFolder) throws Exception {
+  void configuredWildcardAcceptsIpv4AndIpv6Loopback(@TempDir File dataFolder) throws Exception {
     WebConfiguration configuration = new WebConfiguration();
+    configuration.setListenAddress("::");
     configuration.setPort(0);
     controller = controller(configuration, dataFolder);
 
@@ -39,7 +40,6 @@ class WebControllerListenerBindingTest {
     controller.postStart();
     controller.awaitStart(5000L);
 
-    Assertions.assertEquals("::", configuration.getListenAddress());
     assertPing("http://127.0.0.1:" + controller.getBoundPort());
     assertPing("http://[::1]:" + controller.getBoundPort());
   }

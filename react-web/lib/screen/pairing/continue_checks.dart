@@ -36,6 +36,7 @@ class RowCheck {
   bool stale = false;
   DateTime? staleSince;
   DateTime? droppedAt;
+  DateTime? unreachableSince;
 }
 
 class ContinueChecks {
@@ -44,8 +45,7 @@ class ContinueChecks {
   /// An answering server is asked again after this.
   static const Duration checkEvery = Duration(seconds: 5);
 
-  /// A server that did not answer, or answers while its live connection is
-  /// down, is asked again after this, so a restart or a stop shows at once.
+  /// Retry quickly at the start of an outage, then use the normal interval.
   static const Duration retryEvery = Duration(milliseconds: 250);
 
   /// Counts kept from before are asked for again after this.
@@ -55,7 +55,7 @@ class ContinueChecks {
   /// not reachable.
   static const Duration timeout = Duration(milliseconds: 1500);
 
-  /// How long after a drop an answering server is asked at [retryEvery].
+  /// How long a new outage or drop uses [retryEvery].
   static const Duration dropWindow = Duration(seconds: 10);
 
   /// How long counts from before stand in for missing ones.
@@ -83,6 +83,7 @@ class ContinueChecks {
   void answered(String id, ServerSummary summary) {
     final RowCheck row = of(id);
     row.answered = ServerReach.online;
+    row.unreachableSince = null;
     final bool complete = summary.players != null && summary.tps != null;
     final DateTime? since = row.staleSince;
     final bool keepOld =
@@ -103,7 +104,9 @@ class ContinueChecks {
 
   /// A summary failed; [ended] when the server refused the token.
   void failed(String id, {bool ended = false}) {
-    of(id).answered = ended ? ServerReach.ended : ServerReach.unreachable;
+    final RowCheck row = of(id);
+    row.answered = ended ? ServerReach.ended : ServerReach.unreachable;
+    row.unreachableSince ??= _clock();
   }
 
   /// When to ask again; null when the pairing ended.
@@ -111,14 +114,16 @@ class ContinueChecks {
     final RowCheck row = of(id);
     return switch (row.answered) {
       ServerReach.ended => null,
-      ServerReach.unreachable || ServerReach.checking || null => retryEvery,
+      ServerReach.unreachable =>
+        _withinDropWindow(row.unreachableSince) ? retryEvery : checkEvery,
+      ServerReach.checking || null => retryEvery,
       ServerReach.online when row.stale => staleEvery,
-      ServerReach.online
-          when !live &&
-              row.droppedAt != null &&
-              _clock().difference(row.droppedAt!) < dropWindow =>
+      ServerReach.online when !live && _withinDropWindow(row.droppedAt) =>
         retryEvery,
       ServerReach.online => checkEvery,
     };
   }
+
+  bool _withinDropWindow(DateTime? since) =>
+      since != null && _clock().difference(since) < dropWindow;
 }

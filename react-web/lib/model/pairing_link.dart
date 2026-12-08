@@ -247,16 +247,19 @@ bool isLocalNetworkHost(String host) {
       (first == 169 && second == 254);
 }
 
-/// Whether the browser may stop a page at [pageOrigin] from reaching [url]
-/// before any answer: an https page calling plain http on this computer or
-/// the local network, which mixed-content rules or an unanswered local
-/// network access prompt can refuse or hold.
-bool browserMayBlock(String? pageOrigin, String url) {
+enum PairingBrowserPolicy { mixedContent, localNetwork }
+
+/// Explains which browser policy may have prevented a connection. A missing
+/// response from a local host can also mean the host is offline.
+PairingBrowserPolicy? pairingBrowserPolicy(String? pageOrigin, String url) {
   if (pageOrigin == null || Uri.tryParse(pageOrigin)?.scheme != 'https') {
-    return false;
+    return null;
   }
   final Uri? target = Uri.tryParse(url);
-  return target != null &&
-      target.scheme == 'http' &&
-      isLocalNetworkHost(target.host);
+  if (target == null || !target.hasAuthority) return null;
+  if (isLocalNetworkHost(target.host)) return PairingBrowserPolicy.localNetwork;
+  if (target.scheme == 'http' || target.scheme == 'ws') {
+    return PairingBrowserPolicy.mixedContent;
+  }
+  return null;
 }

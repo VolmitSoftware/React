@@ -1,19 +1,33 @@
 # React
 
-React is a runtime performance and monitoring plugin for current Paper, Purpur, and Folia servers. It provides server samplers, optional performance features and tweaks, operator actions, in-game monitors and maps, and public APIs for entity protection and metric publishing.
+React monitors Minecraft server performance and gives operators live metrics, diagnostics, in-game maps, and controls for expensive server activity. [React Web](https://react.volmitsoftware.com/) is the browser dashboard for paired servers.
 
-React also runs on Spigot with fewer features. Dynamic View Distance and Afk View Shedding need Paper or Purpur, and the features that patch server code (Lazy Gravity, Furnace Brew Batching, Explosion Packet Batching, Hopper Chain Coalescing) only measure when the JVM does not accept a bytecode agent. Spigot 26.3 did not accept one in testing.
+## Choose a jar
 
-The authoritative documentation begins with [`00 - Overview.md`](https://github.com/VolmitSoftware/docs/blob/master/react/00-overview.md). Installation and configuration are covered in [`01 - Installation & Configuration.md`](https://github.com/VolmitSoftware/docs/blob/master/react/01-installation-configuration.md), and the complete document index is maintained in [`React/AGENTS.md`](React/AGENTS.md).
+| Where React runs | Jar label | Minecraft | Java |
+|---|---|---|---|
+| Paper, Purpur, Folia, Spigot | CraftBukkit | 26.1.2, 26.2, 26.3 | 25 |
+| Velocity or BungeeCord proxy | CraftBukkit | Runs on the proxy alongside separate backend installations | 25 |
+| Fabric, Forge, NeoForge server or client | Matching loader and Minecraft version | 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 | 17, 21, or 25 respectively |
 
-## Build
+On NeoForge 1.20.1, use the Forge 1.20.1 jar. Install one React jar per server, proxy, or client. Spigot has reduced native feature support. Dynamic View Distance and AFK View Shedding require Paper or Purpur. See the [platform notes](https://docs.volmitsoftware.com/react/14-nms-bridges-platform-notes) for feature availability.
 
-React requires Java 25. Run the wrapper from `React/`:
+Find release notes on [GitHub Releases](https://github.com/VolmitSoftware/React/releases). The [distribution workflow](https://github.com/VolmitSoftware/React/actions/workflows/react-distributions.yml) builds and verifies jars for each loader. Select the run for the commit you want to install.
+
+## Install and connect
+
+Put the jar in `plugins/` on Bukkit servers and proxies, or in `mods/` on mod loaders. Start the server to generate its config. Use `react.use` for monitoring access and `react.admin` for delegated server administration. Server operators and the console have administrative access by default.
+
+React Web uses a local listener by default. For a remote server, configure `advertisedUrl` with an HTTPS reverse proxy or enable an outbound WSS relay before running `/react web pair`. See the [installation and connection guide](https://docs.volmitsoftware.com/react/01-installation-configuration).
+
+## Build from source
+
+Run Gradle with Java 25, even when building a jar for an older runtime. The build uses a local VolmLib checkout when available. Set `VOLMLIB_DIR` to its absolute path if it lives elsewhere. The distribution workflow records the VolmLib revision used for release builds.
 
 ```bash
-./gradlew build
-./gradlew test
-./gradlew shadowJar
+cd React
+./gradlew build distributions
+./gradlew distributions -PincludeModDistributions=true
 ```
 
-The shaded plugin jar is written to `React/build/libs/`.
+`build/distributions/` contains the selected Bukkit and proxy jar. The second command also builds, checks, and adds each loader-specific jar. For the dashboard and relay, see [React Web development](react-web/README.md).

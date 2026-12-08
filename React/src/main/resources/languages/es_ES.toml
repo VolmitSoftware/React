@@ -294,9 +294,9 @@ radius = "Radio en chunks usado en los pasos de prueba de purga local de entidad
 renderer = "El renderizador de mapas que se abrirá"
 
 [command.parameter.test]
-confirm = "Debe ser true; esto genera una carga sintética pesada en el mundo 0"
+confirm_disposable = "Usa true para generar carga sintética en un mundo temporal"
 duration = "Segundos por pasada, primero con React activado y luego con React desactivado"
-full = "Ejecutar la suite de pruebas completa y exhaustiva"
+full_disposable = "Ejecuta las pruebas de mundo y de funciones desde la consola de un servidor vacío"
 json = "Escribir un archivo de informe JSON"
 players = "Número de jugadores sintéticos"
 
@@ -409,8 +409,11 @@ disabled = "desactivado"
 enabled = "activado"
 
 [command.runtime.test]
-load_confirm_required = "&cRechazado: pasa confirm=true para ejecutar la prueba de carga. Genera una carga sintética pesada en el mundo 0.&r"
-load_no_worlds = "&cRechazado: no hay mundos cargados.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cUsa confirm=true para iniciar la prueba de carga en un mundo temporal.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cNo se pudo escribir el informe de la prueba de carga: &f{reason}&r"
 load_start = "&bIniciando prueba de carga&r - platform={platform} players={players} duration={duration}s x2 pasadas"
 load_summary_fail = "&bPrueba de carga:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bPrueba de React:&r &cFAIL&r &7pass={pass} fail={fail} warn={wa
 summary_pass = "&bPrueba de React:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia con hilos por región)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Copiar la huella"

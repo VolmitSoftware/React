@@ -40,6 +40,19 @@ void main() {
     expect(checks.next('a', live: false), ContinueChecks.retryEvery);
   });
 
+  test('an ongoing outage slows down until the next successful reply', () {
+    checks.failed('a');
+    expect(checks.next('a', live: false), ContinueChecks.retryEvery);
+
+    now = now.add(ContinueChecks.dropWindow);
+    checks.failed('a');
+    expect(checks.next('a', live: false), ContinueChecks.checkEvery);
+
+    checks.answered('a', _summary());
+    checks.failed('a');
+    expect(checks.next('a', live: false), ContinueChecks.retryEvery);
+  });
+
   test('a server still answering after its socket dropped is asked again '
       'quickly for a while, then at the usual pace', () {
     checks.answered('a', _summary());

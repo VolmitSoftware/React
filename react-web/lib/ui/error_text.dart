@@ -6,6 +6,12 @@ import '../service/react_exceptions.dart';
 
 String localizedReactorError(Object error) => switch (error) {
   ReactAuthException() => reactorText(ReactorText.errorAuthentication),
+  ReactMutationOutcomeUnknown() => reactorText(
+    ReactorText.errorMutationOutcomeUnknown,
+  ),
+  ReactRelayResponseTooLarge() => reactorText(
+    ReactorText.errorRelayResponseTooLarge,
+  ),
   ReactUnavailable() => reactorText(ReactorText.errorUnavailable),
   ReactBadRequest() => reactorText(ReactorText.errorBadRequest),
   ReactForbidden() => reactorText(ReactorText.errorForbidden),

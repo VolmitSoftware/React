@@ -168,6 +168,64 @@ void main() {
     });
   });
 
+  test(
+    'a timed-out mutation reports an unknown outcome without retrying',
+    () async {
+      final _FakeRelayConnection conn = _FakeRelayConnection(
+        <String, RelayResponse>{
+          '/api/v1/snapshots/profile-1': const RelayResponse(
+            status: 504,
+            body: <String, dynamic>{
+              'error': <String, dynamic>{'code': 'relay_timeout'},
+            },
+          ),
+        },
+      );
+      final RelayReactClient client = RelayReactClient(conn, cred);
+      await expectLater(
+        client.deleteSnapshot('profile-1'),
+        throwsA(isA<ReactMutationOutcomeUnknown>()),
+      );
+      expect(conn.paths, <String>[
+        '/api/v1/ping',
+        '/api/v1/snapshots/profile-1',
+      ]);
+    },
+  );
+
+  test('an oversized response is scoped to that request', () async {
+    final _FakeRelayConnection conn = _FakeRelayConnection(
+      <String, RelayResponse>{
+        '/api/v1/snapshots/large': const RelayResponse(
+          status: 502,
+          body: <String, dynamic>{
+            'error': <String, dynamic>{'code': 'relay_response_too_large'},
+          },
+        ),
+        '/api/v1/whoami': const RelayResponse(
+          status: 200,
+          body: <String, dynamic>{
+            'data': <String, dynamic>{
+              'role': 'admin',
+              'scopes': <String>['read'],
+            },
+          },
+        ),
+      },
+    );
+    final RelayReactClient client = RelayReactClient(conn, cred);
+    await expectLater(
+      client.snapshot('large'),
+      throwsA(isA<ReactRelayResponseTooLarge>()),
+    );
+    await client.whoami();
+    expect(conn.paths, <String>[
+      '/api/v1/ping',
+      '/api/v1/snapshots/large',
+      '/api/v1/whoami',
+    ]);
+  });
+
   group('RelayReactClient.metricRange()', () {
     test('asks the relay for one stored range', () async {
       final _FakeRelayConnection conn = _FakeRelayConnection(

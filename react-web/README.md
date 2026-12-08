@@ -21,6 +21,8 @@ python3 tool/serve_site.py --port 8820
 
 `tool/serve_site.py` serves `build/jaspr/` the way Firebase Hosting does: any address without a file gets `index.html`, so deep links such as `/server/<id>/console` load.
 
+If a rebuild finishes without `build/jaspr/index.html` or `main.client.dart.js`, run `dart run jaspr_cli:jaspr clean` and build again.
+
 The relay has an independent Dart package and validation gate:
 
 ```bash
@@ -59,7 +61,7 @@ Run `/react web pair` in game or in the console. It prints a link that works onc
 
 A pairing lasts as long as it is used: it ends after `tokenDays` (7 days) without use. When the server revokes it or it runs out, the server's pages and its row on Home say "Pairing ended." with a **New link** field.
 
-The link carries every path the server offers: its own listener and the outbound relay. React Web uses whichever answers and switches between them. Before a pairing secret or token goes through the relay, the server signs a challenge with its key and React Web checks it against the key in the link. The page's origin must be in `allowedOrigins` in `plugins/React/web.toml`; a refused origin says so and names the key. Fresh installations listen on `::` port `9696` (`listenAddress = "0.0.0.0"` on IPv4-only hosts); `web.toml` reloads when saved.
+The link carries every path the server offers, including its own listener and the outbound relay. React Web uses whichever answers and switches between them. Before a pairing secret or token goes through the relay, the server signs a challenge with its key and React Web checks it against the key in the link. The page's origin must be in `allowedOrigins` in `plugins/React/web.toml`. A refused origin says so and names the key. Fresh installations listen on `127.0.0.1` port `9696`. If a reverse proxy or network peer runs on another host, bind to a private interface it can reach. `web.toml` reloads when saved.
 
 The hosted client runs over HTTPS, so browsers block direct access to React's plain-HTTP listener as mixed content, and may ask before an HTTPS page reaches a local network address. Production servers must either advertise an HTTPS reverse-proxy URL (`advertisedUrl`) or enable React's outbound relay with a deployed `wss://` endpoint. Set the relay's `ALLOWED_APP_ORIGINS` to `https://react.volmitsoftware.com`.
 
@@ -97,6 +99,6 @@ Performance > Host polls typed disk and network counters every five seconds whil
 
 ## Firebase Hosting
 
-The `react-web-plugin` Firebase project and Hosting site serve [react.volmitsoftware.com](https://react.volmitsoftware.com/). On pushes to `master` that change `react-web/`, `.github/workflows/react-web-firebase-hosting.yml` analyzes and tests both packages, builds the Jaspr client, deploys Hosting, and confirms that the custom domain serves the exact client bundle produced by the job.
+The `react-web-plugin` Firebase project and Hosting site serve [react.volmitsoftware.com](https://react.volmitsoftware.com/). On pushes to `master` that change `react-web/`, `.github/workflows/react-web-firebase-hosting.yml` analyzes and tests both packages, validates locales, checks pairing and live data in Chromium, deploys Hosting, and confirms that the custom domain serves the exact client bundle produced by the job.
 
 The workflow requires the repository or production-environment secret `SERVICE_ACCOUNT`, containing a Firebase service-account JSON document authorized to deploy Hosting for `react-web-plugin`. Local `service-account.json` is ignored by Git and is not read by the workflow.

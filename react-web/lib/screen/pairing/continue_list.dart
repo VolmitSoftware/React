@@ -67,7 +67,7 @@ class ContinueList extends StatefulWidget {
 
 class _ContinueListState extends State<ContinueList> {
   final ContinueChecks _checks = ContinueChecks();
-  final Set<String> _asking = <String>{};
+  final Map<String, ServerSession> _asking = <String, ServerSession>{};
   final Map<String, Timer> _next = <String, Timer>{};
   final Map<String, StreamSubscription<ConnState>> _watching =
       <String, StreamSubscription<ConnState>>{};
@@ -118,6 +118,7 @@ class _ContinueListState extends State<ContinueList> {
       unawaited(_watching.remove(stale)?.cancel());
       _sessionKeys.remove(stale);
       _next.remove(stale)?.cancel();
+      _asking.remove(stale);
       _checks.forget(stale);
     }
     for (final ServerSession session in fleet.sessions) {
@@ -142,13 +143,16 @@ class _ContinueListState extends State<ContinueList> {
     final FleetManager? fleet = _fleet;
     final ServerSession? session = fleet?.sessionFor(id);
     _next.remove(id)?.cancel();
-    if (fleet == null || session == null || _disposed || _asking.contains(id)) {
+    if (fleet == null ||
+        session == null ||
+        _disposed ||
+        _asking[id] == session) {
       return;
     }
     if (fleet.pairingEnded(id)) return;
     final IReactClient client = session.client;
     if (client is! ISummaryClient) return;
-    _asking.add(id);
+    _asking[id] = session;
     ServerSummary? summary;
     bool ended = false;
     try {
@@ -160,9 +164,9 @@ class _ContinueListState extends State<ContinueList> {
     } on Object {
       summary = null;
     } finally {
-      _asking.remove(id);
+      if (_asking[id] == session) _asking.remove(id);
     }
-    if (_disposed || fleet.sessionFor(id) == null) return;
+    if (_disposed || !identical(fleet.sessionFor(id), session)) return;
     final DateTime? ends = summary?.pairingEndsAt;
     if (ends != null) fleet.pairingEndsAt(id, ends);
     setState(() {

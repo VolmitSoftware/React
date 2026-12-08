@@ -96,8 +96,16 @@ followed by the `server offline` error frame.
 A route the relay refuses gets a `data` reply whose body has the server's
 error shape, `{"error": {"code": ..., "message": ...}}`. Codes:
 `server_offline` (503), `relay_timeout` (504), `relay_rate_limited` (429),
-`relay_busy` (503), `bad_request` (400), `conflict` (409) and `bad_gateway`
-(502).
+`relay_busy` (503), `bad_request` (400), `conflict` (409), and `bad_gateway`
+(502). The Java agent returns `relay_response_too_large` (502) on the
+affected request when the encoded response would exceed the frame limit.
+This keeps the agent connected. Large snapshots may require a direct connection.
+
+The agent learns the frame size and request timeout at registration. Agent
+dispatch and loopback HTTP share that budget, with time reserved for the reply.
+Browsers learn the broker timeout on subscription and wait two additional seconds
+for a response after sending. A mutation that timed out may have taken effect.
+The browser reports the uncertain result and skips automatic retries.
 
 On SIGTERM or SIGINT the relay closes every agent and browser socket with
 close code 4012 (`relay restarting`, the 1012 meaning in the range the

@@ -36,6 +36,14 @@ class ReactUnavailable implements Exception {
   String toString() => 'ReactUnavailable: $message';
 }
 
+class ReactMutationOutcomeUnknown implements Exception {
+  const ReactMutationOutcomeUnknown();
+}
+
+class ReactRelayResponseTooLarge implements Exception {
+  const ReactRelayResponseTooLarge();
+}
+
 class ReactBadRequest implements Exception {
   final String message;
 

@@ -294,9 +294,9 @@ radius = "Pasaulio segmentų spindulys, naudojamas vietiniams objektų ir pasaul
 renderer = "Atidaromas žemėlapio piešiklis"
 
 [command.parameter.test]
-confirm = "Turi būti true; tai sukelia didelę sintetinę apkrovą 0 pasaulyje"
+confirm_disposable = "Norėdami imituoti apkrovą laikiname pasaulyje, nurodykite true"
 duration = "Sekundės per etapą: pirmiausia su įjungtu React, paskui su išjungtu React"
-full = "Paleisti visą išsamų bandymų rinkinį"
+full_disposable = "Tikrinkite pasaulį ir funkcijas tuščio serverio konsolėje"
 json = "Įrašyti JSON ataskaitos failą"
 players = "Sintetinių žaidėjų skaičius"
 
@@ -409,8 +409,11 @@ disabled = "išjungta"
 enabled = "įjungta"
 
 [command.runtime.test]
-load_confirm_required = "&cAtsisakyta: perduokite confirm=true, kad paleistumėte apkrovos bandymą. Jis sukelia didelę sintetinę apkrovą 0 pasaulyje.&r"
-load_no_worlds = "&cAtsisakyta: neįkeltas nė vienas pasaulis.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cNorėdami pradėti apkrovos bandymą laikiname pasaulyje, nurodykite confirm=true.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cNepavyko įrašyti apkrovos bandymo ataskaitos: &f{reason}&r"
 load_start = "&bApkrovos bandymas paleidžiamas&r - platform={platform} players={players} duration={duration}s x2 etapai"
 load_summary_fail = "&bApkrovos bandymas:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bReact bandymas:&r &cFAIL&r &7pass={pass} fail={fail} warn={war
 summary_pass = "&bReact bandymas:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia, regionų gijos)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Kopijuoti piršto atspaudą"

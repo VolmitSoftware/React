@@ -196,26 +196,38 @@ void main() {
     });
 
     test(
-      'an https page reaching plain http on the local network may be blocked',
+      'distinguishes local browser policy from insecure public transport',
       () {
         expect(
-          browserMayBlock(
+          pairingBrowserPolicy(
             'https://react.volmitsoftware.com',
             'http://127.0.0.1:9822',
           ),
-          isTrue,
+          PairingBrowserPolicy.localNetwork,
         );
         expect(
-          browserMayBlock('http://127.0.0.1:8823', 'http://127.0.0.1:9822'),
-          isFalse,
+          pairingBrowserPolicy(
+            'http://127.0.0.1:8823',
+            'http://127.0.0.1:9822',
+          ),
+          isNull,
         );
         expect(
-          browserMayBlock(
+          pairingBrowserPolicy(
             'https://react.volmitsoftware.com',
             'https://play.example.com',
           ),
-          isFalse,
+          isNull,
         );
+        for (final String scheme in <String>['http', 'ws']) {
+          expect(
+            pairingBrowserPolicy(
+              'https://react.volmitsoftware.com',
+              '$scheme://play.example.com',
+            ),
+            PairingBrowserPolicy.mixedContent,
+          );
+        }
       },
     );
   });

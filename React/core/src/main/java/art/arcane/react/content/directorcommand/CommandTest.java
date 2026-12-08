@@ -24,7 +24,7 @@ public class CommandTest implements DirectorExecutor {
   )
   @HostCommand("testRun")
   public void run(
-      @Param(name = "full", description = "Run the full deep test suite", descriptionKey = "command.parameter.test.full", defaultValue = "true", aliases = {"f"})
+      @Param(name = "full", description = "Run world and lifecycle checks on an idle server from the console", descriptionKey = "command.parameter.test.full_disposable", defaultValue = "false", aliases = {"f"})
       boolean full,
       @Param(name = "json", description = "Write a JSON report file", descriptionKey = "command.parameter.test.json", defaultValue = "true", aliases = {"j"})
       boolean json
@@ -35,14 +35,14 @@ public class CommandTest implements DirectorExecutor {
   @Director(
       name = "loadtest",
       aliases = {"load"},
-      origin = DirectorOrigin.BOTH,
+      origin = DirectorOrigin.CONSOLE,
       sync = true,
-      description = "Run a two-pass synthetic load test",
+      description = "Run a two-pass synthetic load test in a disposable world",
       descriptionKey = "command.description.test.load"
   )
   @HostCommand("testLoad")
   public void loadtest(
-      @Param(name = "confirm", description = "Must be true; this spawns heavy synthetic load on world 0", descriptionKey = "command.parameter.test.confirm")
+      @Param(name = "confirm", description = "Must be true to run synthetic load in a disposable world", descriptionKey = "command.parameter.test.confirm_disposable")
       boolean confirm,
       @Param(name = "players", description = "Synthetic player count", descriptionKey = "command.parameter.test.players", defaultValue = "1000", aliases = {"p"})
       int players,

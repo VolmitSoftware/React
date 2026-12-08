@@ -22,6 +22,8 @@ import art.arcane.react.api.event.layer.ServerTickEvent;
 import art.arcane.react.api.feature.Feature;
 import art.arcane.react.api.monitor.MonitoringSettings;
 import art.arcane.react.api.sampler.Sampler;
+import art.arcane.react.api.test.DisposableTestWorld;
+import art.arcane.react.api.test.load.LoadTest;
 import art.arcane.react.api.tweak.Tweak;
 import art.arcane.react.content.PAPI.ReactPlaceholders;
 import art.arcane.react.content.sampler.SamplerAdaptAbilityOps;
@@ -104,6 +106,7 @@ final class ReactLifecycle {
   private ReactMetrics metrics;
   private BukkitDebugDump debugDump;
   private volatile boolean monitoringOnly;
+  private volatile boolean loadTestMonitoringOnly;
   private volatile boolean ready;
 
   ReactLifecycle(React plugin) {
@@ -219,7 +222,7 @@ final class ReactLifecycle {
   }
 
   boolean monitoringOnly() {
-    return monitoringOnly;
+    return monitoringOnly || loadTestMonitoringOnly;
   }
 
   boolean shutdownDrained() {
@@ -427,6 +430,16 @@ final class ReactLifecycle {
     synchronized (runtimeSettingsSubmissionLock) {
       ready = false;
     }
+    try {
+      LoadTest.stop();
+    } catch (RuntimeException failure) {
+      React.reportError("Could not stop the React load test", failure);
+    }
+    try {
+      DisposableTestWorld.stop();
+    } catch (RuntimeException failure) {
+      React.reportError("Could not unload the disposable React test world", failure);
+    }
     unregisterPapiExpansion();
     if (debugDump != null) {
       debugDump.close();
@@ -507,6 +520,17 @@ final class ReactLifecycle {
 
   void setMonitoringOnly(boolean monitoringOnly) {
     this.monitoringOnly = monitoringOnly;
+    reconcileMonitoringMode();
+  }
+
+  void setLoadTestMonitoringOnly(boolean enabled) {
+    loadTestMonitoringOnly = enabled;
+    if (ready) {
+      reconcileMonitoringMode();
+    }
+  }
+
+  private void reconcileMonitoringMode() {
 
     FeatureController featureController = React.controller(FeatureController.class);
     if (featureController != null) {

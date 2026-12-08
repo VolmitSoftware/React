@@ -294,9 +294,9 @@ radius = "Promień w chunkach używany w lokalnych krokach testu usuwania bytów
 renderer = "Moduł renderowania mapy do otwarcia"
 
 [command.parameter.test]
-confirm = "Musi być true; powoduje duże syntetyczne obciążenie świata 0"
+confirm_disposable = "Podaj true, aby uruchomić syntetyczne obciążenie w tymczasowym świecie"
 duration = "Sekundy na przebieg: najpierw z włączonym React, potem z wyłączonym"
-full = "Uruchom pełny zestaw testów dogłębnych"
+full_disposable = "Sprawdź świat i funkcje z konsoli pustego serwera"
 json = "Zapisz plik raportu JSON"
 players = "Liczba sztucznych graczy"
 
@@ -409,8 +409,11 @@ disabled = "wyłączone"
 enabled = "włączone"
 
 [command.runtime.test]
-load_confirm_required = "&cOdrzucono: aby uruchomić test obciążenia, podaj confirm=true. Powoduje on duże syntetyczne obciążenie świata 0.&r"
-load_no_worlds = "&cOdrzucono: nie załadowano żadnych światów.&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&cUruchom test obciążenia w tymczasowym świecie, podając confirm=true.&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&cNie udało się zapisać raportu z testu obciążenia: &f{reason}&r"
 load_start = "&bRozpoczynanie testu obciążenia&r - platform={platform} players={players} duration={duration}s x2 przebiegi"
 load_summary_fail = "&bTest obciążenia:&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bTest React:&r &cFAIL&r &7pass={pass} fail={fail} warn={warn} s
 summary_pass = "&bTest React:&r &aPASS&r &7pass={pass} fail={fail} warn={warn} skip={skip}&r"
 threading_folia = "(Folia, wątki regionalne)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "Kopiuj odcisk"

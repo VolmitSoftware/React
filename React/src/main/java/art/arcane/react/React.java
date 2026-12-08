@@ -401,6 +401,10 @@ public class React extends VolmitPlugin implements ReloadAware {
     lifecycle.setMonitoringOnly(monitoringOnly);
   }
 
+  public void setLoadTestMonitoringOnly(boolean enabled) {
+    lifecycle.setLoadTestMonitoringOnly(enabled);
+  }
+
   @Override
   public void start() {
     instance = this;

@@ -39,6 +39,9 @@ public final class RelayClient {
     public static final int DISPATCH_THREADS = 4;
     public static final int DISPATCH_QUEUE_CAPACITY = 256;
     public static final int MAX_INBOUND_CHARS = 2 * 1024 * 1024;
+    static final Duration DEFAULT_REQUEST_TIMEOUT = Duration.ofSeconds(10);
+    private static final int DEFAULT_RESPONSE_LIMIT = 1024 * 1024;
+    private static final long REPLY_MARGIN_MILLIS = 250L;
     private static final long DEFAULT_PING_INTERVAL_MILLIS = 20_000L;
     private static final long DEFAULT_IDLE_TIMEOUT_MILLIS = 75_000L;
     private static final Base64.Decoder B64URL_DECODER = Base64.getUrlDecoder();
@@ -353,7 +356,7 @@ public final class RelayClient {
         }
         switch (frame.type()) {
             case "challenge" -> handleChallenge(connection, frame);
-            case "registered" -> handleRegistered();
+            case "registered" -> handleRegistered(connection, frame.payload());
             case "route" -> handleRoute(connection, frame);
             case "error" -> WebLog.warn("RelayClient: broker error: " + (frame.payload() != null ? frame.payload().toString() : "(no payload)"));
             default -> WebLog.warn("RelayClient: unknown frame type: " + frame.type());
@@ -380,29 +383,42 @@ public final class RelayClient {
         }
     }
 
-    private void handleRegistered() {
+    private void handleRegistered(AgentConnection connection, JsonObject payload) {
+        connection.responseLimit = boundedSetting(payload, "maxFrameBytes", DEFAULT_RESPONSE_LIMIT, 1024, 16 * 1024 * 1024);
+        connection.requestTimeoutMillis = boundedSetting(payload, "requestTimeoutMillis", (int) DEFAULT_REQUEST_TIMEOUT.toMillis(), 1, 3_600_000);
         registered.set(true);
         attempt.set(0);
         unreachableReported.set(false);
         WebLog.info("React Web relay registered at " + agentUri + " as " + identity.fingerprint());
     }
 
+    private static int boundedSetting(JsonObject payload, String key, int fallback, int minimum, int maximum) {
+        JsonElement value = payload == null ? null : payload.get(key);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
+            return fallback;
+        }
+        double number = value.getAsDouble();
+        return number >= minimum && number <= maximum && number == (int) number ? (int) number : fallback;
+    }
+
     private void handleRoute(AgentConnection connection, RelayFrame frame) {
         ThreadPoolExecutor pool = dispatcher;
         String requestId = frame.requestId();
+        long budgetMillis = connection.requestTimeoutMillis - Math.min(REPLY_MARGIN_MILLIS, connection.requestTimeoutMillis / 4L);
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(budgetMillis);
         try {
-            pool.execute(() -> dispatchRoute(connection, frame));
+            pool.execute(() -> dispatchRoute(connection, frame, deadline));
         } catch (RejectedExecutionException busy) {
-            sendError(connection, requestId, 503, "React relay agent is busy");
+            sendError(connection, requestId, 503, "relay_busy", "React relay agent is busy");
         }
     }
 
-    private void dispatchRoute(AgentConnection connection, RelayFrame frame) {
+    private void dispatchRoute(AgentConnection connection, RelayFrame frame, long deadline) {
         String requestId = frame.requestId();
         try {
             JsonObject payload = frame.payload();
             if (payload == null) {
-                sendError(connection, requestId, 502, "route frame missing payload");
+                sendError(connection, requestId, 502, "bad_gateway", "Route frame is missing its payload.");
                 return;
             }
 
@@ -418,7 +434,12 @@ public final class RelayClient {
                 }
             }
 
-            RelayRequestBridge.RelayResponse response = bridge.dispatch(method, path, headers, body);
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0L) {
+                sendError(connection, requestId, 504, "relay_timeout", "Request expired in the React relay agent queue.");
+                return;
+            }
+            RelayRequestBridge.RelayResponse response = bridge.dispatch(method, path, headers, body, Duration.ofNanos(remaining));
 
             JsonObject dataPayload = new JsonObject();
             dataPayload.addProperty("status", response.status());
@@ -427,11 +448,16 @@ public final class RelayClient {
                 dataPayload.add("headers", proof);
             }
             dataPayload.add("body", response.body());
-            connection.send(new RelayFrame("data", identity.fingerprint(), requestId, dataPayload).toJson());
+            String encoded = new RelayFrame("data", identity.fingerprint(), requestId, dataPayload).toJson();
+            if (encoded.length() > connection.responseLimit || encoded.getBytes(StandardCharsets.UTF_8).length > connection.responseLimit) {
+                sendError(connection, requestId, 502, "relay_response_too_large", "Response exceeds the relay size limit.");
+                return;
+            }
+            connection.send(encoded);
         } catch (Exception e) {
             String message = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             WebLog.warn("RelayClient: route dispatch error: " + message, e);
-            sendError(connection, requestId, 502, message);
+            sendError(connection, requestId, 502, "bad_gateway", "The React relay agent could not handle the request.");
         }
     }
 
@@ -452,9 +478,10 @@ public final class RelayClient {
         return proof;
     }
 
-    private void sendError(AgentConnection connection, String requestId, int status, String message) {
+    private void sendError(AgentConnection connection, String requestId, int status, String code, String message) {
         try {
             JsonObject error = new JsonObject();
+            error.addProperty("code", code);
             error.addProperty("message", message);
             JsonObject errorWrapper = new JsonObject();
             errorWrapper.add("error", error);
@@ -471,6 +498,8 @@ public final class RelayClient {
     private static final class AgentConnection {
         private final WebSocket socket;
         private CompletableFuture<?> tail = CompletableFuture.completedFuture(null);
+        private int responseLimit = DEFAULT_RESPONSE_LIMIT;
+        private long requestTimeoutMillis = DEFAULT_REQUEST_TIMEOUT.toMillis();
         private volatile long lastInboundNanos = System.nanoTime();
 
         private AgentConnection(WebSocket socket) {

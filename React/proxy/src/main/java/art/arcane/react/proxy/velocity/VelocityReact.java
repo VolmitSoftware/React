@@ -3,6 +3,7 @@ package art.arcane.react.proxy.velocity;
 import art.arcane.react.platform.ReactCommandSender;
 import art.arcane.react.proxy.ProxyHost;
 import art.arcane.react.proxy.ProxyRuntime;
+import art.arcane.react.util.director.ReactDirector;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.command.CommandSource;
@@ -46,7 +47,8 @@ final class VelocityReact implements ProxyHost {
   void start() {
     runtime.start();
     BrigadierCommand command = new BrigadierCommand(ReactCommandTree.<CommandSource>literal(ProxyRuntime.COMMAND_LABELS.get(0),
-        (CommandSource source) -> source.hasPermission(ProxyRuntime.PERMISSION) || source.hasPermission("react.*"),
+        (CommandSource source) -> source.hasPermission(ProxyRuntime.PERMISSION) || source.hasPermission(ReactDirector.ADMIN_PERMISSION)
+            || source.hasPermission("react.*"),
         (CommandSource source, String alias, String[] arguments) -> runtime.execute(new VelocitySender(source), alias, arguments),
         (CommandSource source, String alias, String[] arguments) -> runtime.complete(new VelocitySender(source), alias, arguments)));
     CommandMeta meta = proxy.getCommandManager().metaBuilder(command)

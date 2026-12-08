@@ -183,6 +183,7 @@ class _PairingCardState extends State<PairingCard> {
             ),
           ],
         ),
+      if (problem?.setupGuide ?? false) const PairSetupHelp(),
       if (spent)
         PairLinkForm(
           key: ValueKey<String>('new-link:${link?.code ?? ''}'),

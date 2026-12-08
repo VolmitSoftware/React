@@ -40,8 +40,8 @@ public class WebConfiguration {
   @ConfigDoc(value = "Enables the embedded web listener.", impact = "React opens the authenticated API by default. Set false to bind no HTTP or WebSocket listener.")
   private boolean listenerEnabled = true;
 
-  @ConfigDoc(value = "IP address the web listener binds to.", impact = "The default :: wildcard accepts IPv6 and IPv4-mapped traffic for LAN, container, and port-forwarded access. Use a loopback address only behind a same-host reverse proxy or relay.")
-  private String listenAddress = "::";
+  @ConfigDoc(value = "IP address the web listener binds to.", impact = "Loopback is the default for local access, a same-host reverse proxy, or the outbound relay. Set a specific private interface when a proxy or network peer on another host needs access.")
+  private String listenAddress = "127.0.0.1";
 
   @ConfigDoc(value = "Preferred TCP port for the web server.", impact = "If this port is occupied, React tries the next 99 ports in order and uses the actual bound port for relay loopback and generated direct URLs when advertisedUrl is empty. Saving web.toml restarts the listener automatically.")
   private int port = 9696;

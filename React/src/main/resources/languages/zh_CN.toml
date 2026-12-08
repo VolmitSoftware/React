@@ -294,9 +294,9 @@ radius = "用于本地清除实体和区块测试步骤的区块半径"
 renderer = "要打开的地图渲染器"
 
 [command.parameter.test]
-confirm = "必须为 true；这会在世界 0 中产生大量合成负载"
+confirm_disposable = "指定 true 以在临时世界中生成模拟负载"
 duration = "每轮的秒数，先开启 React，再关闭 React"
-full = "运行完整的深度测试套件"
+full_disposable = "通过无玩家服务器的控制台执行世界和功能检查"
 json = "写入 JSON 报告文件"
 players = "合成玩家数量"
 
@@ -409,8 +409,11 @@ disabled = "已禁用"
 enabled = "已启用"
 
 [command.runtime.test]
-load_confirm_required = "&c已拒绝：请传入 confirm=true 以运行负载测试。这会在世界 0 中产生大量合成负载。&r"
-load_no_worlds = "&c已拒绝：没有已加载的世界。&r"
+disposable_world_required = "&cUse the console on an idle, non-Folia server. Only one full self-test or load test can run at a time.&r"
+full_skipped = "World and feature lifecycle checks require full=true on an idle, non-Folia server."
+load_disposable_confirm_required = "&c指定 confirm=true 以在临时世界中开始负载测试。&r"
+load_invalid_limits = "&cChoose 1 to {players} synthetic players and 1 to {seconds} seconds per pass.&r"
+load_monitoring_only = "&cTurn off monitoring-only mode before comparing load-test passes.&r"
 load_report_failed = "&c写入负载测试报告失败：&f{reason}&r"
 load_start = "&b负载测试开始&r - platform={platform} players={players} duration={duration}s x2 轮"
 load_summary_fail = "&b负载测试：&r &cFAIL&r"
@@ -423,6 +426,7 @@ summary_fail = "&bReact 测试 :&r &cFAIL&r &7pass={pass} fail={fail} warn={warn
 summary_pass = "&bReact 测试:&r &aPASS&r &7通过={pass} 失败={fail} 警告={warn} 跳过={skip}&r"
 threading_folia = "(Folia 区域线程)"
 threading_standard = ""
+world_setup_failed = "&cCould not create the disposable test world: &f{reason}&r"
 
 [command.runtime.web]
 fingerprint_copy_hover = "复制指纹"

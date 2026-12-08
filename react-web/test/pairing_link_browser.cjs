@@ -148,7 +148,7 @@ async function main() {
     await openLink(page, silent.link);
     await page.locator('main [data-testid="pair-submit"]').click();
     said = await problemOf(page);
-    check(/The server did not answer\..*Check that it is running/.test(said), `unreachable: "${said}"`);
+    check(/The server did not answer\..*Check that React is running/.test(said), `unreachable: "${said}"`);
     await post('/__fake/down?server=s5&down=false');
 
     // ended

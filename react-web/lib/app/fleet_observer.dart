@@ -213,7 +213,10 @@ class ReactorFleetObserverState extends State<ReactorFleetObserver>
 
   /// Built once: a new Router per fleet change re-matched the address while
   /// a navigation was in flight and corrupted the page (H1).
-  late final Router _router = Router(routes: buildReactorShellRoutes());
+  late final Router _router = Router(
+    routes: buildReactorShellRoutes(),
+    errorBuilder: buildRouteError,
+  );
 
   @override
   FleetManager get fleetManager => _fleet;

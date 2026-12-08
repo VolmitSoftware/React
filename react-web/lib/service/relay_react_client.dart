@@ -152,8 +152,14 @@ class RelayReactClient
         body: body == null ? null : jsonEncode(body),
       );
       if (_closed) throw const ReactUnavailable('Client closed');
+      if (reactErrorCode(response.body) == 'relay_response_too_large') {
+        throw const ReactRelayResponseTooLarge();
+      }
       // The relay lost the server (or its socket): prove it again first.
       if (response.status >= 502) _proven = false;
+      if (mutating && response.status == 504) {
+        throw const ReactMutationOutcomeUnknown();
+      }
       final Exception? error = reactErrorFor(response.status, response.body);
       if (error == null) return response;
       if (error is ReactCounterConflict && mutating && !rebased) {

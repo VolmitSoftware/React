@@ -111,6 +111,28 @@ List<RouteBase> buildReactorShellRoutes() => <RouteBase>[
   ),
 ];
 
+Widget buildRouteError(BuildContext context, RouteState state) {
+  dependOnReactorLocale(context);
+  return AppShell(
+    currentPath: state.location,
+    body: AppPage(
+      title: reactorText(ReactorText.shellPageNotFound),
+      children: <Widget>[
+        EmptyState(
+          message: reactorText(ReactorText.shellPageNotFoundDescription),
+          action: ActionRow.footer(
+            primary: RowAction(
+              reactorText(ReactorText.pageHomeTitle),
+              null,
+              href: kRouteRoot,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// A server's scopes around its page: its session, role and the live
 /// snapshot, keyed by the session so a server switch gives the page fresh
 /// State. An unknown id shows an empty state with a way home.

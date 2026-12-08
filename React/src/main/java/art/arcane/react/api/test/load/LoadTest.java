@@ -1,14 +1,11 @@
 package art.arcane.react.api.test.load;
 
 import art.arcane.react.React;
-import art.arcane.react.api.feature.Feature;
-import art.arcane.react.api.feature.ReactFeature;
+import art.arcane.react.api.test.DisposableTestWorld;
 import art.arcane.react.api.test.TestReport;
 import art.arcane.react.api.test.TestStatus;
-import art.arcane.react.core.controller.FeatureController;
 import art.arcane.react.localization.ReactLanguage;
 import art.arcane.react.localization.catalog.TestMessages;
-import art.arcane.react.util.common.scheduling.J;
 import art.arcane.react.util.plugin.VolmitSender;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import org.bukkit.Bukkit;
@@ -16,32 +13,34 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
 public final class LoadTest {
+  private static LoadTest active;
+
   private final VolmitSender out;
   private final int players;
   private final int durationSeconds;
-  private final World world;
+  private final DisposableTestWorld testWorld;
   private final TestReport report;
   private final Consumer<TestReport> onComplete;
   private final SyntheticPlayerLoad synthetic;
   private final WorldLoadGenerator worldLoad;
   private final LoadProfile profile;
 
+  private BukkitTask task;
+  private boolean baseline;
   private LoadSummary onSummary;
   private LoadSummary offSummary;
 
-  public LoadTest(VolmitSender out, int players, int durationSeconds, World world, TestReport report, Consumer<TestReport> onComplete) {
+  private LoadTest(VolmitSender out, int players, int durationSeconds, DisposableTestWorld testWorld, TestReport report, Consumer<TestReport> onComplete) {
     this.out = out;
     this.players = players;
     this.durationSeconds = durationSeconds;
-    this.world = world;
+    this.testWorld = testWorld;
     this.report = report;
     this.onComplete = onComplete;
     this.synthetic = new SyntheticPlayerLoad();
@@ -49,7 +48,24 @@ public final class LoadTest {
     this.profile = LoadProfile.forPlayers(players);
   }
 
-  public void run() {
+  public static void start(VolmitSender out, int players, int durationSeconds, DisposableTestWorld testWorld,
+                           TestReport report, Consumer<TestReport> onComplete) {
+    LoadTest test = new LoadTest(out, players, durationSeconds, testWorld, report, onComplete);
+    active = test;
+    try {
+      test.run();
+    } catch (RuntimeException | Error failure) {
+      test.fail(failure);
+    }
+  }
+
+  public static void stop() {
+    if (active != null) {
+      active.close();
+    }
+  }
+
+  private void run() {
     ReactLanguage.sendPrefixed(
         out,
         TestMessages.LOAD_PASS_ON,
@@ -63,103 +79,87 @@ public final class LoadTest {
           TestMessages.LOAD_PASS_OFF,
           MessageArgument.untrusted("seconds", durationSeconds)
       );
-      List<Feature> disabled = disableAllFeatures();
+      baseline = true;
+      React.instance.setLoadTestMonitoringOnly(true);
       runPass((LoadSummary summaryOff) -> {
         offSummary = summaryOff;
-        restoreFeatures(disabled);
         finish();
       });
     });
   }
 
   private void runPass(Consumer<LoadSummary> onPassDone) {
+    World world = testWorld.world();
     Location center = world.getSpawnLocation();
     LoadRecorder recorder = new LoadRecorder(System.currentTimeMillis());
     synthetic.begin(players, world, 256L);
     worldLoad.begin(world, center, profile);
-    long passEndMillis = System.currentTimeMillis() + durationSeconds * 1000L;
-
-    try {
-      BukkitTask[] taskRef = new BukkitTask[1];
-      taskRef[0] = Bukkit.getScheduler().runTaskTimer(React.instance, () -> {
-        if (System.currentTimeMillis() >= passEndMillis) {
-          taskRef[0].cancel();
-          endPass(recorder, onPassDone);
+    long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(durationSeconds);
+    task = Bukkit.getScheduler().runTaskTimer(React.instance, () -> {
+      try {
+        if (!Bukkit.getOnlinePlayers().isEmpty()) {
+          throw new IllegalStateException("A player joined during the load test.");
+        }
+        if (System.nanoTime() - deadline >= 0) {
+          task.cancel();
+          task = null;
+          endPass();
+          onPassDone.accept(recorder.summarize());
           return;
         }
-        tickOnce(recorder);
-      }, 1L, 1L);
-    } catch (Throwable e) {
-      driveTick(recorder, passEndMillis, onPassDone);
-    }
+        synthetic.tickMovement();
+        worldLoad.tick();
+        recorder.sampleTick();
+      } catch (RuntimeException | Error failure) {
+        fail(failure);
+      }
+    }, 1L, 1L);
   }
 
-  private void tickOnce(LoadRecorder recorder) {
+  private void endPass() {
     try {
-      synthetic.tickMovement();
-      worldLoad.tick();
-      recorder.sampleTick();
-    } catch (Throwable e) {
-      React.reportError(e);
+      synthetic.end();
+    } finally {
+      worldLoad.end();
     }
   }
 
-  private void endPass(LoadRecorder recorder, Consumer<LoadSummary> onPassDone) {
-    synthetic.end();
-    worldLoad.end();
-    onPassDone.accept(recorder.summarize());
-  }
-
-  private void driveTick(LoadRecorder recorder, long passEndMillis, Consumer<LoadSummary> onPassDone) {
-    if (System.currentTimeMillis() >= passEndMillis) {
-      endPass(recorder, onPassDone);
+  private void close() {
+    if (active != this) {
       return;
     }
-    J.s(() -> {
-      tickOnce(recorder);
-      driveTick(recorder, passEndMillis, onPassDone);
-    }, 1);
-  }
-
-  private List<Feature> disableAllFeatures() {
-    FeatureController controller = React.controller(FeatureController.class);
-    List<Feature> wasEnabled = new ArrayList<Feature>();
-    if (controller == null || controller.getFeatures() == null) {
-      return wasEnabled;
+    active = null;
+    if (task != null) {
+      task.cancel();
+      task = null;
     }
-    for (Feature feature : new ArrayList<Feature>(controller.getFeatures().all())) {
-      if (feature != null && feature.isEnabled() && feature instanceof ReactFeature reactFeature) {
-        wasEnabled.add(feature);
-        reactFeature.setEnabled(false);
-      }
-    }
-    if (controller.getActiveFeatures() != null) {
-      for (Feature feature : new ArrayList<Feature>(controller.getActiveFeatures().values())) {
-        try {
-          controller.deactivateFeature(feature);
-        } catch (Throwable e) {
-          React.reportError(e);
-        }
-      }
-    }
-    return wasEnabled;
-  }
-
-  private void restoreFeatures(List<Feature> wasEnabled) {
-    FeatureController controller = React.controller(FeatureController.class);
-    if (controller == null) {
-      return;
-    }
-    for (Feature feature : wasEnabled) {
-      if (feature instanceof ReactFeature reactFeature) {
-        reactFeature.setEnabled(true);
-      }
+    try {
+      endPass();
+    } finally {
       try {
-        controller.activateFeature(feature);
-      } catch (Throwable e) {
-        React.reportError(e);
+        if (baseline) {
+          React.instance.setLoadTestMonitoringOnly(false);
+        }
+      } finally {
+        testWorld.close();
       }
     }
+  }
+
+  private void fail(Throwable failure) {
+    React.reportError("React load test stopped", failure);
+    report.fail("loadtest", "run", failure.toString());
+    complete();
+  }
+
+  private void complete() {
+    try {
+      close();
+    } catch (RuntimeException failure) {
+      React.reportError("Could not clean up the React load test", failure);
+      report.fail("loadtest", "cleanup", failure.toString());
+    }
+    onComplete.accept(report);
   }
 
   private void finish() {
@@ -171,7 +171,7 @@ public final class LoadTest {
     report.record("loadtest", "react-on", TestStatus.INFO, passDetail(onSummary), summaryData(onSummary));
     report.record("loadtest", "react-off-baseline", TestStatus.INFO, passDetail(offSummary), summaryData(offSummary));
     report.record("loadtest", "react-overhead-delta", TestStatus.INFO, deltaDetail(), deltaData());
-    onComplete.accept(report);
+    complete();
   }
 
   private String passDetail(LoadSummary summary) {

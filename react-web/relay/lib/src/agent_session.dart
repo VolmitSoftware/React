@@ -97,10 +97,19 @@ final class AgentSession {
     }
 
     _handshakeTimer.cancel();
-    _broker.registerServer(serverId, _sink);
     _serverId = serverId;
     _registered = true;
-    _sink.send(RelayFrame(type: RelayFrameType.registered, serverId: serverId));
+    _sink.send(
+      RelayFrame(
+        type: RelayFrameType.registered,
+        serverId: serverId,
+        payload: <String, dynamic>{
+          'maxFrameBytes': _broker.limits.maxFrameBytes,
+          'requestTimeoutMillis': _broker.limits.requestTimeout.inMilliseconds,
+        },
+      ),
+    );
+    _broker.registerServer(serverId, _sink);
   }
 
   void onDisconnect() {

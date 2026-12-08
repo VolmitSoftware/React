@@ -19,6 +19,7 @@ env:
   FIREBASE_TOOLS_VERSION: 15.25.1
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   NODE_VERSION: 22.23.1
+  PLAYWRIGHT_VERSION: 1.65.2
 
 concurrency:
   group: react-web-firebase-hosting-${{ github.ref }}
@@ -73,6 +74,10 @@ jobs:
         working-directory: react-web
         run: dart test
 
+      - name: Validate client catalogs
+        working-directory: react-web
+        run: dart run tool/locale_catalog.dart --check
+
       - name: Get relay dependencies
         working-directory: react-web/relay
         run: dart pub get --enforce-lockfile
@@ -87,7 +92,31 @@ jobs:
 
       - name: Build client
         working-directory: react-web
-        run: dart run jaspr_cli:jaspr build
+        run: |
+          dart run jaspr_cli:jaspr build
+          test -s build/jaspr/index.html
+          test -s build/jaspr/main.client.dart.js
+
+      - name: Test built client in Chromium
+        working-directory: react-web
+        run: |
+          set -euo pipefail
+          playwright_dir="$RUNNER_TEMP/react-playwright"
+          npm install --prefix "$playwright_dir" --no-save "playwright@$PLAYWRIGHT_VERSION"
+          "$playwright_dir/node_modules/.bin/playwright" install --with-deps chromium
+          export PLAYWRIGHT_MODULE="$playwright_dir/node_modules/playwright"
+          export REACT_WEB_URL=http://127.0.0.1:8820
+          export REACT_FAKE_URL=http://127.0.0.1:8821
+          python3 tool/serve_site.py --port 8820 &
+          site_pid=$!
+          dart run tool/fake_server.dart --port=8821 --origin="$REACT_WEB_URL" --servers=5 --idle-timeout=5 > "$RUNNER_TEMP/react-fake.log" 2>&1 &
+          fake_pid=$!
+          trap 'kill "$site_pid" "$fake_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$REACT_WEB_URL/" -o /dev/null
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$REACT_FAKE_URL/__fake/servers" -o /dev/null
+          for check in pairing_flow pairing_link page_overflow live_data; do
+            node "test/${check}_browser.cjs"
+          done
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
