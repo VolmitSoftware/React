@@ -17,8 +17,10 @@ void _save(String url, String filename) {
 
 Future<bool> saveSnapshotExport(SnapshotExport export) async {
   try {
+    final List<int> bytes = export.bytes;
     final web.Blob raw = web.Blob(
-      <JSAny>[Uint8List.fromList(export.bytes).toJS].toJS,
+      <JSAny>[(bytes is Uint8List ? bytes : Uint8List.fromList(bytes)).toJS]
+          .toJS,
       web.BlobPropertyBag(
         type: export.gzipped ? 'application/gzip' : 'application/json',
       ),
@@ -55,9 +57,7 @@ Future<bool> saveHeatmapPng(HeatmapGrid grid, String filename) async {
     final web.Element? themed =
         web.document.querySelector('#arcane-root') ??
         web.document.documentElement;
-    final web.CSSStyleDeclaration style = web.window.getComputedStyle(
-      themed!,
-    );
+    final web.CSSStyleDeclaration style = web.window.getComputedStyle(themed!);
     final String background = _token(style, '--background', '#0a0a0a');
     final String muted = _token(style, '--muted', '#262626');
     final String hot = _token(style, '--destructive', '#dc2626');

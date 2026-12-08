@@ -65,6 +65,8 @@ The link carries every path the server offers, including its own listener and th
 
 The hosted client runs over HTTPS, so browsers block direct access to React's plain-HTTP listener as mixed content, and may ask before an HTTPS page reaches a local network address. Production servers must either advertise an HTTPS reverse-proxy URL (`advertisedUrl`) or enable React's outbound relay with a deployed `wss://` endpoint. Set the relay's `ALLOWED_APP_ORIGINS` to `https://react.volmitsoftware.com`.
 
+Saved profiles and heatmaps export as `.json.gz` over both connection paths. Over the relay, React Web retrieves the gzip in consecutive chunks and retries a transient failure from the same offset. The browser assembles the compressed download before saving it. The relay download limit is 128 MiB, and the snapshot viewer opens documents up to 128 MiB after decompression. Older React servers still use the original single-response snapshot endpoint.
+
 ## Languages
 
 Select language in the top bar's "..." menu (or Settings > General) switches the complete client-owned interface at

@@ -43,6 +43,7 @@ class _SnapshotPageState extends State<SnapshotPage> {
   ISnapshotClient? _client;
   SnapshotDetail? _detail;
   Object? _error;
+  bool _exporting = false;
   int _generation = 0;
 
   @override
@@ -100,6 +101,16 @@ class _SnapshotPageState extends State<SnapshotPage> {
         .push('${serverPath(session.serverId, 'profiler')}?tab=snapshots');
   }
 
+  Future<void> _export(ISnapshotClient client, SnapshotMeta meta) async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      await exportSnapshot(client, meta);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     dependOnReactorLocale(context);
@@ -130,8 +141,9 @@ class _SnapshotPageState extends State<SnapshotPage> {
               ],
               primary: RowAction(
                 reactorText(ReactorText.snapshotExport),
-                () => unawaited(exportSnapshot(client, detail.meta)),
+                () => unawaited(_export(client, detail.meta)),
                 icon: ArcaneIcon.download(),
+                loading: _exporting,
                 id: 'snapshot-export',
               ),
             ),

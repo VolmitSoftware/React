@@ -12,9 +12,14 @@ import art.arcane.react.api.web.profiler.SamplingProfiler;
 import art.arcane.react.api.web.profiler.SnapshotStore;
 import io.javalin.http.Context;
 
-import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -38,6 +43,9 @@ public final class SnapshotResource {
   }
 
   public record CreateBody(String kind, String label, Map<String, Object> heatmap) {
+  }
+
+  public record ExportPart(String filename, long offset, long total, String bytes) {
   }
 
   public void create(Context ctx) throws IOException {
@@ -71,21 +79,31 @@ public final class SnapshotResource {
   }
 
   public void get(Context ctx) throws IOException {
-    byte[] document = store.get().document(ctx.pathParam("id")).orElseThrow(SnapshotResource::missing);
-    ByteArrayOutputStream enveloped = new ByteArrayOutputStream(document.length + 10);
-    enveloped.write(DATA_OPEN);
-    enveloped.write(document);
-    enveloped.write('}');
-    ctx.contentType("application/json").result(enveloped.toByteArray());
+    InputStream document = store.get().openDocument(ctx.pathParam("id")).orElseThrow(SnapshotResource::missing);
+    ctx.contentType("application/json").result(new SequenceInputStream(Collections.enumeration(List.of(
+        new ByteArrayInputStream(DATA_OPEN), document, new ByteArrayInputStream(new byte[] {'}'})))));
   }
 
   public void export(Context ctx) throws IOException {
-    String id = ctx.pathParam("id");
-    SnapshotStore current = store.get();
-    SnapshotStore.Meta meta = current.meta(id).orElseThrow(SnapshotResource::missing);
-    byte[] gzip = current.export(id).orElseThrow(SnapshotResource::missing);
-    ctx.header("Content-Disposition", "attachment; filename=\"" + current.exportName(meta) + "\"");
-    ctx.contentType("application/gzip").result(gzip);
+    SnapshotStore.Download download = store.get().openExport(ctx.pathParam("id")).orElseThrow(SnapshotResource::missing);
+    ctx.header("Content-Disposition", "attachment; filename=\"" + download.filename() + "\"");
+    ctx.header("Content-Length", Long.toString(download.length()));
+    ctx.contentType("application/gzip").result(download.stream());
+  }
+
+  public void exportChunk(Context ctx) throws IOException {
+    String offsetParam = ctx.queryParam("offset");
+    String limitParam = ctx.queryParam("limit");
+    SnapshotStore.ExportChunk chunk;
+    try {
+      long offset = offsetParam == null ? 0 : Long.parseLong(offsetParam);
+      int limit = limitParam == null ? SnapshotStore.MAX_EXPORT_CHUNK_BYTES : Integer.parseInt(limitParam);
+      chunk = store.get().exportChunk(ctx.pathParam("id"), offset, limit).orElseThrow(SnapshotResource::missing);
+    } catch (IllegalArgumentException invalid) {
+      throw WebError.badRequest("Invalid snapshot export range");
+    }
+    ctx.json(new Envelope<>(new ExportPart(chunk.filename(), chunk.offset(), chunk.total(),
+        Base64.getEncoder().encodeToString(chunk.bytes()))));
   }
 
   public void delete(Context ctx) throws IOException {

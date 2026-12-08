@@ -163,8 +163,7 @@ class SnapshotRequest {
   };
 }
 
-/// A downloaded export: [bytes] are gzip JSON when [gzipped], else plain
-/// JSON the browser compresses before saving (the relay carries JSON only).
+/// Gzip JSON, or plain JSON from an older relay-connected server.
 class SnapshotExport {
   const SnapshotExport({
     required this.filename,

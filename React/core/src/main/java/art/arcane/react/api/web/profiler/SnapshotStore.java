@@ -3,19 +3,24 @@ package art.arcane.react.api.web.profiler;
 import art.arcane.react.api.web.heatmap.HeatmapDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.SequenceInputStream;
+import java.nio.channels.Channels;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
@@ -37,9 +42,11 @@ public final class SnapshotStore {
   public static final String PROFILE = "profile";
   public static final String HEATMAP = "heatmap";
   public static final int MAX_LABEL = 64;
+  public static final int MAX_EXPORT_CHUNK_BYTES = 256 * 1024;
   private static final Pattern ID = Pattern.compile("[a-z0-9]{1,16}-[0-9a-f]{6}");
   private static final String DATA = ".json.gz";
   private static final String META = ".meta.json";
+  private static final String EXPORT = ".export.gz";
   private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
   private static final DateTimeFormatter LABEL_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT);
 
@@ -64,11 +71,24 @@ public final class SnapshotStore {
   public record Listing(List<Meta> snapshots) {
   }
 
+  public record Download(String filename, long length, InputStream stream) implements AutoCloseable {
+    @Override
+    public void close() throws IOException {
+      stream.close();
+    }
+  }
+
+  public record ExportChunk(String filename, long offset, long total, byte[] bytes) {
+  }
+
   /** Writes a snapshot and drops the oldest past the retention count. */
   public synchronized Meta save(String kind, String label, String server, String summary, Object data) throws IOException {
     Files.createDirectories(folder.toPath());
     long createdAt = clock.getAsLong();
-    String id = Long.toString(createdAt, 36) + "-" + HexFormat.of().toHexDigits(random.nextInt()).substring(2);
+    String id;
+    do {
+      id = Long.toString(createdAt, 36) + "-" + HexFormat.of().toHexDigits(random.nextInt()).substring(2);
+    } while (path(id, DATA).toFile().exists() || path(id, META).toFile().exists() || path(id, EXPORT).toFile().exists());
     String cleanLabel = label == null || label.isBlank()
         ? (PROFILE.equals(kind) ? "Profile " : "Heatmap ") + LABEL_TIME.format(Instant.ofEpochMilli(createdAt).atZone(zone))
         : label.strip().substring(0, Math.min(MAX_LABEL, label.strip().length()));
@@ -122,40 +142,93 @@ public final class SnapshotStore {
 
   /** {@code {"meta":...,"data":...}} as JSON text. */
   public Optional<byte[]> document(String id) throws IOException {
+    try (InputStream in = openDocument(id).orElse(null)) {
+      return in == null ? Optional.empty() : Optional.of(in.readAllBytes());
+    }
+  }
+
+  public synchronized Optional<InputStream> openDocument(String id) throws IOException {
     Optional<Meta> meta = meta(id);
-    if (meta.isEmpty()) {
-      return Optional.empty();
+    return meta.isEmpty() ? Optional.empty() : Optional.of(documentStream(id, meta.get()));
+  }
+
+  private InputStream documentStream(String id, Meta meta) throws IOException {
+    byte[] prefix = ("{\"meta\":" + json.writeValueAsString(meta) + ",\"data\":").getBytes(StandardCharsets.UTF_8);
+    InputStream compressed = Files.newInputStream(path(id, DATA));
+    try {
+      return new SequenceInputStream(Collections.enumeration(List.of(
+          new ByteArrayInputStream(prefix), new GZIPInputStream(compressed), new ByteArrayInputStream(new byte[] {'}'}))));
+    } catch (IOException failed) {
+      compressed.close();
+      throw failed;
     }
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    out.write("{\"meta\":".getBytes(StandardCharsets.UTF_8));
-    out.write(json.writeValueAsBytes(meta.get()));
-    out.write(",\"data\":".getBytes(StandardCharsets.UTF_8));
-    try (InputStream in = new GZIPInputStream(Files.newInputStream(new File(folder, id + DATA).toPath()))) {
-      in.transferTo(out);
-    }
-    out.write('}');
-    return Optional.of(out.toByteArray());
   }
 
   /** The document gzipped, for download. */
   public Optional<byte[]> export(String id) throws IOException {
-    Optional<byte[]> document = document(id);
-    if (document.isEmpty()) {
+    try (Download download = openExport(id).orElse(null)) {
+      return download == null ? Optional.empty() : Optional.of(download.stream().readAllBytes());
+    }
+  }
+
+  public synchronized Optional<Download> openExport(String id) throws IOException {
+    Optional<Meta> meta = meta(id);
+    if (meta.isEmpty()) {
       return Optional.empty();
     }
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    try (OutputStream gzip = new GZIPOutputStream(out)) {
-      gzip.write(document.get());
+    Path archive = exportArchive(id, meta.get());
+    return Optional.of(new Download(exportName(meta.get()), Files.size(archive), Files.newInputStream(archive)));
+  }
+
+  public synchronized Optional<ExportChunk> exportChunk(String id, long offset, int limit) throws IOException {
+    if (offset < 0 || limit < 1 || limit > MAX_EXPORT_CHUNK_BYTES) {
+      throw new IllegalArgumentException("Invalid snapshot export range");
     }
-    return Optional.of(out.toByteArray());
+    Optional<Meta> meta = meta(id);
+    if (meta.isEmpty()) {
+      return Optional.empty();
+    }
+    Path archive = exportArchive(id, meta.get());
+    long total = Files.size(archive);
+    if (offset >= total) {
+      throw new IllegalArgumentException("Snapshot export offset is past the end of the file");
+    }
+    try (SeekableByteChannel channel = Files.newByteChannel(archive)) {
+      channel.position(offset);
+      byte[] bytes = Channels.newInputStream(channel).readNBytes((int) Math.min(limit, total - offset));
+      return Optional.of(new ExportChunk(exportName(meta.get()), offset, total, bytes));
+    }
+  }
+
+  private Path exportArchive(String id, Meta meta) throws IOException {
+    Path archive = path(id, EXPORT);
+    if (Files.isRegularFile(archive)) {
+      return archive;
+    }
+    Path temporary = path(id, EXPORT + ".tmp");
+    try {
+      try (InputStream in = documentStream(id, meta);
+           OutputStream out = new GZIPOutputStream(Files.newOutputStream(temporary))) {
+        in.transferTo(out);
+      }
+      return Files.move(temporary, archive, StandardCopyOption.REPLACE_EXISTING);
+    } finally {
+      Files.deleteIfExists(temporary);
+    }
+  }
+
+  private Path path(String id, String suffix) {
+    return folder.toPath().resolve(id + suffix);
   }
 
   public synchronized boolean delete(String id) throws IOException {
     if (!valid(id)) {
       return false;
     }
-    boolean data = Files.deleteIfExists(new File(folder, id + DATA).toPath());
-    boolean meta = Files.deleteIfExists(new File(folder, id + META).toPath());
+    Files.deleteIfExists(path(id, EXPORT + ".tmp"));
+    Files.deleteIfExists(path(id, EXPORT));
+    boolean data = Files.deleteIfExists(path(id, DATA));
+    boolean meta = Files.deleteIfExists(path(id, META));
     return data || meta;
   }
 

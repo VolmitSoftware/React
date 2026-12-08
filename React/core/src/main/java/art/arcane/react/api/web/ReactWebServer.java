@@ -830,7 +830,7 @@ public class ReactWebServer {
                 SnapshotResource snapshotResource = new SnapshotResource(this::snapshots, profiler, provider, this::serverName, mutationReporter);
                 for (String path : List.of("/api/v1/profiler", "/api/v1/profiler/owners", "/api/v1/profiler/hot",
                     "/api/v1/profiler/tree", "/api/v1/profiler/threads", "/api/v1/snapshots", "/api/v1/snapshots/{id}",
-                    "/api/v1/snapshots/{id}/export")) {
+                    "/api/v1/snapshots/{id}/export", "/api/v1/snapshots/{id}/export/chunk")) {
                     javalin.before(path, ctx -> {
                         if (requireTokenForReads || !"GET".equals(ctx.method().name())) {
                             auth.handle(ctx);
@@ -847,6 +847,7 @@ public class ReactWebServer {
                 javalin.get("/api/v1/snapshots", snapshotResource::list);
                 javalin.get("/api/v1/snapshots/{id}", snapshotResource::get);
                 javalin.get("/api/v1/snapshots/{id}/export", snapshotResource::export);
+                javalin.get("/api/v1/snapshots/{id}/export/chunk", snapshotResource::exportChunk);
                 javalin.delete("/api/v1/snapshots/{id}", snapshotResource::delete);
                 IntegrationResource integrations = new IntegrationResource(
                     localHost::integrations,

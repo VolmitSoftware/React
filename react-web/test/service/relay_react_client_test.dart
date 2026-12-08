@@ -1,6 +1,10 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:test/test.dart';
 
@@ -11,6 +15,7 @@ import 'package:react_web/model/player_navigation.dart';
 import 'package:react_web/model/relay_frame.dart';
 import 'package:react_web/model/server_credential.dart';
 import 'package:react_web/model/server_snapshot.dart';
+import 'package:react_web/model/snapshot.dart';
 import 'package:react_web/service/react_exceptions.dart';
 import 'package:react_web/service/relay_connection.dart';
 import 'package:react_web/service/relay_react_client.dart';
@@ -32,8 +37,9 @@ class _FakeRelayConnection implements IRelayConnection {
   bool prove;
 
   final Map<String, RelayResponse> _responses;
+  final RelayResponse? Function(String path)? respond;
 
-  _FakeRelayConnection(this._responses, {this.prove = true});
+  _FakeRelayConnection(this._responses, {this.prove = true, this.respond});
 
   @override
   Future<RelayResponse> request({
@@ -65,7 +71,7 @@ class _FakeRelayConnection implements IRelayConnection {
     lastPath = path;
     lastHeaders = Map<String, String>.from(headers);
     lastBody = body;
-    final RelayResponse? response = _responses[path];
+    final RelayResponse? response = _responses[path] ?? respond?.call(path);
     if (response == null) {
       return RelayResponse(
         status: 404,
@@ -79,6 +85,29 @@ class _FakeRelayConnection implements IRelayConnection {
 
   @override
   Future<void> close() async {}
+}
+
+RelayResponse _snapshotChunk(Uint8List archive, String path) {
+  final Uri uri = Uri.parse(path);
+  final int offset = int.parse(uri.queryParameters['offset']!);
+  final int limit = int.parse(uri.queryParameters['limit']!);
+  return RelayResponse(
+    status: 200,
+    body: <String, dynamic>{
+      'data': <String, dynamic>{
+        'filename': 'react-profile-Lobby.json.gz',
+        'offset': offset,
+        'total': archive.length,
+        'bytes': base64.encode(
+          Uint8List.sublistView(
+            archive,
+            offset,
+            min(offset + limit, archive.length),
+          ),
+        ),
+      },
+    },
+  );
 }
 
 void main() {
@@ -221,9 +250,156 @@ void main() {
     await client.whoami();
     expect(conn.paths, <String>[
       '/api/v1/ping',
+      '/api/v1/snapshots/large/export/chunk?offset=0&limit=262144',
       '/api/v1/snapshots/large',
       '/api/v1/whoami',
     ]);
+  });
+
+  group('snapshot downloads', () {
+    final SnapshotMeta meta = SnapshotMeta.fromJson(<String, dynamic>{
+      'id': 'large',
+      'kind': 'profile',
+      'label': 'Large profile',
+    });
+
+    test(
+      'exports and opens a gzip document larger than a relay frame',
+      () async {
+        final Random random = Random(7);
+        final String payload = base64.encode(
+          List<int>.generate(1200000, (int _) => random.nextInt(256)),
+        );
+        final Uint8List archive = Uint8List.fromList(
+          gzip.encode(
+            utf8.encode(
+              jsonEncode(<String, dynamic>{
+                'meta': meta.toJson(),
+                'data': {'payload': payload},
+              }),
+            ),
+          ),
+        );
+        expect(archive.length, greaterThan(1024 * 1024));
+        final _FakeRelayConnection conn = _FakeRelayConnection(
+          const <String, RelayResponse>{},
+          respond: (String path) => path.contains('/export/chunk')
+              ? _snapshotChunk(archive, path)
+              : null,
+        );
+        final RelayReactClient client = RelayReactClient(conn, cred);
+        final SnapshotExport download = await client.exportSnapshot(meta);
+        expect(download.filename, 'react-profile-Lobby.json.gz');
+        expect(download.gzipped, isTrue);
+        expect(download.bytes, archive);
+        final SnapshotDetail detail = await client.snapshot(meta.id);
+        expect(detail.meta.label, meta.label);
+        expect(detail.data['payload'], payload);
+        expect(
+          conn.paths
+              .where((String path) => path.contains('/export/chunk'))
+              .length,
+          greaterThan(8),
+        );
+        expect(conn.paths, isNot(contains('/api/v1/snapshots/large')));
+      },
+    );
+
+    test(
+      'reduces the chunk size and retries a timed-out range in place',
+      () async {
+        final Uint8List archive = Uint8List(150000);
+        final List<String> chunkRequests = <String>[];
+        bool timedOut = false;
+        final _FakeRelayConnection conn = _FakeRelayConnection(
+          const <String, RelayResponse>{},
+          respond: (String path) {
+            chunkRequests.add(path);
+            final Uri uri = Uri.parse(path);
+            if (uri.queryParameters['limit'] == '262144') {
+              return const RelayResponse(
+                status: 502,
+                body: <String, dynamic>{
+                  'error': {'code': 'relay_response_too_large'},
+                },
+              );
+            }
+            if (uri.queryParameters['offset'] == '131072' && !timedOut) {
+              timedOut = true;
+              return const RelayResponse(
+                status: 504,
+                body: <String, dynamic>{
+                  'error': {'code': 'relay_timeout'},
+                },
+              );
+            }
+            return _snapshotChunk(archive, path);
+          },
+        );
+        final RelayReactClient client = RelayReactClient(
+          conn,
+          cred,
+          sleep: (_) async {},
+        );
+        expect((await client.exportSnapshot(meta)).bytes, archive);
+        expect(
+          chunkRequests.map((String path) => Uri.parse(path).query),
+          <String>[
+            'offset=0&limit=262144',
+            'offset=0&limit=131072',
+            'offset=131072&limit=131072',
+            'offset=131072&limit=131072',
+          ],
+        );
+      },
+    );
+
+    test(
+      'uses the legacy representation when the chunk route is missing',
+      () async {
+        final Map<String, dynamic> payload = <String, dynamic>{
+          'meta': meta.toJson(),
+          'data': <String, dynamic>{'samples': 12},
+        };
+        final _FakeRelayConnection conn = _FakeRelayConnection(
+          <String, RelayResponse>{
+            '/api/v1/snapshots/large': RelayResponse(
+              status: 200,
+              body: <String, dynamic>{'data': payload},
+            ),
+          },
+        );
+        final RelayReactClient client = RelayReactClient(conn, cred);
+        final SnapshotExport download = await client.exportSnapshot(meta);
+        expect(download.gzipped, isFalse);
+        expect(jsonDecode(utf8.decode(download.bytes)), payload);
+        expect((await client.snapshot(meta.id)).data['samples'], 12);
+      },
+    );
+
+    test('rejects a chunk that would leave a gap in the export', () async {
+      final _FakeRelayConnection conn = _FakeRelayConnection(
+        <String, RelayResponse>{
+          '/api/v1/snapshots/large/export/chunk?offset=0&limit=262144':
+              const RelayResponse(
+                status: 200,
+                body: <String, dynamic>{
+                  'data': {
+                    'filename': 'profile.json.gz',
+                    'offset': 1,
+                    'total': 2,
+                    'bytes': 'AA==',
+                  },
+                },
+              ),
+        },
+      );
+      await expectLater(
+        RelayReactClient(conn, cred).exportSnapshot(meta),
+        throwsFormatException,
+      );
+      expect(conn.paths, hasLength(2));
+    });
   });
 
   group('RelayReactClient.metricRange()', () {

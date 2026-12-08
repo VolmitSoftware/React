@@ -100,6 +100,7 @@ class SnapshotsScreen extends StatefulWidget {
 }
 
 class _SnapshotsScreenState extends State<SnapshotsScreen> {
+  final Set<String> _exporting = <String>{};
   ISnapshotClient? _client;
   List<SnapshotMeta>? _snapshots;
   Object? _error;
@@ -153,6 +154,16 @@ class _SnapshotsScreenState extends State<SnapshotsScreen> {
     final ISnapshotClient? client = _client;
     if (client == null) return;
     if (await deleteSnapshot(client, meta)) await _load();
+  }
+
+  Future<void> _export(ISnapshotClient client, SnapshotMeta meta) async {
+    if (_exporting.contains(meta.id)) return;
+    setState(() => _exporting.add(meta.id));
+    try {
+      await exportSnapshot(client, meta);
+    } finally {
+      if (mounted) setState(() => _exporting.remove(meta.id));
+    }
   }
 
   @override
@@ -255,9 +266,10 @@ class _SnapshotsScreenState extends State<SnapshotsScreen> {
             actions: (SnapshotMeta meta) => <RowAction>[
               RowAction(
                 reactorText(ReactorText.snapshotExport),
-                () => unawaited(exportSnapshot(client, meta)),
+                () => unawaited(_export(client, meta)),
                 icon: ArcaneIcon.download(),
                 iconOnly: true,
+                loading: _exporting.contains(meta.id),
               ),
               RowAction(
                 reactorText(ReactorText.snapshotDelete),

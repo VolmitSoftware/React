@@ -99,7 +99,7 @@ error shape, `{"error": {"code": ..., "message": ...}}`. Codes:
 `relay_busy` (503), `bad_request` (400), `conflict` (409), and `bad_gateway`
 (502). The Java agent returns `relay_response_too_large` (502) on the
 affected request when the encoded response would exceed the frame limit.
-This keeps the agent connected. Large snapshots may require a direct connection.
+This keeps the agent connected. React Web downloads saved snapshot exports through `GET /api/v1/snapshots/{id}/export/chunk`. Each reply carries an offset, the compressed length, filename, and up to 256 KiB of gzip bytes encoded as base64. The browser reduces the requested chunk size for relays with smaller frame limits. Download size is independent of the per-frame limit.
 
 The agent learns the frame size and request timeout at registration. Agent
 dispatch and loopback HTTP share that budget, with time reserved for the reply.

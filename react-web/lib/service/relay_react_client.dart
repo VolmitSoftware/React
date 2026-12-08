@@ -1,6 +1,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../model/action_descriptor.dart';
 import '../model/config_tree.dart';
@@ -33,6 +34,8 @@ import 'react_exceptions.dart';
 import 'react_status.dart';
 import 'relay_connection.dart';
 import 'server_proof.dart';
+import 'snapshot_gzip_io.dart'
+    if (dart.library.js_interop) 'snapshot_gzip_web.dart';
 
 class RelayReactClient
     implements
@@ -54,6 +57,10 @@ class RelayReactClient
         IProfilerClient,
         ISnapshotClient,
         IServerPresence {
+  static const int _snapshotChunkSize = 256 * 1024;
+  static const int _minimumSnapshotChunkSize = 128;
+  static const int _maximumSnapshotBytes = 128 * 1024 * 1024;
+
   final IRelayConnection _connection;
   final ServerCredential _cred;
   final MonotonicCounter _counter;
@@ -676,18 +683,106 @@ class RelayReactClient
       snapshotListFromJson(await _getData(snapshotsPath(kind: kind)));
 
   @override
-  Future<SnapshotDetail> snapshot(String id) async =>
-      SnapshotDetail.fromJson(await _getData(snapshotPath(id)));
+  Future<SnapshotDetail> snapshot(String id) async {
+    final SnapshotExport? archive = await _downloadSnapshot(id);
+    if (archive == null) {
+      return SnapshotDetail.fromJson(await _getData(snapshotPath(id)));
+    }
+    int length = 0;
+    final Stream<List<int>> document =
+        inflateSnapshotGzip(archive.bytes as Uint8List).map((List<int> chunk) {
+          length += chunk.length;
+          if (length > _maximumSnapshotBytes) {
+            throw const ReactRelayResponseTooLarge();
+          }
+          return chunk;
+        });
+    final Object? decoded = jsonDecode(
+      await utf8.decoder.bind(document).join(),
+    );
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid snapshot document');
+    }
+    return SnapshotDetail.fromJson(decoded);
+  }
 
-  /// The relay carries JSON only: the snapshot itself, compressed by the
-  /// browser on save under the export route's name.
   @override
   Future<SnapshotExport> exportSnapshot(SnapshotMeta meta) async {
+    final SnapshotExport? archive = await _downloadSnapshot(meta.id);
+    if (archive != null) return archive;
+
+    // Older servers expose the JSON document but have no chunk endpoint.
     final RelayResponse response = await _get(snapshotPath(meta.id));
     return SnapshotExport(
       filename: snapshotFileName(meta),
       bytes: utf8.encode(jsonEncode(response.body['data'] ?? response.body)),
       gzipped: false,
+    );
+  }
+
+  Future<SnapshotExport?> _downloadSnapshot(String id) async {
+    final BytesBuilder archive = BytesBuilder(copy: false);
+    int limit = _snapshotChunkSize;
+    int? total;
+    String? filename;
+    bool retried = false;
+    do {
+      final int offset = archive.length;
+      final Map<String, dynamic> part;
+      try {
+        part = await _getData(
+          snapshotPath(id, '/export/chunk?offset=$offset&limit=$limit'),
+        );
+      } on ReactNotFound {
+        if (offset != 0) rethrow;
+        return null;
+      } on ReactRelayResponseTooLarge {
+        if (limit <= _minimumSnapshotChunkSize) rethrow;
+        limit ~/= 2;
+        continue;
+      } on ReactUnavailable catch (error) {
+        if (retried ||
+            (error.status != null &&
+                error.status != 503 &&
+                error.status != 504)) {
+          rethrow;
+        }
+        retried = true;
+        await _sleep(const Duration(milliseconds: 250));
+        continue;
+      }
+
+      final Object? size = part['total'];
+      final Object? name = part['filename'];
+      final Object? encoded = part['bytes'];
+      if (size is! int ||
+          size <= offset ||
+          (total != null && size != total) ||
+          part['offset'] != offset ||
+          name is! String ||
+          name.isEmpty ||
+          (filename != null && filename != name) ||
+          encoded is! String) {
+        throw const FormatException('Invalid snapshot export chunk');
+      }
+      if (size > _maximumSnapshotBytes) {
+        throw const ReactRelayResponseTooLarge();
+      }
+      final Uint8List bytes = base64.decode(encoded);
+      final int remaining = size - offset;
+      if (bytes.length != (remaining < limit ? remaining : limit)) {
+        throw const FormatException('Incomplete snapshot export chunk');
+      }
+      total = size;
+      filename = name;
+      archive.add(bytes);
+      retried = false;
+    } while (total == null || archive.length < total);
+
+    return SnapshotExport(
+      filename: filename!,
+      bytes: archive.takeBytes(),
+      gzipped: true,
     );
   }
 
