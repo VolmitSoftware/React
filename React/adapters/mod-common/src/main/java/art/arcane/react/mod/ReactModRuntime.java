@@ -337,8 +337,7 @@ public final class ReactModRuntime {
         for (String label : COMMAND_LABELS) {
             dispatcher.register(Commands.literal(label)
                     .executes((CommandContext<CommandSourceStack> context) -> run(context.getSource(), label, ""))
-                    .then(Commands.argument("arguments", StringArgumentType.greedyString())
-                            .suggests((CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) -> suggest(context, builder, label))
+                    .then(ModCommandTree.greedyArgument("arguments", (CommandSourceStack source, SuggestionsBuilder builder) -> suggest(source, builder, label))
                             .executes((CommandContext<CommandSourceStack> context) ->
                                     run(context.getSource(), label, StringArgumentType.getString(context, "arguments")))));
         }
@@ -353,13 +352,13 @@ public final class ReactModRuntime {
         return 1;
     }
 
-    private CompletableFuture<Suggestions> suggest(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder, String label) {
+    private CompletableFuture<Suggestions> suggest(CommandSourceStack source, SuggestionsBuilder builder, String label) {
         if (running == null) {
             return builder.buildFuture();
         }
         String remaining = builder.getRemaining();
         SuggestionsBuilder last = builder.createOffset(builder.getStart() + remaining.lastIndexOf(' ') + 1);
-        for (String option : director.complete(new ModCommandSender(context.getSource()), label, remaining.split(" ", -1))) {
+        for (String option : director.complete(new ModCommandSender(source), label, remaining.split(" ", -1))) {
             last.suggest(option);
         }
         return last.buildFuture();

@@ -65,6 +65,9 @@ TaskProvider verification = tasks.register('verifyArtifact') {
                 namespace + 'client/ReactClient.class', namespace + 'client/protocol/FrameCodec.class', namespace + 'mod/network/ModClientLink.class',
                 'assets/react/lang/en_us.json', 'assets/react/font/wire.json', 'assets/react/font/strip.json', 'assets/react/font/slab.json',
                 'META-INF/licenses/ChakraPetch-OFL.txt', 'META-INF/licenses/SairaSemiCondensed-OFL.txt', 'META-INF/licenses/Rajdhani-OFL.txt']
+            if (target.bundlesOshi == true) {
+                required.add(internal + 'oshi/SystemInfo.class')
+            }
             required.each { String path -> require(archive.getEntry(path) != null, "missing ${path}") }
             (metadataPaths.values() + ['plugin.yml', 'paper-plugin.yml', 'velocity-plugin.json']).findAll { String path -> path != metadataPath }.each { String path ->
                 require(archive.getEntry(path) == null, "contains foreign platform metadata ${path}")
@@ -175,9 +178,11 @@ TaskProvider verification = tasks.register('verifyArtifact') {
                     JarEntry packEntry = archive.getJarEntry('pack.mcmeta')
                     require(packEntry != null, 'missing pack.mcmeta that Forge reads as the mod data pack')
                     Map<String, Object> pack = (Map<String, Object>) new JsonSlurper().parseText(archive.getInputStream(packEntry).withCloseable { InputStream stream -> stream.getText('UTF-8') }).pack
+                    // The jar is read as a resource pack and a data pack, so the range spans both formats.
+                    Object resourceFormat = target.resourcePackFormat ?: target.dataPackFormat
                     boolean declaresFormat = pack instanceof Map && (pack.containsKey('pack_format') ? pack.pack_format == target.dataPackFormat
-                        : pack.min_format == target.dataPackFormat && pack.max_format == target.dataPackFormat)
-                    require(declaresFormat && pack.description instanceof String, "pack.mcmeta must declare data pack format ${target.dataPackFormat}")
+                        : pack.min_format == resourceFormat && pack.max_format == target.dataPackFormat)
+                    require(declaresFormat && pack.description instanceof String, "pack.mcmeta must declare formats ${resourceFormat} to ${target.dataPackFormat}")
                 }
                 if (platform == 'neoforge') {
                     String javaRange = "[${target.javaVersion},)"

@@ -51,6 +51,7 @@ if (useLocalVolmLib && localVolmLibDirectory != null) {
             substitute(module('com.github.VolmitSoftware.VolmLib:native-v1_21_R7')).using(project(':native:v1_21_R7'))
             substitute(module('com.github.VolmitSoftware.VolmLib:native-v26_2_R1')).using(project(':native:v26_2_R1'))
             substitute(module('com.github.VolmitSoftware.VolmLib:native-v26_3_R1')).using(project(':native:v26_3_R1'))
+            substitute(module('com.github.VolmitSoftware.VolmLib:native-v26_4_R1')).using(project(':native:v26_4_R1'))
         }
     }
 }

@@ -1,6 +1,7 @@
 package art.arcane.react.mod;
 
 import net.minecraft.core.particles.ExplosionParticleInfo;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
@@ -40,8 +41,8 @@ final class VanillaCompat {
     }
 
     static Packet<?> mergedExplosionPacket(double x, double y, double z, float radius) {
-        return new ClientboundExplodePacket(new Vec3(x, y, z), radius, 0, Optional.<Vec3>empty(),
-                radius >= 2.0F ? ParticleTypes.EXPLOSION_EMITTER : ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE,
-                WeightedList.<ExplosionParticleInfo>of(), true);
+        ParticleOptions particle = radius >= 2.0F ? ParticleTypes.EXPLOSION_EMITTER : ParticleTypes.EXPLOSION;
+        return new ClientboundExplodePacket(new Vec3(x, y, z), radius, 0, Optional.of(particle), Optional.of(SoundEvents.GENERIC_EXPLODE),
+                WeightedList.<ExplosionParticleInfo>of());
     }
 }

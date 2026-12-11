@@ -6,9 +6,9 @@ React monitors Minecraft server performance and gives operators live metrics, di
 
 | Where React runs | Jar label | Minecraft | Java |
 |---|---|---|---|
-| Paper, Purpur, Folia, Spigot | CraftBukkit | 26.1.2, 26.2, 26.3 | 25 |
+| Paper, Purpur, Folia, Spigot | CraftBukkit | 26.1.2, 26.2, 26.3, 26.4 | 25 |
 | Velocity or BungeeCord proxy | CraftBukkit | Runs on the proxy alongside separate backend installations | 25 |
-| Fabric, Forge, NeoForge server or client | Matching loader and Minecraft version | 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 | 17, 21, or 25 respectively |
+| Fabric, Forge, NeoForge server or client | Matching loader and Minecraft version | 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3, 26.4 | 17, 21, or 25 respectively |
 
 On NeoForge 1.20.1, use the Forge 1.20.1 jar. Install one React jar per server, proxy, or client. Spigot has reduced native feature support. Dynamic View Distance and AFK View Shedding require Paper or Purpur. See the [platform notes](https://docs.volmitsoftware.com/react/14-nms-bridges-platform-notes) for feature availability.
 

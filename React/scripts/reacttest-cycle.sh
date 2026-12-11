@@ -7,7 +7,7 @@ set -uo pipefail
 MPX="/Users/creepshow/Developer/RemoteGit/VolmitSoftware/ServerMultiplexor"
 REACT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REACT_VERSION="$(sed -n 's/^projectVersion=//p' "$REACT_ROOT/gradle.properties")"
-REACT_JAR="${REACT_JAR:-$REACT_ROOT/build/libs/React v$REACT_VERSION [CraftBukkit] 26.1.2-26.3.jar}"
+REACT_JAR="${REACT_JAR:-$REACT_ROOT/build/libs/React v$REACT_VERSION [CraftBukkit] 26.1.2-26.4.jar}"
 SMOKE="/Users/creepshow/Developer/react-sim/smoke-react.sh"
 MC="${MC:-26.3}"
 PLAYERS="${PLAYERS:-1000}"

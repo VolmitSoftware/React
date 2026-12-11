@@ -7,9 +7,14 @@ configurations {
 configurations.implementation.extendsFrom(configurations.bundle)
 ext.distributionJar = tasks.named('shadowJar').flatMap { task -> task.archiveFile }
 
-// Minecraft ships OSHI, JNA, SLF4J, Guava, fastutil and commons-lang3 on every 26.x server and client, so the mod
-// jar uses those copies. Everything else React loads through slimjar on Bukkit is bundled and relocated here.
+// Minecraft ships OSHI, JNA, SLF4J, Guava, fastutil and commons-lang3 on every server and client, so the mod jar uses
+// those copies. Everything else React loads through slimjar on Bukkit is bundled and relocated here. Targets marked
+// bundlesOshi ship OSHI 7, which has no oshi.SystemInfo, so they bundle React's OSHI 6 relocated and keep the game's JNA.
+boolean bundlesOshi = targetProperties.bundlesOshi == true
 dependencies {
+    if (bundlesOshi) {
+        bundle('com.github.oshi:oshi-core:6.9.0') { transitive = false }
+    }
     if (hasCore) {
         bundle(project(':core'))
     }
@@ -48,6 +53,9 @@ ext.relocatedLibraries = [
     'com.github.benmanes.caffeine': 'caffeine',
     'com.googlecode.concurrentlinkedhashmap': 'concurrentlinkedhashmap'
 ]
+if (bundlesOshi) {
+    relocatedLibraries['oshi'] = 'oshi'
+}
 
 tasks.named('shadowJar').configure {
     addMultiReleaseAttribute.set(true)

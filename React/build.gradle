@@ -40,7 +40,7 @@ apply plugin: 'art.arcane.volmit-packaging'
 
 
 version = providers.gradleProperty('projectVersion').get()
-ext.bukkitMinecraftRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.3')
+ext.bukkitMinecraftRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.4')
 def apiVersion = '26.1'
 def spigotApiVersion = '26.2-R0.1-SNAPSHOT'
 def pluginName = rootProject.name // Defined in settings.gradle.kts
@@ -121,6 +121,7 @@ dependencies {
     implementation('com.github.VolmitSoftware.VolmLib:native-v1_21_R7:master-SNAPSHOT')
     implementation('com.github.VolmitSoftware.VolmLib:native-v26_2_R1:master-SNAPSHOT')
     implementation('com.github.VolmitSoftware.VolmLib:native-v26_3_R1:master-SNAPSHOT')
+    implementation('com.github.VolmitSoftware.VolmLib:native-v26_4_R1:master-SNAPSHOT')
 
     // Shaded
     implementation('de.crazydev22.slimjar.helper:spigot:2.1.9')
@@ -224,6 +225,8 @@ slimJar {
     // bStats refuses to enable unless its classes are relocated out of org.bstats
     relocate('org.bstats', "${lib}.bstats")
     relocate('org.slf4j', "${lib}.slf4j")
+    // Minecraft 26.4 ships OSHI 7 in the same oshi packages; React keeps its own OSHI 6 apart from the server's
+    relocate('oshi', "${lib}.oshi")
 }
 
 java {
@@ -269,6 +272,7 @@ tasks.named('shadowJar', ShadowJar).configure {
     relocate('net.bytebuddy', "${lib}.bytebuddy")
     // Rewrites React's own org.bstats references to match the slimjar runtime relocation
     relocate('org.bstats', "${lib}.bstats")
+    relocate('oshi', "${lib}.oshi")
 }
 
 tasks.named('build').configure {
@@ -404,11 +408,12 @@ pluginPackaging {
                 'art/arcane/react/proxy/velocity/ReactVelocityPlugin.class',
                 'art/arcane/react/proxy/bungee/ReactBungeePlugin.class'
             ]
-            shrinkDontwarn = ['net.minecraft.**', 'org.bukkit.craftbukkit.**', 'org.spigotmc.SpigotWorldConfig', 'ca.spottedleaf.**', 'java.lang.invoke.MethodHandle']
+            shrinkDontwarn = ['net.minecraft.**', 'org.bukkit.craftbukkit.**', 'org.spigotmc.SpigotWorldConfig', 'io.papermc.paper.configuration.**', 'ca.spottedleaf.**', 'java.lang.invoke.MethodHandle']
             shrinkRelocations = [
                 'net.bytebuddy': "${lib}.bytebuddy",
                 'org.bstats': "${lib}.bstats",
-                'org.slf4j': "${lib}.slf4j"
+                'org.slf4j': "${lib}.slf4j",
+                'oshi': "${lib}.oshi"
             ]
         }
     }

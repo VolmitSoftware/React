@@ -29,7 +29,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.FluidState;
@@ -351,15 +350,13 @@ public final class ModBlockHost implements BlockHost {
     }
 
     private static void fallEffect(ServerLevel level, double x, double y, double z, BlockPos block, BlockState state) {
-        SoundType sound = state.getSoundType();
-        level.playSound(null, x, y, z, sound.getBreakSound(), SoundSource.MASTER, 1F, 1F);
+        VanillaSounds.playBreak(level, x, y, z, state);
         level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, state),
                 block.getX() + 0.5D, block.getY() + 0.5D, block.getZ() + 0.5D, 6, 0.25D, 0.5D, 0.25D, 0.1D);
     }
 
     private static void landEffect(ServerLevel level, BlockPos block, BlockState state) {
-        SoundType sound = state.getSoundType();
-        level.playSound(null, block.getX(), block.getY(), block.getZ(), sound.getPlaceSound(), SoundSource.MASTER, 1F, 1F);
+        VanillaSounds.playPlace(level, block, state);
         Item item = state.getBlock().asItem();
         double x = block.getX() + 0.5D;
         double y = block.getY() - 0.5D;

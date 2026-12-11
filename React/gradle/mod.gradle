@@ -96,17 +96,20 @@ dependencies {
     testImplementation('org.junit.jupiter:junit-jupiter:5.11.4')
     testRuntimeOnly('org.junit.platform:junit-platform-launcher:1.11.4')
 }
+// src/main holds the newest Minecraft's shape. Each target lists the overlays under src/ that replace main's files, most
+// specific last: a file in a later overlay wins over the same path in an earlier one or in main.
+if (!(targetProperties.overlays instanceof List)) {
+    throw new GradleException("Minecraft ${target} must list its source overlays")
+}
+List<String> overlayNames = (List<String>) targetProperties.overlays
 for (String kind : ['java', 'resources']) {
     org.gradle.api.file.SourceDirectorySet directories = kind == 'java' ? sourceSets.main.java : sourceSets.main.resources
     List<File> overlays = []
-    if (targetProperties.sourceFamily != null) {
-        overlays.add(file("../mod-common/src/families/${targetProperties.sourceFamily}/${kind}"))
-        overlays.add(file("../client-common/src/families/${targetProperties.sourceFamily}/${kind}"))
-        overlays.add(file("src/families/${targetProperties.sourceFamily}/${kind}"))
+    for (String overlayName : overlayNames) {
+        overlays.add(file("../mod-common/src/${overlayName}/${kind}"))
+        overlays.add(file("../client-common/src/${overlayName}/${kind}"))
+        overlays.add(file("src/${overlayName}/${kind}"))
     }
-    overlays.add(file("../mod-common/src/versions/${target}/${kind}"))
-    overlays.add(file("../client-common/src/versions/${target}/${kind}"))
-    overlays.add(file("src/versions/${target}/${kind}"))
     for (File overlay : overlays) {
         directories.srcDir(overlay)
     }
@@ -136,7 +139,8 @@ Map<String, String> metadata = react + [
     forgeLoaderRange: targetProperties.forgeLoaderRange,
     neoForgeVersion: targetProperties.neoforge ?: '',
     javaVersion: targetProperties.javaVersion.toString(),
-    dataPackFormat: targetProperties.dataPackFormat.toString()
+    dataPackFormat: targetProperties.dataPackFormat.toString(),
+    resourcePackFormat: (targetProperties.resourcePackFormat ?: targetProperties.dataPackFormat).toString()
 ]
 apply from: '../../gradle/client-lang.gradle'
 mergeReactLang(tasks.named('processResources', ProcessResources), new File(reactRoot, 'client/src/main/resources/assets/react/lang/parts'))

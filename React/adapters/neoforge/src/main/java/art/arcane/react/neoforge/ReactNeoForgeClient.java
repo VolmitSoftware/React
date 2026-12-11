@@ -49,8 +49,7 @@ public final class ReactNeoForgeClient {
                 event.register(mapping);
             }
         });
-        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(MinecraftClientPlatform.hudLayer(),
-                (graphics, tracker) -> MinecraftClientPlatform.renderHud(graphics)));
+        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(MinecraftClientPlatform.hudLayer(), MinecraftClientPlatform::renderHud));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> MinecraftClientPlatform.tick());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> MinecraftClientPlatform.joined());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MinecraftClientPlatform.left());

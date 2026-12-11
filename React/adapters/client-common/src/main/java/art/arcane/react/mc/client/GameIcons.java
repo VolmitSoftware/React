@@ -2,7 +2,8 @@ package art.arcane.react.mc.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -113,10 +114,12 @@ final class GameIcons {
             if (banner(source)) {
                 return new Owner(null, 0, 0, monogram, vanilla);
             }
-            NativeImage scaled = shrink(source);
             Identifier id = Identifier.fromNamespaceAndPath("react", "owner/" + sanitize(modId));
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, scaled));
-            return new Owner(id, scaled.getWidth(), scaled.getHeight(), monogram, vanilla);
+            try (NativeImage scaled = shrink(source)) {
+                TextureResources texture = TextureResources.from2dImage(id::toString, scaled);
+                Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture));
+                return new Owner(id, scaled.getWidth(), scaled.getHeight(), monogram, vanilla);
+            }
         } catch (IOException | RuntimeException failure) {
             warn.accept("Could not read the logo of " + modId + ": " + failure.getMessage());
             return new Owner(null, 0, 0, monogram, vanilla);

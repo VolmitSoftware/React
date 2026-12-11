@@ -98,16 +98,16 @@ final class MinecraftUiScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         if (Minecraft.getInstance().level == null) {
-            super.extractBackground(graphics, mouseX, mouseY, delta);
+            super.extractBackground(graphics);
         }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
-        content.render(draw.bind(graphics), mouseX, mouseY, Motion.now());
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        content.render(draw.bind(graphics), graphics.mouseX(), graphics.mouseY(), Motion.now());
     }
 
     @Override

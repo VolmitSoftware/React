@@ -45,7 +45,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -626,9 +625,9 @@ public final class ModMobStackHost implements MobStackHost {
 
     static String legacy(Component component) {
         StringBuilder result = new StringBuilder();
-        component.visit((Style style, String text) -> {
+        VanillaText.visitStyled(component, (Style style, String text) -> {
             if (text.isEmpty()) {
-                return Optional.empty();
+                return;
             }
             TextColor color = style.getColor();
             ChatFormatting named = color == null ? null : named(color.serialize());
@@ -659,8 +658,7 @@ public final class ModMobStackHost implements MobStackHost {
                 result.append("§o");
             }
             result.append(text);
-            return Optional.empty();
-        }, Style.EMPTY);
+        });
         return result.toString();
     }
 

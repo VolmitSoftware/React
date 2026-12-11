@@ -55,6 +55,43 @@ class HostTelemetryFeedTest {
   }
 
   @Test
+  void refresh_sourceMissingClasses_stopsRebuildingUntilReset() {
+    AtomicInteger built = new AtomicInteger();
+    HostTelemetryFeed feed = new HostTelemetryFeed(() -> {
+      built.incrementAndGet();
+      throw new NoClassDefFoundError("oshi/SystemInfo");
+    });
+
+    feed.refresh(1_000L);
+    feed.refresh(2_000L);
+    feed.refresh(60_000L);
+    assertEquals(1, built.get());
+    assertTrue(feed.snapshot().readings().isEmpty());
+
+    feed.reset();
+    feed.refresh(61_000L);
+    assertEquals(2, built.get());
+  }
+
+  @Test
+  void refresh_sourceFailsTransiently_rebuildsOnNextRefresh() {
+    AtomicInteger built = new AtomicInteger();
+    HostTelemetrySnapshot captured = snapshotWith(HostMetric.values()[0], 3D);
+    HostTelemetryFeed feed = new HostTelemetryFeed(() -> {
+      if (built.incrementAndGet() == 1) {
+        throw new IllegalStateException("not ready");
+      }
+      return () -> captured;
+    });
+
+    feed.refresh(1_000L);
+    feed.refresh(2_000L);
+
+    assertEquals(2, built.get());
+    assertSame(captured, feed.snapshot());
+  }
+
+  @Test
   void reset_clearsSnapshot_rebuildsSource() {
     AtomicInteger built = new AtomicInteger();
     HostTelemetryFeed feed = new HostTelemetryFeed(() -> {

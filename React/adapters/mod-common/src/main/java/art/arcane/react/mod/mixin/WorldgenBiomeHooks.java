@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(ChunkAccess.class)
 abstract class WorldgenBiomeHooks {
-    @WrapMethod(method = "fillBiomesFromNoise(Lnet/minecraft/world/level/biome/BiomeResolver;)V",
+    @WrapMethod(method = "fillBiomes(Lnet/minecraft/world/level/biome/BiomeResolver;)V",
             require = 0)
     private void react$timeBiomes(BiomeResolver resolver, Operation<Void> original) {
         if (!WorldgenCost.active()) {

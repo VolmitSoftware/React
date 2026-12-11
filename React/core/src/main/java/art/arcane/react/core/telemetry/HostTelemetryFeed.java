@@ -20,6 +20,7 @@ public final class HostTelemetryFeed {
   private final AtomicReference<HostTelemetrySnapshot> snapshot = new AtomicReference<>(HostTelemetrySnapshot.empty());
   private Source source;
   private long lastFailureLogMs;
+  private boolean sourceUnavailable;
 
   @FunctionalInterface
   public interface Source {
@@ -39,6 +40,9 @@ public final class HostTelemetryFeed {
   }
 
   public void refresh(long nowMs) {
+    if (sourceUnavailable) {
+      return;
+    }
     try {
       Source current = source;
       if (current == null) {
@@ -46,6 +50,10 @@ public final class HostTelemetryFeed {
         source = current;
       }
       snapshot.set(current.capture());
+    } catch (LinkageError missing) {
+      // Missing or mismatched host telemetry classes do not recover without a restart.
+      sourceUnavailable = true;
+      PlatformLog.reportError("React host telemetry is unavailable on this runtime", missing);
     } catch (Throwable failure) {
       if (nowMs - lastFailureLogMs >= FAILURE_LOG_INTERVAL_MS) {
         lastFailureLogMs = nowMs;
@@ -58,6 +66,7 @@ public final class HostTelemetryFeed {
     snapshot.set(HostTelemetrySnapshot.empty());
     source = null;
     lastFailureLogMs = 0L;
+    sourceUnavailable = false;
   }
 
   /** A sampler for every registered host metric, reading this feed. */

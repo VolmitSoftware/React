@@ -4,12 +4,10 @@ import art.arcane.react.platform.MapHubIcon;
 import art.arcane.react.platform.MapHubScreen;
 import art.arcane.react.platform.MapHubScreenHost;
 import art.arcane.react.platform.MapHubTile;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -102,7 +100,7 @@ final class ModMapHubScreenHost implements MapHubScreenHost {
     }
 
     private static void pageTurn(ServerPlayer player, float volume, float pitch) {
-        player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOOK_PAGE_TURN),
+        player.connection.send(new ClientboundSoundPacket(VanillaSounds.bookPageTurn(),
                 SoundSource.MASTER, player.getX(), player.getY(), player.getZ(), volume, pitch, player.getRandom().nextLong()));
     }
 

@@ -4,8 +4,10 @@ import art.arcane.react.client.ui.ArraySurface;
 import art.arcane.react.client.ui.UiSurface;
 import art.arcane.react.client.ui.UiSurfaces;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -13,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
- * Surfaces backed by dynamic textures. Pixels upload on the next draw after {@link UiSurface#markDirty()}. Past
+ * Surfaces backed by external textures. Pixels upload on the next draw after {@link UiSurface#markDirty()}. Past
  * {@link UiSurfaces#MAX_BYTES} of live surfaces, new ones are plain arrays that never draw.
  */
 final class MinecraftUiSurfaces implements UiSurfaces {
@@ -47,7 +49,8 @@ final class MinecraftUiSurfaces implements UiSurfaces {
         private final int height;
         private final long bytes;
         private final int[] pixels;
-        private DynamicTexture texture;
+        private NativeImage image;
+        private TextureResources texture;
         private volatile boolean dirty;
         private boolean closed;
 
@@ -88,7 +91,10 @@ final class MinecraftUiSurfaces implements UiSurfaces {
             liveBytes.addAndGet(-bytes);
             if (texture != null) {
                 Minecraft.getInstance().getTextureManager().release(id);
+                texture.close();
                 texture = null;
+                image.close();
+                image = null;
             }
         }
 
@@ -98,20 +104,20 @@ final class MinecraftUiSurfaces implements UiSurfaces {
                 return null;
             }
             if (texture == null) {
-                texture = new DynamicTexture(id::toString, new NativeImage(width, height, true));
-                Minecraft.getInstance().getTextureManager().register(id, texture);
+                image = new NativeImage(width, height, true);
+                texture = TextureResources.from2dImage(id::toString, image);
+                Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture));
                 dirty = true;
             }
             if (dirty) {
                 dirty = false;
-                NativeImage image = texture.getPixels();
                 for (int y = 0; y < height; y++) {
                     int row = y * width;
                     for (int x = 0; x < width; x++) {
                         image.setPixel(x, y, pixels[row + x]);
                     }
                 }
-                texture.upload();
+                image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
             }
             return id;
         }

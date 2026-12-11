@@ -23,6 +23,7 @@
     "ChunkMapTrackingHooks",
     "ChunkMapViewHooks",
     "ChunkUnloadHooks",
+    "CommandBoxAccess",
     "CommandsHooks",
     "CreeperAccess",
     "CreeperHooks",

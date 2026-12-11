@@ -10,7 +10,7 @@ import art.arcane.react.client.ui.UiSurface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
@@ -123,7 +123,7 @@ final class MinecraftUiDraw implements UiDraw {
         }
         int pixelWidth = surface.pixelWidth();
         int pixelHeight = surface.pixelHeight();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F, w, h, pixelWidth, pixelHeight, pixelWidth, pixelHeight,
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0.0F, 0.0F, w, h, pixelWidth, pixelHeight, pixelWidth, pixelHeight,
                 white(alpha));
     }
 
@@ -188,7 +188,7 @@ final class MinecraftUiDraw implements UiDraw {
             int longEdge = Math.max(owner.width(), owner.height());
             int drawWidth = Math.max(1, size * owner.width() / longEdge);
             int drawHeight = Math.max(1, size * owner.height() / longEdge);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, owner.texture(), x + (size - drawWidth) / 2, y + (size - drawHeight) / 2, 0.0F,
+            graphics.blit(GuiPipeline.TEXTURED, owner.texture(), x + (size - drawWidth) / 2, y + (size - drawHeight) / 2, 0.0F,
                     0.0F, drawWidth, drawHeight, owner.width(), owner.height(), owner.width(), owner.height());
             return;
         }

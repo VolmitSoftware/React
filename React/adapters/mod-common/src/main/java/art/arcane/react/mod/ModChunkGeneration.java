@@ -67,6 +67,15 @@ final class ModChunkGeneration {
     }
 
     /** Completes with the exact answer once the chunk's stored state was read. */
+    /**
+     * A stored chunk's status. Data read straight from the region file is not upgraded yet, so a chunk last saved before
+     * 26.4 keeps the older {@code Status} key.
+     */
+    static String storedStatus(CompoundTag stored) {
+        String status = VanillaApi.stringOr(stored, "status", "");
+        return status.isEmpty() ? VanillaApi.stringOr(stored, "Status", "") : status;
+    }
+
     static CompletableFuture<Boolean> read(ServerLevel level, int chunkX, int chunkZ) {
         if (level.getChunkSource().getChunkNow(chunkX, chunkZ) != null) {
             return CompletableFuture.completedFuture(true);
@@ -85,7 +94,7 @@ final class ModChunkGeneration {
         try {
             level.getChunkSource().chunkMap.read(new ChunkPos(chunkX, chunkZ)).whenComplete((Optional<CompoundTag> stored, Throwable failure) -> {
                 boolean generated = failure != null
-                        || (stored.isPresent() && FULL_STATUS.equals(VanillaApi.stringOr(stored.get(), "Status", "")));
+                        || (stored.isPresent() && FULL_STATUS.equals(storedStatus(stored.get())));
                 if (failure == null && generation == GENERATION.get()) {
                     if (CACHE.size() >= MAX_ENTRIES) {
                         CACHE.clear();

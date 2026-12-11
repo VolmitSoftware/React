@@ -3,8 +3,13 @@ package art.arcane.react.core.telemetry;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
+import oshi.SystemInfo;
+import oshi.hardware.HardwareAbstractionLayer;
+import oshi.software.os.OperatingSystem;
 
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicLong;
 
 class HostTelemetryProviderTest {
   @Test
@@ -56,5 +61,26 @@ class HostTelemetryProviderTest {
     Assertions.assertNotNull(snapshot.environment().disks);
     Assertions.assertNotNull(snapshot.environment().mounts);
     Assertions.assertNotNull(snapshot.environment().network);
+  }
+
+  @Test
+  void capture_sourceMissingClasses_stopsProbingThatSource(@TempDir Path dataPath) {
+    HardwareAbstractionLayer hardware = Mockito.mock(HardwareAbstractionLayer.class);
+    Mockito.when(hardware.getProcessor()).thenThrow(new NoClassDefFoundError("oshi/hardware/CentralProcessor"));
+    SystemInfo systemInfo = Mockito.mock(SystemInfo.class);
+    Mockito.when(systemInfo.getHardware()).thenReturn(hardware);
+    Mockito.when(systemInfo.getOperatingSystem()).thenReturn(Mockito.mock(OperatingSystem.class));
+    AtomicLong now = new AtomicLong(1_000L);
+    HostTelemetryProvider provider = new HostTelemetryProvider(dataPath, systemInfo, now::get);
+
+    provider.capture();
+    now.set(12_000L);
+    provider.capture();
+    now.set(30_000L);
+    HostTelemetrySnapshot snapshot = provider.capture();
+
+    Mockito.verify(hardware, Mockito.times(1)).getProcessor();
+    Assertions.assertFalse(snapshot.reading(HostMetric.CPU_SYSTEM).available());
+    Assertions.assertTrue(snapshot.reading(HostMetric.HEAP_MAX).available());
   }
 }

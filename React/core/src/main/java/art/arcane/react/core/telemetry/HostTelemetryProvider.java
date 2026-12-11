@@ -154,7 +154,12 @@ public final class HostTelemetryProvider {
     nextRefresh.put(source, nowMs + source.intervalMs());
     try {
       probe.capture();
-    } catch (IOException | RuntimeException | LinkageError failure) {
+    } catch (LinkageError missing) {
+      // Missing or mismatched OSHI classes do not recover without a restart.
+      nextRefresh.put(source, Long.MAX_VALUE);
+      unavailable(source, "source-unavailable");
+      PlatformLog.reportError("React " + source.name().toLowerCase(Locale.ROOT) + " telemetry is unavailable on this runtime", missing);
+    } catch (IOException | RuntimeException failure) {
       unavailable(source, "sampling-failed");
       if (nowMs - lastFailure.getOrDefault(source, 0L) >= FAILURE_LOG_INTERVAL_MS) {
         lastFailure.put(source, nowMs);

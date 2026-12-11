@@ -1,7 +1,7 @@
 {
   "pack": {
     "description": "${projectName} resources",
-    "min_format": ${dataPackFormat},
+    "min_format": ${resourcePackFormat},
     "max_format": ${dataPackFormat}
   }
 }

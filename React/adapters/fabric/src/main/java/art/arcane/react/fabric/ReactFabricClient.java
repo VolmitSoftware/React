@@ -32,7 +32,7 @@ public final class ReactFabricClient implements ClientModInitializer {
         for (KeyMapping mapping : MinecraftClientPlatform.keyMappings()) {
             KeyMappingHelper.registerKeyMapping(mapping);
         }
-        HudElementRegistry.addLast(MinecraftClientPlatform.hudLayer(), (graphics, tracker) -> MinecraftClientPlatform.renderHud(graphics));
+        HudElementRegistry.addLast(MinecraftClientPlatform.hudLayer(), MinecraftClientPlatform::renderHud);
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> MinecraftClientPlatform.tick());
         ClientPlayConnectionEvents.JOIN.register((handler, sender, minecraft) -> MinecraftClientPlatform.joined());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> MinecraftClientPlatform.left());

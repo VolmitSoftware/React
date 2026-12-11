@@ -7,7 +7,8 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -18,9 +19,12 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.placement.FeaturePlacer;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+
+import java.util.List;
 
 @Mixin(ChunkGenerator.class)
 abstract class WorldgenChunkGeneratorHooks {
@@ -54,17 +58,18 @@ abstract class WorldgenChunkGeneratorHooks {
         }
     }
 
-    @WrapMethod(method = "createStructures(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/resources/ResourceKey;)V",
+    /** The structure step's work; {@code createStructures} only hands it to a background executor. */
+    @WrapMethod(method = "createStructuresForSets(Ljava/util/List;Lnet/minecraft/core/HolderGetter$Provider;Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/level/chunk/ChunkAccess;",
             require = 0)
-    private void react$timeStructureStep(RegistryAccess access, ChunkGeneratorStructureState state, StructureManager structures, ChunkAccess chunk,
-                                    StructureTemplateManager templates, ResourceKey<Level> dimension, Operation<Void> original) {
+    private ChunkAccess react$timeStructureStep(List<Holder<StructureSet>> sets, HolderGetter.Provider access, ChunkGeneratorStructureState state,
+                                               StructureManager structures, ChunkAccess chunk, StructureTemplateManager templates, ResourceKey<Level> dimension,
+                                               Operation<ChunkAccess> original) {
         if (!WorldgenCost.active()) {
-            original.call(access, state, structures, chunk, templates, dimension);
-            return;
+            return original.call(sets, access, state, structures, chunk, templates, dimension);
         }
         long start = System.nanoTime();
         try {
-            original.call(access, state, structures, chunk, templates, dimension);
+            return original.call(sets, access, state, structures, chunk, templates, dimension);
         } finally {
             WorldgenCost.step(WorldgenStep.STRUCTURE_STARTS, start);
         }

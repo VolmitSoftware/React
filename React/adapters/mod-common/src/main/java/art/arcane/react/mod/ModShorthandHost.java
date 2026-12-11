@@ -7,15 +7,12 @@ import art.arcane.react.platform.ShorthandHost;
 import art.arcane.react.platform.Subscription;
 import art.arcane.react.platform.ReactPlatforms;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import com.mojang.brigadier.tree.CommandNode;
-import com.mojang.brigadier.tree.RootCommandNode;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.ChatFormatting;
@@ -29,11 +26,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,29 +44,24 @@ import java.util.regex.Pattern;
 final class ModShorthandHost implements ShorthandHost {
     private static final String COMMAND_NAMESPACE = "react";
     private static final String ARGUMENTS = "arguments";
+    /** Vanilla's give, kept reachable while the shorthand owns {@code give}, as on Bukkit. */
+    private static final String VANILLA_GIVE = "minecraft:give";
     private static final String NO_PERMISSION = "I'm sorry, but you do not have permission to perform this command. "
             + "Please contact the server administrators if you believe that this is in error.";
     private static final int MAX_GIVE_STACKS = 100;
     private static final Pattern COMMAND_LABEL = Pattern.compile("[a-z0-9][a-z0-9_-]*");
     private final MinecraftServer server;
+    private final ModCommandTree tree;
     private final ThreadLocal<Set<String>> activeCustomAliases = ThreadLocal.withInitial(HashSet::new);
 
     ModShorthandHost(MinecraftServer server) {
         this.server = server;
+        this.tree = new ModCommandTree(server);
     }
 
     @FunctionalInterface
     private interface Handler {
         void run(CommandSourceStack source, String[] args);
-    }
-
-    @FunctionalInterface
-    private interface Completer {
-        CompletableFuture<Suggestions> complete(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder);
-    }
-
-    private record Registration(String label, CommandNode<CommandSourceStack> node, CommandNode<CommandSourceStack> namespaced,
-                                CommandNode<CommandSourceStack> previousDirect, CommandNode<CommandSourceStack> previousNamespaced) {
     }
 
     @Override
@@ -86,53 +76,52 @@ final class ModShorthandHost implements ShorthandHost {
 
     @Override
     public Subscription register(TweakShorthands settings) {
-        CommandDispatcher<CommandSourceStack> dispatcher = server.getCommands().getDispatcher();
-        Map<String, Registration> registrations = new LinkedHashMap<>();
+        List<String> labels = new ArrayList<>();
         try {
             if (settings.isGms()) {
-                registerGameMode(dispatcher, registrations, "gms", GameType.SURVIVAL);
+                registerGameMode(labels, "gms", GameType.SURVIVAL);
             }
             if (settings.isGmsp()) {
-                registerGameMode(dispatcher, registrations, "gmsp", GameType.SPECTATOR);
+                registerGameMode(labels, "gmsp", GameType.SPECTATOR);
             }
             if (settings.isGmc()) {
-                registerGameMode(dispatcher, registrations, "gmc", GameType.CREATIVE);
+                registerGameMode(labels, "gmc", GameType.CREATIVE);
             }
             if (settings.isGive()) {
-                CommandNode<CommandSourceStack> vanillaGive = dispatcher.getRoot().getChild("give");
+                boolean vanillaGive = tree.has("give");
+                if (vanillaGive && !tree.has(VANILLA_GIVE)) {
+                    tree.alias("give", VANILLA_GIVE);
+                    labels.add(VANILLA_GIVE);
+                }
                 Handler shorthand = playerOnly("/give <item> <amount>", this::give);
-                register(dispatcher, registrations, "give", true,
+                register(labels, "give", true,
                         (CommandSourceStack source, String[] args) -> giveOrVanilla(vanillaGive, shorthand, source, args),
                         (CommandSourceStack source) -> vanillaApplies(vanillaGive, source, null)
                                 || permitted("react.shorthands.give;minecraft.command.give").test(source),
-                        (CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) -> completeGiveOrVanilla(vanillaGive, context, builder));
-                if (vanillaGive != null && dispatcher.getRoot().getChild("minecraft:give") == null) {
-                    registerVanillaAlias(dispatcher, registrations, vanillaGive);
-                }
+                        (CommandSourceStack source, SuggestionsBuilder builder) -> completeGiveOrVanilla(vanillaGive, source, builder));
             }
             if (settings.isMore()) {
-                register(dispatcher, registrations, "more", true, playerOnly("/more", this::more), permitted("react.shorthands.more"), null);
+                register(labels, "more", true, playerOnly("/more", this::more), permitted("react.shorthands.more"), null);
             }
             if (settings.isRl()) {
-                register(dispatcher, registrations, "rl", true, playerOnly("/rl", this::reload),
+                register(labels, "rl", true, playerOnly("/rl", this::reload),
                         permitted("react.shorthands.rl;minecraft.command.reload;bukkit.command.reload"), null);
             }
-            registerCustomCommands(dispatcher, registrations, settings);
+            registerCustomCommands(labels, settings);
         } catch (RuntimeException | Error failure) {
-            unregister(dispatcher, registrations);
+            unregister(labels);
             throw failure;
         }
         refreshPlayerCommands();
         return () -> {
-            unregister(dispatcher, registrations);
+            unregister(labels);
             refreshPlayerCommands();
         };
     }
 
-    private void registerGameMode(CommandDispatcher<CommandSourceStack> dispatcher, Map<String, Registration> registrations, String label,
-                                  GameType mode) {
+    private void registerGameMode(List<String> labels, String label, GameType mode) {
         String modeName = mode.name().toLowerCase(Locale.ROOT);
-        register(dispatcher, registrations, label, true, playerOnly("/" + label, (ServerPlayer player, String[] args, CommandSourceStack source) -> {
+        register(labels, label, true, playerOnly("/" + label, (ServerPlayer player, String[] args, CommandSourceStack source) -> {
             if (args.length != 0) {
                 usage(source, "/" + label);
                 return;
@@ -142,8 +131,7 @@ final class ModShorthandHost implements ShorthandHost {
         }), permitted("react.shorthands." + label + ";minecraft.command.gamemode"), null);
     }
 
-    private void registerCustomCommands(CommandDispatcher<CommandSourceStack> dispatcher, Map<String, Registration> registrations,
-                                        TweakShorthands settings) {
+    private void registerCustomCommands(List<String> labels, TweakShorthands settings) {
         Map<String, TweakShorthands.CustomShorthand> customCommands = settings.getCustomCommands();
         if (customCommands == null || customCommands.isEmpty()) {
             return;
@@ -165,51 +153,46 @@ final class ModShorthandHost implements ShorthandHost {
             }
             String permission = definition.getPermission() == null || definition.getPermission().isBlank()
                     ? null : definition.getPermission().strip();
-            register(dispatcher, registrations, label, definition.isOverrideExisting(),
+            register(labels, label, definition.isOverrideExisting(),
                     (CommandSourceStack source, String[] args) -> dispatchCustom(label, commandTemplate, source, args),
                     permission == null ? (CommandSourceStack source) -> true : permitted(permission),
-                    (CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) -> completeCustom(label, commandTemplate, context, builder));
+                    (CommandSourceStack source, SuggestionsBuilder builder) -> completeCustom(label, commandTemplate, source, builder));
         }
     }
 
-    private void register(CommandDispatcher<CommandSourceStack> dispatcher, Map<String, Registration> registrations, String label,
-                          boolean overrideExisting, Handler handler, Predicate<CommandSourceStack> permission, Completer completer) {
+    private void register(List<String> labels, String label, boolean overrideExisting, Handler handler,
+                          Predicate<CommandSourceStack> permission, ModCommandTree.Completer completer) {
         String namespacedLabel = COMMAND_NAMESPACE + ":" + label;
-        if (registrations.containsKey(label)) {
+        if (labels.contains(label)) {
             ReactPlatforms.get().warn("Skipped duplicate shorthand command /" + label);
             return;
         }
-        RootCommandNode<CommandSourceStack> root = dispatcher.getRoot();
-        if (!overrideExisting && (root.getChild(label) != null || root.getChild(namespacedLabel) != null)) {
+        if (!overrideExisting && (tree.has(label) || tree.has(namespacedLabel))) {
             ReactPlatforms.get().warn("Skipped custom shorthand /" + label + " because that command label is already registered.");
             return;
         }
-        CommandNode<CommandSourceStack> previousDirect = removeChild(root, label);
-        CommandNode<CommandSourceStack> previousNamespaced = removeChild(root, namespacedLabel);
         try {
-            CommandNode<CommandSourceStack> node = dispatcher.register(literal(label, handler, permission, completer));
-            CommandNode<CommandSourceStack> namespaced = dispatcher.register(literal(namespacedLabel, handler, permission, completer));
-            registrations.put(label, new Registration(label, node, namespaced, previousDirect, previousNamespaced));
+            tree.put(literal(label, handler, permission, completer));
+            tree.put(literal(namespacedLabel, handler, permission, completer));
+            labels.add(label);
+            labels.add(namespacedLabel);
             ReactPlatforms.get().verbose("Registered shorthand command /" + label);
         } catch (RuntimeException | Error failure) {
-            removeChild(root, label);
-            removeChild(root, namespacedLabel);
-            restore(root, previousDirect);
-            restore(root, previousNamespaced);
+            tree.remove(label);
+            tree.remove(namespacedLabel);
             ReactPlatforms.get().reportError("Failed to register shorthand command /" + label + ": " + failure.getMessage(), failure);
         }
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> literal(String label, Handler handler, Predicate<CommandSourceStack> permission,
-                                                                      Completer completer) {
+                                                                      ModCommandTree.Completer completer) {
         return Commands.literal(label)
                 .executes((CommandContext<CommandSourceStack> context) -> {
                     run(context.getSource(), handler, permission, new String[0]);
                     return 1;
                 })
-                .then(Commands.argument(ARGUMENTS, StringArgumentType.greedyString())
-                        .suggests((CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) ->
-                                completer == null || !permission.test(context.getSource()) ? builder.buildFuture() : completer.complete(context, builder))
+                .then(ModCommandTree.greedyArgument(ARGUMENTS, (CommandSourceStack source, SuggestionsBuilder builder) ->
+                                completer == null || !permission.test(source) ? builder.buildFuture() : completer.complete(source, builder))
                         .executes((CommandContext<CommandSourceStack> context) -> {
                             String input = StringArgumentType.getString(context, ARGUMENTS);
                             run(context.getSource(), handler, permission, input.isEmpty() ? new String[0] : input.split(" ", -1));
@@ -226,44 +209,11 @@ final class ModShorthandHost implements ShorthandHost {
         handler.run(source, args);
     }
 
-    private void unregister(CommandDispatcher<CommandSourceStack> dispatcher, Map<String, Registration> registrations) {
-        RootCommandNode<CommandSourceStack> root = dispatcher.getRoot();
-        for (Registration registration : registrations.values()) {
-            if (root.getChild(registration.label()) == registration.node()) {
-                removeChild(root, registration.label());
-                restore(root, registration.previousDirect());
-            }
-            String namespacedLabel = COMMAND_NAMESPACE + ":" + registration.label();
-            if (root.getChild(namespacedLabel) == registration.namespaced()) {
-                removeChild(root, namespacedLabel);
-                restore(root, registration.previousNamespaced());
-            }
+    private void unregister(List<String> labels) {
+        for (String label : labels) {
+            tree.remove(label);
         }
-        registrations.clear();
-    }
-
-    private static void restore(RootCommandNode<CommandSourceStack> root, CommandNode<CommandSourceStack> previous) {
-        if (previous != null && root.getChild(previous.getName()) == null) {
-            root.addChild(previous);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static CommandNode<CommandSourceStack> removeChild(CommandNode<CommandSourceStack> parent, String name) {
-        CommandNode<CommandSourceStack> existing = parent.getChild(name);
-        if (existing == null) {
-            return null;
-        }
-        for (String mapName : List.of("children", "literals", "arguments")) {
-            try {
-                Field field = CommandNode.class.getDeclaredField(mapName);
-                field.setAccessible(true);
-                ((Map<String, ?>) field.get(parent)).remove(name);
-            } catch (ReflectiveOperationException | RuntimeException failure) {
-                throw new IllegalStateException("Could not remove command node /" + name, failure);
-            }
-        }
-        return existing;
+        labels.clear();
     }
 
     private void refreshPlayerCommands() {
@@ -336,8 +286,8 @@ final class ModShorthandHost implements ShorthandHost {
      * {@code give <item> <amount>}: sent by a non-player, with a selector or player name first, or with another argument
      * count. Vanilla's own node then answers, as {@code minecraft:give} does on Bukkit.
      */
-    private boolean vanillaApplies(CommandNode<CommandSourceStack> vanillaGive, CommandSourceStack source, String[] args) {
-        if (vanillaGive == null) {
+    private boolean vanillaApplies(boolean vanillaGive, CommandSourceStack source, String[] args) {
+        if (!vanillaGive) {
             return false;
         }
         if (!(source.getEntity() instanceof ServerPlayer)) {
@@ -349,47 +299,29 @@ final class ModShorthandHost implements ShorthandHost {
         return args.length != 2 || args[0].startsWith("@") || server.getPlayerList().getPlayerByName(args[0]) != null;
     }
 
-    private void giveOrVanilla(CommandNode<CommandSourceStack> vanillaGive, Handler shorthand, CommandSourceStack source, String[] args) {
+    private void giveOrVanilla(boolean vanillaGive, Handler shorthand, CommandSourceStack source, String[] args) {
         if (!vanillaApplies(vanillaGive, source, args)) {
             shorthand.run(source, args);
             return;
         }
-        CommandDispatcher<CommandSourceStack> vanilla = new CommandDispatcher<>();
-        vanilla.getRoot().addChild(vanillaGive);
-        server.getCommands().performCommand(vanilla.parse("give" + (args.length == 0 ? "" : " " + String.join(" ", args)), source),
-                "give " + String.join(" ", args));
+        server.getCommands().performPrefixedCommand(source, VANILLA_GIVE + (args.length == 0 ? "" : " " + String.join(" ", args)));
     }
 
-    private CompletableFuture<Suggestions> completeGiveOrVanilla(CommandNode<CommandSourceStack> vanillaGive, CommandContext<CommandSourceStack> context,
-                                                                 SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> completeGiveOrVanilla(boolean vanillaGive, CommandSourceStack source, SuggestionsBuilder builder) {
         String remaining = builder.getRemaining();
         String[] args = remaining.split(" ", -1);
-        boolean vanillaShape = vanillaGive != null && (args[0].startsWith("@") || server.getPlayerList().getPlayerByName(args[0]) != null
-                || !(context.getSource().getEntity() instanceof ServerPlayer));
+        boolean vanillaShape = vanillaGive && (args[0].startsWith("@") || server.getPlayerList().getPlayerByName(args[0]) != null
+                || !(source.getEntity() instanceof ServerPlayer));
         if (!vanillaShape) {
-            return completeGive(context, builder);
+            return completeGive(builder);
         }
-        CommandDispatcher<CommandSourceStack> vanilla = new CommandDispatcher<>();
-        vanilla.getRoot().addChild(vanillaGive);
-        String line = "give " + remaining;
-        return vanilla.getCompletionSuggestions(vanilla.parse(line, context.getSource())).thenApply((Suggestions suggestions) -> {
+        return tree.suggest(source, VANILLA_GIVE + " " + remaining).thenApply((Suggestions suggestions) -> {
             SuggestionsBuilder shifted = builder.createOffset(builder.getStart() + remaining.lastIndexOf(' ') + 1);
             for (Suggestion suggestion : suggestions.getList()) {
                 shifted.suggest(suggestion.getText());
             }
             return shifted.build();
         });
-    }
-
-    /** Keeps vanilla's give reachable as {@code minecraft:give} while the shorthand owns {@code give}, as on Bukkit. */
-    private void registerVanillaAlias(CommandDispatcher<CommandSourceStack> dispatcher, Map<String, Registration> registrations,
-                                      CommandNode<CommandSourceStack> vanillaGive) {
-        LiteralArgumentBuilder<CommandSourceStack> alias = Commands.literal("minecraft:give").requires(vanillaGive.getRequirement());
-        for (CommandNode<CommandSourceStack> child : vanillaGive.getChildren()) {
-            alias.then(child);
-        }
-        CommandNode<CommandSourceStack> node = dispatcher.register(alias);
-        registrations.put("minecraft:give", new Registration("minecraft:give", node, node, null, null));
     }
 
     private void more(ServerPlayer player, String[] args, CommandSourceStack source) {
@@ -411,7 +343,7 @@ final class ModShorthandHost implements ShorthandHost {
             usage(source, "/rl");
             return;
         }
-        if (server.getCommands().getDispatcher().getRoot().getChild("reload") == null) {
+        if (!tree.has("reload")) {
             ReactLanguage.send(new ModCommandSender(source), ShorthandMessages.RELOAD_UNAVAILABLE);
             return;
         }
@@ -427,7 +359,7 @@ final class ModShorthandHost implements ShorthandHost {
         }
     }
 
-    private CompletableFuture<Suggestions> completeGive(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> completeGive(SuggestionsBuilder builder) {
         String remaining = builder.getRemaining();
         String[] args = remaining.split(" ", -1);
         SuggestionsBuilder last = builder.createOffset(builder.getStart() + remaining.lastIndexOf(' ') + 1);
@@ -494,7 +426,7 @@ final class ModShorthandHost implements ShorthandHost {
         try {
             String commandLine = buildCommandLine(commandTemplate, args);
             String command = commandLine.split(" ", 2)[0];
-            if (commandLine.isBlank() || server.getCommands().getDispatcher().getRoot().getChild(command) == null) {
+            if (commandLine.isBlank() || !tree.has(command)) {
                 ReactLanguage.send(sender, ShorthandMessages.CONFIGURED_UNAVAILABLE, MessageArgument.untrusted("label", label));
                 return;
             }
@@ -507,7 +439,7 @@ final class ModShorthandHost implements ShorthandHost {
         }
     }
 
-    private CompletableFuture<Suggestions> completeCustom(String label, String commandTemplate, CommandContext<CommandSourceStack> context,
+    private CompletableFuture<Suggestions> completeCustom(String label, String commandTemplate, CommandSourceStack source,
                                                           SuggestionsBuilder builder) {
         if (!activeCustomAliases.get().add(label)) {
             return builder.buildFuture();
@@ -519,8 +451,7 @@ final class ModShorthandHost implements ShorthandHost {
             if (commandLine.isBlank()) {
                 return builder.buildFuture();
             }
-            CommandDispatcher<CommandSourceStack> dispatcher = server.getCommands().getDispatcher();
-            Suggestions delegated = dispatcher.getCompletionSuggestions(dispatcher.parse(commandLine, context.getSource())).join();
+            Suggestions delegated = tree.suggest(source, commandLine).join();
             SuggestionsBuilder last = builder.createOffset(builder.getStart() + remaining.lastIndexOf(' ') + 1);
             for (Suggestion suggestion : delegated.getList()) {
                 last.suggest(suggestion.getText());
