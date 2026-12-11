@@ -49,8 +49,6 @@ afterEvaluate {
         schema: 1,
         id: 'react',
         name: 'React',
-        sandbox: 'per-target',
-        parallelTargets: true,
         sourceDependencies: ['volmlib'],
         targets: targets
     ]
