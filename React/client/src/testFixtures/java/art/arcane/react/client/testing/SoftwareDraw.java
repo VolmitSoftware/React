@@ -48,7 +48,7 @@ public final class SoftwareDraw implements UiDraw {
   private final Graphics2D graphics;
   private final Deque<AffineTransform> poses = new ArrayDeque<>();
   private final Deque<Shape> clips = new ArrayDeque<>();
-  private final FontRenderContext metrics = new FontRenderContext(null, true, true);
+  private static final FontRenderContext METRICS = new FontRenderContext(null, true, true);
 
   public SoftwareDraw(int width, int height, double scale) {
     this.width = width;
@@ -114,12 +114,17 @@ public final class SoftwareDraw implements UiDraw {
     Font face = face(font, strong);
     graphics.setFont(face);
     graphics.setColor(new Color(argb, true));
-    graphics.drawString(text, (float) x, (float) (y + face.getLineMetrics(text, metrics).getAscent()));
+    graphics.drawString(text, (float) x, (float) (y + face.getLineMetrics(text, METRICS).getAscent()));
   }
 
   @Override
   public int textWidth(String text, UiFont font, boolean strong) {
-    return (int) Math.ceil(face(font, strong).getStringBounds(text, metrics).getWidth());
+    return measureText(text, font, strong);
+  }
+
+  /** The same bundled font metrics for layout checks that don't need a backing image. */
+  public static int measureText(String text, UiFont font, boolean strong) {
+    return (int) Math.ceil(face(font, strong).getStringBounds(text, METRICS).getWidth());
   }
 
   @Override

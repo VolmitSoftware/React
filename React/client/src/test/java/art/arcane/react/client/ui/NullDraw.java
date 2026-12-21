@@ -1,7 +1,7 @@
 package art.arcane.react.client.ui;
 
 /** A draw that records counts and nothing else, so allocation tests see only the code under test. */
-public final class NullDraw implements UiDraw {
+public class NullDraw implements UiDraw {
   private final int width;
   private final int height;
   private final double scale;

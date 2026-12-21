@@ -12,9 +12,11 @@ import art.arcane.react.client.testing.SoftwareDraw;
 import art.arcane.react.client.ui.ClientLook;
 import art.arcane.react.client.ui.LookReset;
 import art.arcane.react.client.ui.Motion;
+import art.arcane.react.client.ui.NullDraw;
 import art.arcane.react.client.ui.Style;
 import art.arcane.react.client.ui.Theme;
 import art.arcane.react.client.ui.Tokens;
+import art.arcane.react.client.ui.UiFont;
 import art.arcane.react.client.ui.kit.TextFit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,8 +83,12 @@ class ValueFitTest {
         ControlsPlace::new);
     ConsoleScreen screen = new ConsoleScreen(server.session, server.feed, places, Route.parse(route), new Router());
     screen.init(width, height);
-    SoftwareDraw software = new SoftwareDraw(width, height, scale);
-    RecordingDraw draw = new RecordingDraw(software, widen);
+    RecordingDraw draw = new RecordingDraw(new NullDraw(width, height, scale) {
+      @Override
+      public int textWidth(String text, UiFont font, boolean strong) {
+        return SoftwareDraw.measureText(text, font, strong);
+      }
+    }, widen);
     try {
       server.streamAll();
       for (int round = 0; round < 8; round++) {
@@ -95,7 +101,6 @@ class ValueFitTest {
       screen.render(draw, -1, -1, server.now());
     } finally {
       screen.closed();
-      software.dispose();
     }
     return draw.texts();
   }
