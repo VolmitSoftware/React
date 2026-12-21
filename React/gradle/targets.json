@@ -156,7 +156,7 @@
       "art/arcane/react/mod/mixin/CommandBoxAccess.java"
     ]
   },
-  "26.4": {
+  "26.4.1": {
     "javaVersion": 25,
     "obfuscated": false,
     "overlays": [],
@@ -165,17 +165,18 @@
     "resourcePackFormat": 104,
     "fabricLoader": "0.20.1",
     "fabricModules": {
-      "fabric-api-base": "2.1.2+59cb0b3b72",
-      "fabric-command-api-v2": "4.0.4+0d7d78ed72",
-      "fabric-lifecycle-events-v1": "4.1.15+766e951b72",
-      "fabric-networking-api-v1": "6.4.9+baf6b6fc72",
-      "fabric-rendering-v1": "30.0.3+766e951b72",
-      "fabric-key-mapping-api-v1": "2.1.4+4382210272",
-      "fabric-resource-loader-v1": "3.1.8+3a27814372"
+      "fabric-api-base": "2.2.0+d014d2f6ed",
+      "fabric-command-api-v2": "4.0.6+d014d2f6ed",
+      "fabric-lifecycle-events-v1": "4.1.16+d014d2f6ed",
+      "fabric-networking-api-v1": "6.4.11+d014d2f6ed",
+      "fabric-rendering-v1": "30.0.4+d014d2f6ed",
+      "fabric-key-mapping-api-v1": "2.1.5+d014d2f6ed",
+      "fabric-screen-api-v1": "6.0.9+d014d2f6ed",
+      "fabric-resource-loader-v1": "3.1.9+d014d2f6ed"
     },
-    "forge": "26.4-67.0.0",
+    "forge": "26.4.1-68.0.1",
     "forgeRuntimeMappings": "official",
-    "forgeLoaderRange": "[67,68)",
-    "neoforge": "26.4.0.4-beta"
+    "forgeLoaderRange": "[68,69)",
+    "neoforge": "26.4.1.4-beta"
   }
 }

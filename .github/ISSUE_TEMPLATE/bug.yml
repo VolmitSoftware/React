@@ -9,7 +9,7 @@ body:
       value: |
         Make sure you're on the [latest release](https://github.com/VolmitSoftware/React/releases/latest) and that it hasn't [already been reported](https://github.com/VolmitSoftware/React/issues?q=is%3Aissue).
 
-        React supports Minecraft 26.1.2 through 26.4 on Paper, Purpur, and Folia, with Java 25. Folia 26.3 is not validated yet.
+        React supports Minecraft 26.1.2 through 26.4.1 on Paper, Purpur, and Folia, with Java 25. Folia 26.3 is not validated yet.
   - type: textarea
     id: issue
     attributes:
@@ -59,7 +59,7 @@ body:
     attributes:
       label: Minecraft version
       options:
-        - "26.4"
+        - "26.4.1"
         - "26.3"
         - "26.2"
         - "26.1.2"

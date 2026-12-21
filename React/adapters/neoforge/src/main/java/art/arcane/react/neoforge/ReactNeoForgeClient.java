@@ -16,7 +16,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -49,7 +49,7 @@ public final class ReactNeoForgeClient {
                 event.register(mapping);
             }
         });
-        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(MinecraftClientPlatform.hudLayer(), MinecraftClientPlatform::renderHud));
+        modBus.addListener((RegisterHudLayersEvent event) -> event.registerAboveAll(MinecraftClientPlatform.hudLayer(), MinecraftClientPlatform::renderHud));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> MinecraftClientPlatform.tick());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> MinecraftClientPlatform.joined());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MinecraftClientPlatform.left());
