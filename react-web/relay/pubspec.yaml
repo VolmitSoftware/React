@@ -1,6 +1,6 @@
 name: react_web_relay
 description: "Ephemeral WebSocket routing service for React plugin and react-web sessions."
-version: 0.1.0
+version: 0.1.1
 publish_to: none
 
 environment:

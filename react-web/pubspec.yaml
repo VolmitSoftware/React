@@ -1,6 +1,6 @@
 name: react_web
 description: "Local-first React server monitoring and operations console."
-version: 1.0.0
+version: 1.0.1
 publish_to: 'none'
 
 environment:
