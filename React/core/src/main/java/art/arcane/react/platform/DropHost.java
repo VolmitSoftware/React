@@ -13,6 +13,8 @@ public interface DropHost {
      */
     ReactPlayer killer();
 
+    boolean selfInflicted();
+
     double killerDistanceSquared();
 
     int droppedExperience();

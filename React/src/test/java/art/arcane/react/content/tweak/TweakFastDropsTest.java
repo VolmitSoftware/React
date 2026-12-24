@@ -238,6 +238,34 @@ public class TweakFastDropsTest {
   }
 
   @Test
+  public void selfInflictedDeathKeepsNaturalDropsAndExperience() {
+    TweakFastDrops tweak = new TweakFastDrops();
+    EntityDeathEvent event = Mockito.mock(EntityDeathEvent.class);
+    Player player = Mockito.mock(Player.class);
+    PlayerInventory inventory = Mockito.mock(PlayerInventory.class);
+    Location at = Mockito.mock(Location.class);
+    ItemStack stack = Mockito.mock(ItemStack.class);
+    List<ItemStack> drops = new ArrayList<>(List.of(stack));
+    Mockito.when(event.getEntity()).thenReturn(player);
+    Mockito.when(event.getDrops()).thenReturn(drops);
+    Mockito.when(event.getDroppedExp()).thenReturn(7);
+    Mockito.when(player.getKiller()).thenReturn(player);
+    Mockito.when(player.getLocation()).thenReturn(at);
+    Mockito.when(player.getGameMode()).thenReturn(GameMode.SURVIVAL);
+    Mockito.when(player.getInventory()).thenReturn(inventory);
+    Mockito.when(stack.clone()).thenReturn(stack);
+    Mockito.when(inventory.addItem(stack)).thenReturn(new HashMap<>());
+    experienceEvents(player);
+
+    fire(tweak, event);
+
+    Assertions.assertEquals(List.of(stack), drops);
+    Mockito.verify(inventory, Mockito.never()).addItem(Mockito.any(ItemStack[].class));
+    Mockito.verify(event, Mockito.never()).setDroppedExp(Mockito.anyInt());
+    Mockito.verify(player, Mockito.never()).giveExp(Mockito.anyInt());
+  }
+
+  @Test
   public void foreignRegionKillerKeepsNaturalDropsAndExperience() {
     TweakFastDrops tweak = new TweakFastDrops();
     EntityDeathEvent event = Mockito.mock(EntityDeathEvent.class);

@@ -249,6 +249,11 @@ public final class ModDropHost implements DropHost {
         }
 
         @Override
+        public boolean selfInflicted() {
+            return capture.victim == capture.killer;
+        }
+
+        @Override
         public double killerDistanceSquared() {
             if (capture.killer == null || capture.killer.level() != capture.victim.level()) {
                 return Double.POSITIVE_INFINITY;

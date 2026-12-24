@@ -81,6 +81,10 @@ public class TweakFastDrops extends ReactTweak {
       return;
     }
 
+    if (e.selfInflicted()) {
+      return;
+    }
+
     ReactPlayer p = e.killer();
 
     if (p != null) {

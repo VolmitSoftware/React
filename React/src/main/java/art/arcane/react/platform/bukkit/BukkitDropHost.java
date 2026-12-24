@@ -152,6 +152,11 @@ public final class BukkitDropHost implements DropHost, Listener {
     }
 
     @Override
+    public boolean selfInflicted() {
+      return event.getEntity().equals(event.getEntity().getKiller());
+    }
+
+    @Override
     public double killerDistanceSquared() {
       return event.getEntity().getKiller().getLocation().distanceSquared(event.getEntity().getLocation());
     }
