@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VOLMLIB_REF: d769d7d6d3e8f15df47232968f58e6ce9a44680b
+  VOLMLIB_REF: 78974528fecbb038b12226e0369a3dce165f4dee
   VOLMLIB_DIR: ${{ github.workspace }}/.deps/VolmLib
   VOLMIT_PACKAGING: release
 
