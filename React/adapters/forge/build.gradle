@@ -123,6 +123,7 @@ if (targetProperties.forgeRuntimeMappings == 'srg') {
     }
     TaskProvider<RenameJar> productionJar = renamer.classes('reobfShadowJar', developmentJar) {
         dependsOn(shadowMappings)
+        javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
         map.setFrom(renameMap)
         output.set(layout.buildDirectory.file(developmentJar.flatMap { Jar task -> task.archiveFileName }
             .map { String filename -> "libs/${filename}" }))
