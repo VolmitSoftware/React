@@ -62,6 +62,14 @@ jobs:
         with:
           node-version: '22.23.1'
       - uses: gradle/actions/setup-gradle@v5
+      - name: Retry rate-limited downloads for longer
+        run: |
+          mkdir -p ~/.gradle
+          {
+            echo
+            echo "systemProp.org.gradle.internal.repository.max.tentatives=8"
+            echo "systemProp.org.gradle.internal.repository.initial.backoff=1000"
+          } >> ~/.gradle/gradle.properties
       - name: Build and verify distributions
         working-directory: React
         env:
