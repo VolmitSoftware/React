@@ -25,7 +25,7 @@ buildscript {
         maven { url = uri('https://jitpack.io') }
     }
     dependencies {
-        classpath('com.github.VolmitSoftware.VolmLib:packaging:master-SNAPSHOT')
+        classpath("com.github.VolmitSoftware.VolmLib:packaging:${gradle.ext.volmLibVersion}")
     }
 }
 
@@ -46,9 +46,6 @@ def spigotApiVersion = '26.2-R0.1-SNAPSHOT'
 def pluginName = rootProject.name // Defined in settings.gradle.kts
 String mainClass = 'art.arcane.react.React'
 String lib = 'art.arcane.react.util.arcane'
-String volmLibCoordinate = providers.gradleProperty('volmLibCoordinate')
-        .orElse('com.github.VolmitSoftware:VolmLib:master-SNAPSHOT')
-        .get()
 tasks.named('slimJar').get()
 tasks.named('slimJar') {
     doFirst { new File(outputDirectory, 'slimjar-resolutions.dat').delete() }
@@ -83,7 +80,7 @@ tasks.named('processResources').configure {
 repositories {
     mavenCentral()
     maven {
-        url = uri('https://www.jitpack.io')
+        url = uri('https://jitpack.io')
         content { includeGroupByRegex 'com\\.github\\..*' }
     }
     maven { url = uri('https://repo.papermc.io/repository/maven-public/') }
@@ -103,7 +100,6 @@ configurations {
 
 configurations.configureEach {
     resolutionStrategy.cacheChangingModulesFor(0, 'seconds')
-    resolutionStrategy.cacheDynamicVersionsFor(0, 'seconds')
 }
 
 dependencies {
@@ -117,18 +113,15 @@ dependencies {
 
     api(project(':core'))
     implementation(project(':proxy'))
-    implementation('com.github.VolmitSoftware.VolmLib:native-api:master-SNAPSHOT')
-    implementation('com.github.VolmitSoftware.VolmLib:native-v1_21_R7:master-SNAPSHOT')
-    implementation('com.github.VolmitSoftware.VolmLib:native-v26_2_R1:master-SNAPSHOT')
-    implementation('com.github.VolmitSoftware.VolmLib:native-v26_3_R1:master-SNAPSHOT')
-    implementation('com.github.VolmitSoftware.VolmLib:native-v26_4_R1:master-SNAPSHOT')
+    implementation("com.github.VolmitSoftware.VolmLib:native-api:${gradle.ext.volmLibVersion}")
+    implementation("com.github.VolmitSoftware.VolmLib:native-v1_21_R7:${gradle.ext.volmLibVersion}")
+    implementation("com.github.VolmitSoftware.VolmLib:native-v26_2_R1:${gradle.ext.volmLibVersion}")
+    implementation("com.github.VolmitSoftware.VolmLib:native-v26_3_R1:${gradle.ext.volmLibVersion}")
+    implementation("com.github.VolmitSoftware.VolmLib:native-v26_4_R1:${gradle.ext.volmLibVersion}")
 
     // Shaded
     implementation('de.crazydev22.slimjar.helper:spigot:2.1.9')
-    implementation(volmLibCoordinate) {
-        changing = true
-        transitive = false
-    }
+    implementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") { transitive = false }
     slim('com.moandjiezana.toml:toml4j:0.7.2')
     slim('org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2')
     slim('net.bytebuddy:byte-buddy:1.14.19')
@@ -258,7 +251,8 @@ tasks.named('shadowJar', ShadowJar).configure {
         // ByteBuddy agent factory names byte-buddy types only as strings.
         exclude(dependency('de.crazydev22.slimjar.helper:.*:.*'))
         exclude(dependency('io.github.slimjar:.*:.*'))
-        exclude(dependency('com.github.VolmitSoftware.VolmLib:.*:.*'))
+        // A checkout names the natives v26_2_R1, the published modules native-v26_2_R1.
+        exclude(dependency('com.github.VolmitSoftware.VolmLib:(native-.*|v\\d+_.*):.*'))
         exclude(project(':core'))
         exclude(project(':proxy'))
     }

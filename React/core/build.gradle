@@ -2,21 +2,12 @@ plugins {
     id 'java-library'
 }
 
-String volmLibCoordinate = providers.gradleProperty('volmLibCoordinate')
-        .orElse('com.github.VolmitSoftware:VolmLib:master-SNAPSHOT')
-        .get()
-
 repositories {
     mavenCentral()
     maven {
-        url = uri('https://www.jitpack.io')
+        url = uri('https://jitpack.io')
         content { includeGroupByRegex 'com\\.github\\..*' }
     }
-}
-
-configurations.configureEach {
-    resolutionStrategy.cacheChangingModulesFor(0, 'seconds')
-    resolutionStrategy.cacheDynamicVersionsFor(0, 'seconds')
 }
 
 List<String> providedLibraries = [
@@ -46,14 +37,8 @@ dependencies {
     testCompileOnly('org.projectlombok:lombok:1.18.44')
     testAnnotationProcessor('org.projectlombok:lombok:1.18.44')
 
-    compileOnly(volmLibCoordinate) {
-        changing = true
-        transitive = false
-    }
-    testImplementation(volmLibCoordinate) {
-        changing = true
-        transitive = false
-    }
+    compileOnly("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") { transitive = false }
+    testImplementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") { transitive = false }
 
     for (String library : providedLibraries) {
         compileOnly(library)

@@ -20,8 +20,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VOLMLIB_REF: 78974528fecbb038b12226e0369a3dce165f4dee
-  VOLMLIB_DIR: ${{ github.workspace }}/.deps/VolmLib
   VOLMIT_PACKAGING: release
 
 jobs:
@@ -48,12 +46,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-      - name: Check out VolmLib
-        uses: actions/checkout@v6
-        with:
-          repository: VolmitSoftware/VolmLib
-          ref: ${{ env.VOLMLIB_REF }}
-          path: .deps/VolmLib
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

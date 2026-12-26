@@ -8,3 +8,4 @@ pluginManagement {
 rootProject.name = 'react-forge'
 ext.reactRoot = file('../..')
 apply from: '../../gradle/adapter.settings.gradle'
+apply from: new File(settingsDir, '../../gradle/volmlib.settings.gradle').canonicalFile

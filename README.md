@@ -22,10 +22,11 @@ React Web uses a local listener by default. For a remote server, configure `adve
 
 ## Build from source
 
-Run Gradle with Java 25, even when building a jar for an older runtime. The build uses a local VolmLib checkout when available. Set `VOLMLIB_DIR` to its absolute path if it lives elsewhere. The distribution workflow records the VolmLib revision used for release builds.
+Run Gradle with Java 25, even when building a jar for an older runtime. A `VolmLib` checkout beside this folder is used when its `volmLibVersion` is the same as in `gradle.properties` here; another version stops the build. `-PuseLocalVolmLib=false` takes the published VolmLib. Set `VOLMLIB_DIR` to the checkout's absolute path if it lives elsewhere.
 
 ```bash
-cd React
+git clone https://github.com/VolmitSoftware/React.git
+cd React/React
 ./gradlew build distributions
 ./gradlew distributions -PincludeModDistributions=true
 ```

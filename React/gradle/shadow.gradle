@@ -18,10 +18,7 @@ dependencies {
     if (hasCore) {
         bundle(project(':core'))
     }
-    bundle('com.github.VolmitSoftware:VolmLib:master-SNAPSHOT') {
-        changing = true
-        transitive = false
-    }
+    bundle("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") { transitive = false }
     bundle('com.moandjiezana.toml:toml4j:0.7.2') { transitive = false }
     bundle('com.google.code.gson:gson:2.10.1')
     bundle('net.kyori:adventure-text-minimessage:4.26.1')
@@ -35,7 +32,6 @@ dependencies {
     bundle('com.github.ben-manes.caffeine:caffeine:3.0.6') { transitive = false }
     bundle('com.googlecode.concurrentlinkedhashmap:concurrentlinkedhashmap-lru:1.4.2')
 }
-configurations.bundle.resolutionStrategy.cacheChangingModulesFor(0, 'seconds')
 
 ext.relocatedLibraries = [
     'art.arcane.volmlib': 'volmlib',
