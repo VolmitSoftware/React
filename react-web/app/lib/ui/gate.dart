@@ -1,15 +1,11 @@
-/// What a role, a lost connection or the choice of Simple takes away.
+/// What a role or a lost connection takes away.
 library;
 
 import 'package:arcane_ui/arcane_ui.dart';
-import 'package:arcane_ui/workbench.dart';
 
 import '../console.dart';
-import '../localization/reactor_text.dart';
-import '../localization/text/shared_text.dart';
 import '../state/grants.dart';
 import '../state/notifier.dart';
-import '../state/preferences.dart';
 import '../state/server_session.dart';
 import 'follow.dart';
 
@@ -99,60 +95,3 @@ class GrantBuilder extends StatelessWidget {
 /// What tells when a right may have changed, for a `Follow` or a model.
 List<Watchable> grantSources(ReactConsole console, ServerSession server) =>
     <Watchable>[console.live.watch(server.serverId), console.roles];
-
-/// "14 more in Advanced", at the end of what Simple shortens. A press
-/// switches.
-class HiddenRows extends StatelessWidget {
-  const HiddenRows(this.count, {super.key});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => AdvancedLine(
-    reactorText(SharedText.gateMoreInAdvanced, <String, Object?>{
-      'count': count,
-    }),
-    onTap: () => ReactConsole.of(context).showMode(ReactorMode.advanced),
-  );
-}
-
-/// What Advanced has more, as the last line of a list and at the edge of its
-/// text.
-class AdvancedLine extends StatelessWidget {
-  const AdvancedLine(this.text, {required this.onTap, super.key});
-
-  final String text;
-  final VoidCallback onTap;
-
-  static const BoxStyle _row = BoxStyle(
-    display: BoxDisplay.flex,
-    align: BoxAlign.center,
-    minHeight: Length.px(WorkSize.row),
-    padding: Insets.symmetric(horizontal: Length.px(8)),
-    corners: BoxCorners.all(Length.px(4)),
-    cursor: BoxCursor.pointer,
-    textAlign: TextAlign.start,
-    on: <BoxOn>[
-      BoxOn(BoxWhen.coarsePointer, BoxStyle(minHeight: Length.px(44))),
-    ],
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final WorkColors c = WorkColors.of(context);
-    return StyledBox(
-      tag: BoxTag.button,
-      onTap: onTap,
-      styles: <BoxStyle>[
-        _row,
-        BoxStyle(
-          color: c.muted,
-          on: <BoxOn>[
-            BoxOn(BoxWhen.hovered, BoxStyle(background: c.hover, color: c.ink)),
-          ],
-        ),
-      ],
-      children: <Widget>[TextRun(text)],
-    );
-  }
-}

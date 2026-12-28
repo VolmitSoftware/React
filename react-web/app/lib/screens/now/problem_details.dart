@@ -165,34 +165,27 @@ class ProblemDetails extends StatelessWidget {
     );
   }
 
-  Widget _more(Problem problem, Incident incident) => Follow<bool>(
-    of: <Watchable>[model.console.preferences],
-    pick: () => model.console.preferences.advanced,
-    builder: (BuildContext context, bool advanced) {
-      final List<(String, String)> pairs = <(String, String)>[
-        for (final MapEntry<String, String> pair
-            in incident.latest.context.entries)
-          if (!_said(problem, pair.key)) (factName(pair.key), pair.value),
-        if (advanced) ...<(String, String)>[
-          if (incident.latest.phase case final String phase
-              when phase.isNotEmpty)
-            (reactorText(WatchText.nowPhase), phase),
-          if (incident.latest.source case final String source
-              when source.isNotEmpty)
-            (reactorText(WatchText.nowSource), source),
-        ],
-      ];
-      return pairs.isEmpty
-          ? nothing
-          : DockPart(
-              reactorText(WatchText.incidentsDetails),
-              rows: <Widget>[
-                for (final (String name, String value) in pairs)
-                  FactRow(name, value),
-              ],
-            );
-    },
-  );
+  Widget _more(Problem problem, Incident incident) {
+    final List<(String, String)> pairs = <(String, String)>[
+      for (final MapEntry<String, String> pair
+          in incident.latest.context.entries)
+        if (!_said(problem, pair.key)) (factName(pair.key), pair.value),
+      if (incident.latest.phase case final String phase when phase.isNotEmpty)
+        (reactorText(WatchText.nowPhase), phase),
+      if (incident.latest.source case final String source
+          when source.isNotEmpty)
+        (reactorText(WatchText.nowSource), source),
+    ];
+    return pairs.isEmpty
+        ? nothing
+        : DockPart(
+            reactorText(WatchText.incidentsDetails),
+            rows: <Widget>[
+              for (final (String name, String value) in pairs)
+                FactRow(name, value),
+            ],
+          );
+  }
 }
 
 /// Whether the side column or "Where" says already what [key] stands for.

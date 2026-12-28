@@ -2,10 +2,6 @@ import 'package:test/test.dart';
 
 import '../../support/screen_tester.dart';
 
-const Map<String, String> _advanced = <String, String>{
-  'reactor.mode': 'advanced',
-};
-
 ScreenTester _open(
   TestServer server, {
   String address = '/server/s1/plugins',
@@ -13,7 +9,6 @@ ScreenTester _open(
 }) => ScreenTester.open(
   servers: <TestServer>[server],
   address: address,
-  kept: _advanced,
   width: width,
 );
 
@@ -177,7 +172,6 @@ void main() {
         ),
       ],
       address: '/server/s1/plugins',
-      kept: _advanced,
     );
     tester.page.heading(RegExp('^Mods')).mustExist();
     tester.page.role('group', 'Mods').link().first.mustExist();

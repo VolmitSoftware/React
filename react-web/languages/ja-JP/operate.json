@@ -156,7 +156,6 @@
   "worlds.contradict": "{world} の制限値に矛盾があります。",
   "worlds.defaults": "全ワールドの既定値:",
   "config.tab": "設定ファイル",
-  "config.in_advanced": "詳細モードで設定ファイルを開く",
   "config.plugin_language": "プラグインの言語",
   "plugins.loading": "一覧を読み込み中",
   "plugins.one": "プラグイン 1 件",

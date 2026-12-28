@@ -156,7 +156,6 @@
   "worlds.contradict": "Maailman {world} rajat eivät sovi yhteen.",
   "worlds.defaults": "Kaikkien maailmojen oletukset:",
   "config.tab": "Asetustiedosto",
-  "config.in_advanced": "Asetustiedosto edistyneessä tilassa",
   "config.plugin_language": "Laajennuksen kieli",
   "plugins.loading": "Ladataan luetteloa",
   "plugins.one": "1 laajennus",

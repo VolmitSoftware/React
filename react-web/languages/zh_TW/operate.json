@@ -156,7 +156,6 @@
   "worlds.contradict": "{world} 的限制值互相矛盾。",
   "worlds.defaults": "所有世界的預設值:",
   "config.tab": "設定檔",
-  "config.in_advanced": "進階模式中的設定檔",
   "config.plugin_language": "外掛的語言",
   "plugins.loading": "正在載入清單",
   "plugins.one": "1 個外掛",

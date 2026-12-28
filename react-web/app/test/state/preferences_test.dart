@@ -8,34 +8,23 @@ import 'package:test/test.dart';
 import 'support/broken_storage.dart';
 
 void main() {
-  test('starts with the theme of the system and the simple mode', () {
+  test('starts with the theme of the system', () {
     final Preferences preferences = Preferences(InMemoryFleetStorage());
     expect(preferences.theme, ThemeChoice.system);
-    expect(preferences.mode, ReactorMode.simple);
-    expect(preferences.advanced, isFalse);
   });
 
-  test('keeps both choices under their keys', () {
+  test('keeps the theme under its key', () {
     final FleetStorage storage = InMemoryFleetStorage();
-    Preferences(storage)
-      ..theme = ThemeChoice.dark
-      ..mode = ReactorMode.advanced;
+    Preferences(storage).theme = ThemeChoice.dark;
     expect(storage.read('reactor.theme'), 'dark');
-    expect(storage.read('reactor.mode'), 'advanced');
-
-    final Preferences next = Preferences(storage);
-    expect(next.theme, ThemeChoice.dark);
-    expect(next.advanced, isTrue);
+    expect(Preferences(storage).theme, ThemeChoice.dark);
   });
 
-  test('unknown stored values fall back to the first choice', () {
+  test('an unknown stored value falls back to the first choice', () {
     final Preferences preferences = Preferences(
-      InMemoryFleetStorage()
-        ..write('reactor.theme', 'sepia')
-        ..write('reactor.mode', 'expert'),
+      InMemoryFleetStorage()..write('reactor.theme', 'sepia'),
     );
     expect(preferences.theme, ThemeChoice.system);
-    expect(preferences.mode, ReactorMode.simple);
   });
 
   test('tells its listeners once per change', () {
@@ -44,8 +33,7 @@ void main() {
     preferences.addListener(() => told++);
     preferences.theme = ThemeChoice.light;
     preferences.theme = ThemeChoice.light;
-    preferences.mode = ReactorMode.advanced;
-    expect(told, 2);
+    expect(told, 1);
   });
 
   test('works without storage', () {

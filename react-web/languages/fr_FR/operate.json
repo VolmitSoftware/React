@@ -156,7 +156,6 @@
   "worlds.contradict": "Les limites de {world} ne vont pas ensemble.",
   "worlds.defaults": "Valeurs par défaut de tous les mondes :",
   "config.tab": "Configuration",
-  "config.in_advanced": "Fichier de configuration dans Avancé",
   "config.plugin_language": "Langue du plugin",
   "plugins.loading": "Chargement de la liste",
   "plugins.one": "1 plugin",

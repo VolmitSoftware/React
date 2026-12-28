@@ -1,4 +1,5 @@
 import 'package:arcane_ui/arcane_ui.dart';
+import 'package:arcane_ui/workbench.dart';
 
 import '../../console.dart';
 import '../../frame/place_view.dart';
@@ -32,25 +33,11 @@ class SettingsView extends PlaceView<SettingsModel> {
   );
 
   @override
-  Widget body(BuildContext context, SettingsModel model) =>
-      PlaceScroll(flush: true, width: settingsWidth, child: _Groups(model));
-}
-
-class _Groups extends StatelessWidget {
-  const _Groups(this.model);
-
-  final SettingsModel model;
-
-  static const BoxStyle _column = BoxStyle(
-    display: BoxDisplay.flex,
-    direction: FlexDirection.column,
-    rowGap: Length.px(12),
-    padding: Insets.only(bottom: Length.px(24)),
-  );
-
-  @override
-  Widget build(BuildContext context) => StyledBox(
-    styles: const <BoxStyle>[_column],
-    children: <Widget>[BrowserSettings(model), LimitSettings(model)],
+  Widget body(BuildContext context, SettingsModel model) => PlaceScroll(
+    flush: true,
+    child: WorkColumns(
+      gap: 12,
+      children: <Widget>[BrowserSettings(model), LimitSettings(model)],
+    ),
   );
 }

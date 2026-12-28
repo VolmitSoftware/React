@@ -9,7 +9,6 @@ final class NowPage {
     void Function(SampleJson answers)? change,
     String address = '/server/s1',
     double width = 1600,
-    Map<String, String> kept = const <String, String>{},
     List<TestServer> others = const <TestServer>[],
     Duration settles = const Duration(seconds: 4),
   }) : server = server ?? TestServer.named('Survival', change: change) {
@@ -18,7 +17,6 @@ final class NowPage {
       address: address,
       width: width,
       hovers: width > 760,
-      kept: kept,
     );
     if (settles > Duration.zero) tester.wait(settles);
   }
@@ -29,7 +27,6 @@ final class NowPage {
     String role = 'admin',
     double width = 1600,
     bool stores = true,
-    Map<String, String> kept = const <String, String>{},
     List<TestServer> others = const <TestServer>[],
   }) {
     final TestServer server = TestServer.named(
@@ -42,7 +39,6 @@ final class NowPage {
       server: server,
       address: address,
       width: width,
-      kept: kept,
       others: others,
     );
   }

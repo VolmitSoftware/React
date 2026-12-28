@@ -156,7 +156,6 @@
   "worlds.contradict": "Ограничения мира {world} противоречат друг другу.",
   "worlds.defaults": "Значения по умолчанию для всех миров:",
   "config.tab": "Конфигурация",
-  "config.in_advanced": "Файл конфигурации в расширенном режиме",
   "config.plugin_language": "Язык плагина",
   "plugins.loading": "Загрузка списка",
   "plugins.one": "1 плагин",

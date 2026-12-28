@@ -1,5 +1,4 @@
 import 'package:react_web/routes/place.dart';
-import 'package:react_web/state/preferences.dart';
 import 'package:test/test.dart';
 
 import '../../support/screen_tester.dart';
@@ -8,7 +7,6 @@ const Duration _answers = Duration(seconds: 8);
 
 ScreenTester _open(
   TestServer proxy, {
-  bool advanced = false,
   double width = 1600,
   bool hovers = true,
 }) {
@@ -17,7 +15,6 @@ ScreenTester _open(
     address: '/server/${proxy.id}',
     width: width,
     hovers: hovers,
-    kept: <String, String>{if (advanced) Preferences.modeKey: 'advanced'},
   );
   tester.wait(_answers);
   return tester;
@@ -54,7 +51,6 @@ void main() {
         matches(RegExp(r'Heap in use \d\.\d of 16\.0 GB')),
       ),
     );
-    main.button('Address').mustBeGone();
     tester.page.mustBeSound();
   });
 
@@ -71,13 +67,13 @@ void main() {
     final ScreenTester tester = _open(proxy);
     final PageFind legacy = tester.page
         .role('main')
-        .button(RegExp('^legacy, State Online, Players 3'));
+        .button(RegExp('^legacy, State Online, .*Players 3'));
     expect(legacy.isDisabled, isTrue);
     legacy.role('img', 'Needs React on that server').first.mustExist();
   });
 
-  test('should show address and platform in Advanced', () {
-    final ScreenTester tester = _open(proxy, advanced: true);
+  test('should show address and platform', () {
+    final ScreenTester tester = _open(proxy);
     expect(
       row(tester, 'Events').name,
       allOf(contains('Address 127.0.0.1:25568'), contains('Loader Paper')),

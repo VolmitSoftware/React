@@ -175,14 +175,14 @@ void main() {
 
     test('should change a setting and offer to take it back', () {
       final ScreenTester tester = open();
-      expect(tester.console.preferences.mode, ReactorMode.simple);
-      type(tester, 'advanced');
+      expect(tester.console.preferences.theme, ThemeChoice.system);
+      type(tester, 'theme dark');
       tester.page.press('Enter');
       tester.wait();
-      expect(tester.console.preferences.mode, ReactorMode.advanced);
+      expect(tester.console.preferences.theme, ThemeChoice.dark);
       tester.page.button('Undo').tap();
       tester.wait();
-      expect(tester.console.preferences.mode, ReactorMode.simple);
+      expect(tester.console.preferences.theme, ThemeChoice.system);
     });
 
     test('should say that nothing matches', () {

@@ -171,7 +171,6 @@ final class NowModel extends PlaceModel {
     live,
     server.ranges,
     server.catalog,
-    console.preferences,
     console.frame,
     console.layout,
   ];
@@ -350,10 +349,7 @@ final class NowModel extends PlaceModel {
   void _want() {
     if (disposed || !_shows) return;
     final ChartRange range = server.ranges.within(offers);
-    final Set<String> ids = <String>{
-      chartId,
-      if (console.preferences.advanced) ...metricRow(chartId).details,
-    };
+    final Set<String> ids = <String>{chartId, ...metricRow(chartId).details};
     final String? aside = dockShows ? dockChartId : null;
     final Object asked = (range, ids.join(' '), aside);
     if (asked == _asked) return;

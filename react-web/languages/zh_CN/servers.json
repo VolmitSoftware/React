@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "在服务器上使用 HTTPS 反向代理或使用安全 WSS 中继，然后重新运行 /react web pair。",
   "pair.next.busy": "等待几秒,然后再次点击配对。",
   "pair.next.other": "再次点击配对,或生成新链接。",
-  "settings.detail_tip": "高级模式增加少见指标、React 自身的数值、原始配置和连接文件。",
   "settings.browser": "此浏览器",
   "settings.no_language": "未找到语言",
   "settings.limits": "警报阈值",

@@ -44,14 +44,19 @@ class ConfigSections extends StatelessWidget {
             return PlaceScroll(
               id: 'tuning-config',
               flush: true,
-              width: shown.isEmpty ? null : settingsWidth,
               child: shown.isEmpty
                   ? NoneFound(
                       model.query,
                       searchId: 'tuning-search',
                       clear: () => model.search(''),
                     )
-                  : StyledBox(
+                  : WorkColumns(
+                      heights: <int>[
+                        for (final ConfigSection section in shown)
+                          model.isFolded(section.name)
+                              ? 1
+                              : section.nodes.length + 1,
+                      ],
                       children: <Widget>[
                         for (final ConfigSection section in shown)
                           _section(section, grant),

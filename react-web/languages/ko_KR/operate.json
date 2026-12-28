@@ -156,7 +156,6 @@
   "worlds.contradict": "{world}의 제한이 서로 맞지 않습니다.",
   "worlds.defaults": "모든 월드의 기본값:",
   "config.tab": "구성",
-  "config.in_advanced": "고급 모드의 구성 파일",
   "config.plugin_language": "플러그인 언어",
   "plugins.loading": "목록 불러오는 중",
   "plugins.one": "플러그인 1개",

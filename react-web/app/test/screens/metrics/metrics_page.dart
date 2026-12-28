@@ -2,10 +2,6 @@ import 'package:react_web/sample/sample_metrics.dart' show SampleJson;
 
 import '../../support/screen_tester.dart';
 
-const Map<String, String> kAdvanced = <String, String>{
-  'reactor.mode': 'advanced',
-};
-
 /// Metrics, as a person has it on screen.
 final class MetricsPage {
   MetricsPage({

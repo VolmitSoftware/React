@@ -25,7 +25,6 @@ class BrowserSettings extends StatelessWidget {
       pick: () => (
         model.browserOpen,
         console.preferences.theme,
-        console.preferences.mode,
         console.languages.loading,
       ),
       builder: (BuildContext context, Object _) => WorkGroup(
@@ -34,11 +33,7 @@ class BrowserSettings extends StatelessWidget {
         open: model.browserOpen,
         onToggle: (bool open) => model.browserOpen = open,
         builder: () => WorkProperties(
-          children: <Widget>[
-            _theme(console),
-            _language(console),
-            _mode(console),
-          ],
+          children: <Widget>[_theme(console), _language(console)],
         ),
       ),
     );
@@ -99,24 +94,4 @@ class BrowserSettings extends StatelessWidget {
       ),
     );
   }
-
-  Widget _mode(ReactConsole console) => WorkProperty(
-    label: reactorText(SharedText.settingsDetail),
-    tools: <Widget>[RowTip(reactorText(ServersText.settingsDetailTip))],
-    control: WorkChoice<ReactorMode>(
-      id: 'settings-detail',
-      value: console.preferences.mode,
-      onChanged: console.showMode,
-      options: <WorkOption<ReactorMode>>[
-        WorkOption<ReactorMode>(
-          ReactorMode.simple,
-          reactorText(SharedText.modeSimple),
-        ),
-        WorkOption<ReactorMode>(
-          ReactorMode.advanced,
-          reactorText(SharedText.modeAdvanced),
-        ),
-      ],
-    ),
-  );
 }

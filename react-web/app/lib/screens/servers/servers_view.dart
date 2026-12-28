@@ -49,7 +49,9 @@ class ServersView extends PlaceView<ServersModel> {
     return HeaderView(
       title: reactorText(SharedText.pageFleetServers),
       lead: <Widget>[
-        LeadText(serversText(model.counts.servers), quiet: phone),
+        // A phone has room for one number, and shows the servers below.
+        if (!phone || model.counts.players == null)
+          LeadText(serversText(model.counts.servers), quiet: phone),
         if (model.counts.players case final int players)
           LeadText(playersText(players), quiet: true),
       ],
@@ -65,30 +67,28 @@ class ServersView extends PlaceView<ServersModel> {
         onPressed: () => console.route.go(const PairPlace()),
       ),
       more: <ArcaneMenuItem>[
-        if (model.advanced) ...<ArcaneMenuItem>[
-          MenuItemAction(
-            label: reactorText(ServersText.serversImport),
-            icon: ArcaneIcon.upload(size: IconSize.sm),
-            onSelect: () => importConnections(console).ignore(),
-          ),
-          MenuItemAction(
-            label: reactorText(ServersText.serversExport),
-            icon: ArcaneIcon.download(size: IconSize.sm),
-            onSelect: () => exportConnections(console).ignore(),
-          ),
-          MenuItemAction(
-            label: saved == 1
-                ? reactorText(ServersText.serversForgetOne, <String, Object?>{
-                    'server': console.fleet.sessions.single.label,
-                  })
-                : reactorText(ServersText.serversForgetAll, <String, Object?>{
-                    'count': saved,
-                  }),
-            icon: ArcaneIcon.trash2(size: IconSize.sm),
-            destructive: true,
-            onSelect: () => forgetAllServers(console),
-          ),
-        ],
+        MenuItemAction(
+          label: reactorText(ServersText.serversImport),
+          icon: ArcaneIcon.upload(size: IconSize.sm),
+          onSelect: () => importConnections(console).ignore(),
+        ),
+        MenuItemAction(
+          label: reactorText(ServersText.serversExport),
+          icon: ArcaneIcon.download(size: IconSize.sm),
+          onSelect: () => exportConnections(console).ignore(),
+        ),
+        MenuItemAction(
+          label: saved == 1
+              ? reactorText(ServersText.serversForgetOne, <String, Object?>{
+                  'server': console.fleet.sessions.single.label,
+                })
+              : reactorText(ServersText.serversForgetAll, <String, Object?>{
+                  'count': saved,
+                }),
+          icon: ArcaneIcon.trash2(size: IconSize.sm),
+          destructive: true,
+          onSelect: () => forgetAllServers(console),
+        ),
       ],
     );
   }

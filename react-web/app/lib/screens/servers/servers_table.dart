@@ -59,7 +59,7 @@ class ServersTable extends StatelessWidget {
         follows: (ServerSession row) => <Watchable>[
           ...factsOf(model.console, row),
           model.ranks,
-          if (model.advanced) model.console.roles,
+          model.console.roles,
         ],
         empty: NoneFound(
           '',
@@ -154,7 +154,8 @@ final class ServerColumns {
       priority: 4,
       width: 84,
     ),
-    if (model.advanced) ...<TableColumn<ServerSession>>[_role(), _path()],
+    _role(),
+    _path(),
     if (model.compare != 'ticks-per-second')
       _metric(
         'tps',

@@ -5,34 +5,34 @@ packages:
     dependency: "direct main"
     description:
       name: arcane_ui
-      sha256: af6b9d315d28c737f88732ce5670c6029bce3d26d0efa31583316b495a178139
+      sha256: "0dabdd6e5b32c8cbe62d06de4750ce0c11959a2fc2fa4e170557507770cc26df"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.7.1"
   arcane_ui_jaspr:
     dependency: "direct main"
     description:
       name: arcane_ui_jaspr
-      sha256: c0deba913ef4116bdf75d5a9b930a9c1c643434ae21df37a617c45a827df9c29
+      sha256: "3163e1f4213d51b251ec7a0a1526301906b9e6adc5e9199d129aff28a625754c"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.7.1"
   arcane_ui_platform:
     dependency: transitive
     description:
       name: arcane_ui_platform
-      sha256: "50c273c130160067f3a321b37f376523563a67b2d0694451f07774d071268008"
+      sha256: bad072734a4ba28a6d943fb13f8a535e3ffc62e5b682ca45fc43f44dd9c0756e
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.7.1"
   arcane_ui_theme:
     dependency: transitive
     description:
       name: arcane_ui_theme
-      sha256: "866a4d44a8697d9ebf614874179c9b9f1c9b3b3b6fc72e80fa3dd23941a4fc58"
+      sha256: "0d857ef69acd5e067b0ce0687250505a2593220be75680c1a986f457d2e8a6d3"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.7.1"
   async:
     dependency: transitive
     description:

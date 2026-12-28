@@ -1,6 +1,5 @@
 import 'package:react_web/routes/place.dart';
 import 'package:react_web/state/fleet_manager.dart';
-import 'package:react_web/state/preferences.dart';
 import 'package:test/test.dart';
 
 import '../../support/screen_tester.dart';
@@ -9,16 +8,12 @@ import '../../support/screen_tester.dart';
 ScreenTester _open(
   List<TestServer> servers, {
   String address = '/pair',
-  bool advanced = false,
   double width = 1600,
 }) => ScreenTester.open(
   servers: servers,
   address: address,
   width: width,
-  kept: <String, String>{
-    FleetManager.storageKey: '[]',
-    if (advanced) Preferences.modeKey: 'advanced',
-  },
+  kept: <String, String>{FleetManager.storageKey: '[]'},
 );
 
 void main() {

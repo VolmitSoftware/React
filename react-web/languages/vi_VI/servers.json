@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Dùng proxy ngược HTTPS trên máy chủ hoặc trạm chuyển tiếp WSS bảo mật, rồi chạy lại /react web pair.",
   "pair.next.busy": "Đợi vài giây, rồi nhấn Ghép nối lại.",
   "pair.next.other": "Nhấn Ghép nối lại hoặc tạo liên kết mới.",
-  "settings.detail_tip": "Nâng cao thêm các chỉ số hiếm, giá trị của chính React, cấu hình thô và tệp kết nối.",
   "settings.browser": "Trình duyệt này",
   "settings.no_language": "Không tìm thấy ngôn ngữ",
   "settings.limits": "Giới hạn cảnh báo",

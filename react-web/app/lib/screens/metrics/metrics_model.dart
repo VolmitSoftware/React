@@ -43,9 +43,6 @@ final class MetricsModel extends PlaceModel {
   late final Watchable live = console.live.watch(server.serverId);
 
   final FirstSeen _seen = FirstSeen();
-
-  /// What was picked without Advanced.
-  final Set<String> _kept = <String>{};
   final Map<MetricGroup, String> _picks = <MetricGroup, String>{};
   MetricGroup _group = MetricGroup.ticks;
   String? _metric;
@@ -61,14 +58,11 @@ final class MetricsModel extends PlaceModel {
   MetricLine? _line;
   List<MetricHeading> _headings = const <MetricHeading>[];
   int _matches = 0;
-  int _hidden = 0;
   Object? _shape;
   Object? _asked;
 
   /// How far the table is scrolled, for the way back to it.
   double scrolled = 0;
-
-  bool get advanced => console.preferences.advanced;
 
   ServerSnapshot? get snapshot =>
       console.live.server(server.serverId)?.snapshot;
@@ -81,18 +75,13 @@ final class MetricsModel extends PlaceModel {
 
   /// The group whose rows show.
   MetricGroup get group =>
-      _group == MetricGroup.other || _group.advanced && !advanced
-      ? MetricGroup.all
-      : _group;
+      _group == MetricGroup.other ? MetricGroup.all : _group;
 
   /// The groups that a person can choose.
   List<MetricGroup> get groups => <MetricGroup>[
     MetricGroup.all,
     for (final MetricGroup each in MetricGroup.values)
-      if (each != MetricGroup.all &&
-          each != MetricGroup.other &&
-          (advanced || !each.advanced))
-        each,
+      if (each != MetricGroup.all && each != MetricGroup.other) each,
   ];
 
   String get query => _query;
@@ -110,9 +99,6 @@ final class MetricsModel extends PlaceModel {
 
   /// The rows of [group], or what the search found in every group.
   List<MetricHeading> get headings => _headings;
-
-  /// How many rows of [group] only Advanced shows.
-  int get hidden => _hidden;
 
   /// The metric in the chart. Null until the first values are there, and on a
   /// server that has none.
@@ -142,7 +128,7 @@ final class MetricsModel extends PlaceModel {
   List<String> companionsOf(String id) => <String>[
     for (final String each in metricRow(id).companions)
       if (each != id) each,
-    if (advanced) ...detailsOf(id),
+    ...detailsOf(id),
   ];
 
   /// The ones of them with a broken line.
@@ -215,7 +201,6 @@ final class MetricsModel extends PlaceModel {
     server.catalog,
     server.identity,
     server.ranges,
-    console.preferences,
     if (server.supports<IPluginApiPackClient>()) server.packs,
     ?host,
   ];
@@ -320,7 +305,6 @@ final class MetricsModel extends PlaceModel {
   }
 
   void _take(ServerSnapshot now) {
-    if (_metric case final String id when !advanced) _kept.add(id);
     final MetricSource source = _source = MetricSource(
       snapshot: now,
       seen: _seen,
@@ -331,21 +315,19 @@ final class MetricsModel extends PlaceModel {
           : const <PluginApiPack>[],
       mounts: host?.mounts ?? const <EnvironmentMount>[],
       measured: host?.rates ?? const <String>{},
-      kept: _kept,
     );
-    final List<MetricHeading> own = source.headings(group, advanced: advanced);
+    final List<MetricHeading> own = source.headings(group);
     if (_metric == null) {
       // What it settles on stays, whatever the values do.
       _metric = _first(now, own) ?? _line?.id;
       if (_metric case final String id) _picks[_group] = id;
     }
-    _headings = searching ? source.found(_query, advanced: advanced) : own;
+    _headings = searching ? source.found(_query) : own;
     _matches = searching
         ? <int>[
             for (final MetricHeading heading in _headings) heading.lines.length,
           ].fold(0, (int all, int some) => all + some)
         : 0;
-    _hidden = advanced || searching ? 0 : source.hidden(group);
     _line = switch (_metric) {
       final String id => source.lineOf(id),
       null => null,
@@ -368,8 +350,6 @@ final class MetricsModel extends PlaceModel {
     snapshot == null,
     ready,
     group.name,
-    advanced,
-    _hidden,
     offers.length,
     if (_line case final MetricLine line) line.shape,
     for (final MetricHeading heading in _headings) ...<Object?>[
@@ -421,14 +401,12 @@ final class MetricsModel extends PlaceModel {
     live,
     server.catalog,
     server.identity,
-    console.preferences,
     console.frame,
   ];
 
   @override
   Object? get headerState => (
     group,
-    advanced,
     _line?.id,
     _line?.name,
     offers.map((ChartRange range) => range.id).join(' '),

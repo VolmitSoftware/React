@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Sunucuda bir HTTPS ters vekil sunucusu veya güvenli WSS aktarıcısı kullanın, ardından /react web pair komutunu tekrar çalıştırın.",
   "pair.next.busy": "Birkaç saniye bekleyin, ardından yeniden Eşleştir'e basın.",
   "pair.next.other": "Yeniden Eşleştir'e basın veya yeni bir bağlantı oluşturun.",
-  "settings.detail_tip": "Gelişmiş; nadir ölçümleri, React'in kendi değerlerini, ham yapılandırmayı ve bağlantı dosyalarını ekler.",
   "settings.browser": "Bu tarayıcı",
   "settings.no_language": "Dil bulunamadı",
   "settings.limits": "Uyarı sınırları",

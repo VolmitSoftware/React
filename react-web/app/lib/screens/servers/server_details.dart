@@ -83,7 +83,6 @@ typedef _Facts = ({
   String rights,
   DateTime? ends,
   Link link,
-  bool advanced,
 });
 
 class _Details extends StatelessWidget {
@@ -124,7 +123,6 @@ class _Details extends StatelessWidget {
       rights: scopeWords(role?.scopes ?? const <String>[]).join('\n'),
       ends: session.credential.expiresAt,
       link: live == null ? Link.checking : Link.of(live),
-      advanced: console.preferences.advanced,
     );
   }
 
@@ -137,7 +135,6 @@ class _Details extends StatelessWidget {
         console.live.watch(session.serverId),
         console.tags,
         console.roles,
-        console.preferences,
         session.identity,
       ],
       pick: () => _look(console),
@@ -239,9 +236,8 @@ class _Details extends StatelessWidget {
           ends == null ? '--' : pairingEndText(ends, clock.now()),
           hint: ends == null ? null : stampText(ends),
         ),
-      if (facts.advanced)
-        if (session.fingerprint case final String print when print.isNotEmpty)
-          _text(ServersText.detailsFingerprint, print, copies: true),
+      if (session.fingerprint case final String print when print.isNotEmpty)
+        _text(ServersText.detailsFingerprint, print, copies: true),
     ];
   }
 

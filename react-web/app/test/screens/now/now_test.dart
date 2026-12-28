@@ -9,8 +9,6 @@ import 'package:test/test.dart';
 import '../../support/screen_tester.dart';
 import 'now_page.dart';
 
-const String _advanced = 'reactor.mode';
-
 void main() {
   group('Now', () {
     test('should say that all is well once, and show the score', () {
@@ -222,7 +220,6 @@ void main() {
       }
       // The server is the one that is open, and the world stands in "Where".
       now.dock.text('World').mustBeGone();
-      now.dock.text('Source').mustBeGone();
       now.dock.button(RegExp('^Copy')).tap();
       now.tester.wait();
       expect(
@@ -234,10 +231,8 @@ void main() {
       expect(now.tester.address, startsWith('/server/s1/map?'));
     });
 
-    test('should add phase and source in Advanced', () {
-      final NowPage now = NowPage.troubled(
-        kept: const <String, String>{_advanced: 'advanced'},
-      );
+    test('should tell the phase and the source', () {
+      final NowPage now = NowPage.troubled();
       now.row('Low TPS').tap();
       now.tester.wait();
       now.dock.text('Phase').mustExist();
@@ -319,10 +314,8 @@ void main() {
       expect(now.dockTitle, 'Low TPS');
     });
 
-    test('should add the percentiles in Advanced', () {
-      final NowPage now = NowPage(
-        kept: const <String, String>{_advanced: 'advanced'},
-      );
+    test('should draw the percentiles with the tick time', () {
+      final NowPage now = NowPage();
       now.main.text('P95').mustBeGone();
       expect(now.page.screen, allOf(contains('P50'), contains('P99')));
     });

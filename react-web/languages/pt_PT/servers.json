@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Usa um proxy inverso HTTPS no servidor ou um relé WSS seguro e volta a executar /react web pair.",
   "pair.next.busy": "Aguarde alguns segundos e prima Emparelhar outra vez.",
   "pair.next.other": "Prima Emparelhar outra vez ou crie uma nova ligação.",
-  "settings.detail_tip": "O modo avançado acrescenta métricas raras, os valores do próprio React, a configuração em bruto e os ficheiros de ligação.",
   "settings.browser": "Este navegador",
   "settings.no_language": "Nenhum idioma encontrado",
   "settings.limits": "Limites de alerta",

@@ -12,7 +12,7 @@ async function visit(at, work) {
   const servers = sampleServers();
   const {browser, page, problems} = await open({
     hosted: true, width: 1600, height: 1000, locale: 'en-US', at: `/server/s1${at}`,
-    ...servers.options, storage: {...servers.options.storage, 'reactor.mode': 'advanced'},
+    ...servers.options,
   });
   page.setDefaultTimeout(10000);
   const main = page.getByRole('main');

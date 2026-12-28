@@ -85,7 +85,6 @@ final class ServersModel extends PlaceModel {
       _place.edit == null ? null : console.fleet.sessionFor(_place.edit!);
   ServerCount? get only => _only;
   ServerCounts get counts => _counts;
-  bool get advanced => console.preferences.advanced;
 
   /// The servers in the table, as they were paired.
   List<ServerSession> get rows => _rows;
@@ -114,7 +113,6 @@ final class ServersModel extends PlaceModel {
     console.alerts,
     console.fleet,
     console.tags,
-    console.preferences,
   ];
 
   @override
@@ -174,12 +172,10 @@ final class ServersModel extends PlaceModel {
   }
 
   void _look() {
-    if (advanced) {
-      console.roles.ask(<String>[
-        for (final ServerSession session in console.fleet.sessions)
-          session.serverId,
-      ]);
-    }
+    console.roles.ask(<String>[
+      for (final ServerSession session in console.fleet.sessions)
+        session.serverId,
+    ]);
     final List<ServerSession> tagged = <ServerSession>[
       for (final ServerSession session in console.fleet.sessions)
         if (tag == null || console.tags.tagsFor(session.serverId).contains(tag))
@@ -308,7 +304,6 @@ final class ServersModel extends PlaceModel {
     tag,
     _only,
     _place.edit,
-    advanced,
   );
 
   @override
@@ -321,7 +316,6 @@ final class ServersModel extends PlaceModel {
     compare,
     tag,
     tags.join('\n'),
-    advanced,
     console.fleet.sessions.length,
     console.alerts.open.length,
     console.alerts.worstOf(),

@@ -30,7 +30,6 @@ async function walk(name, {at, table, all, prepare, change, ...more}) {
   const {browser, page, problems} = await open({
     ...servers.options, hosted: true, at, width: 1600, height: 1000, ...more,
     api: (url, request) => change ? change(url, request, servers.options.api) : servers.options.api(url, request),
-    storage: {...servers.options.storage, 'reactor.mode': 'advanced'},
   });
   page.setDefaultTimeout(wait.timeout);
   try {

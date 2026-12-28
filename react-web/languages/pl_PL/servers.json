@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Użyj odwrotnego proxy HTTPS na serwerze lub bezpiecznego przekaźnika WSS, a następnie ponownie wykonaj /react web pair.",
   "pair.next.busy": "Poczekaj kilka sekund, a potem ponownie naciśnij Paruj.",
   "pair.next.other": "Ponownie naciśnij Paruj lub utwórz nowy link.",
-  "settings.detail_tip": "Tryb zaawansowany dodaje rzadkie metryki, własne wartości React, surową konfigurację i pliki połączeń.",
   "settings.browser": "Ta przeglądarka",
   "settings.no_language": "Nie znaleziono języka",
   "settings.limits": "Progi alertów",

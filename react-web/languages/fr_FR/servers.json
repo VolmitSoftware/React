@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Utilisez un proxy inverse HTTPS sur le serveur ou un relais WSS sécurisé, puis exécutez à nouveau /react web pair.",
   "pair.next.busy": "Attendez quelques secondes, puis appuyez de nouveau sur Appairer.",
   "pair.next.other": "Appuyez de nouveau sur Appairer ou créez un nouveau lien.",
-  "settings.detail_tip": "Avancé ajoute des métriques rares, les valeurs propres à React, la configuration brute et les fichiers de connexion.",
   "settings.browser": "Ce navigateur",
   "settings.no_language": "Aucune langue trouvée",
   "settings.limits": "Limites d'alerte",

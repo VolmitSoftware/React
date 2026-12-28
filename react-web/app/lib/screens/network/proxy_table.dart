@@ -50,7 +50,7 @@ class ProxyTable extends StatelessWidget {
   );
 
   Widget _table(BuildContext context) => Follow<Object>(
-    of: <Watchable>[model, _console.preferences, _console.fleet],
+    of: <Watchable>[model, _console.fleet],
     pick: () => model.tableState,
     builder: (BuildContext context, Object _) =>
         _scrolled(FoldedRows.of(context)),
@@ -126,46 +126,44 @@ class ProxyTable extends StatelessWidget {
       priority: 7,
       width: 120,
     ),
-    if (_console.preferences.advanced) ...<TableColumn<String>>[
-      TableColumn<String>(
-        'address',
-        reactorText(ServersText.detailsAddress),
-        text: (String name) => model.at(name)?.address ?? '',
-        cell: (String name) => _Machine(model.at(name)?.address ?? ''),
-        order: (String name) => model.at(name)?.address,
-        priority: 8,
-        width: 150,
-      ),
-      _named(
-        'loader',
-        ServersText.proxyLoader,
-        (NetworkServer server) => server.loader,
-        priority: 9,
-        width: 80,
-      ),
-      _named(
-        'platform',
-        ServersText.proxyPlatform,
-        (NetworkServer server) => server.platform,
-        priority: 10,
-        width: 80,
-      ),
-      TableColumn<String>(
-        'contact',
-        reactorText(ServersText.proxyLastContact),
-        text: (String name) => switch (_contact(name)) {
-          final DateTime at => stampText(at),
-          null => '',
-        },
-        cell: (String name) => switch (_contact(name)) {
-          final DateTime at => AgeText(at),
-          null => _missing(name),
-        },
-        order: _contact,
-        priority: 11,
-        width: 100,
-      ),
-    ],
+    TableColumn<String>(
+      'address',
+      reactorText(ServersText.detailsAddress),
+      text: (String name) => model.at(name)?.address ?? '',
+      cell: (String name) => _Machine(model.at(name)?.address ?? ''),
+      order: (String name) => model.at(name)?.address,
+      priority: 8,
+      width: 150,
+    ),
+    _named(
+      'loader',
+      ServersText.proxyLoader,
+      (NetworkServer server) => server.loader,
+      priority: 9,
+      width: 80,
+    ),
+    _named(
+      'platform',
+      ServersText.proxyPlatform,
+      (NetworkServer server) => server.platform,
+      priority: 10,
+      width: 80,
+    ),
+    TableColumn<String>(
+      'contact',
+      reactorText(ServersText.proxyLastContact),
+      text: (String name) => switch (_contact(name)) {
+        final DateTime at => stampText(at),
+        null => '',
+      },
+      cell: (String name) => switch (_contact(name)) {
+        final DateTime at => AgeText(at),
+        null => _missing(name),
+      },
+      order: _contact,
+      priority: 11,
+      width: 100,
+    ),
     TableColumn<String>(
       'players',
       reactorText(SharedText.commonPlayers),

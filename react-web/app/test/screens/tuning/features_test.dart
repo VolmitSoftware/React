@@ -4,24 +4,18 @@ import 'package:test/test.dart';
 
 import '../../support/screen_tester.dart';
 
-const Map<String, String> _advanced = <String, String>{
-  'reactor.mode': 'advanced',
-};
-
 ScreenTester _open(
   TestServer server, {
   String address = '/server/s1/tuning',
-  Map<String, String> kept = _advanced,
   double width = 1600,
 }) => ScreenTester.open(
   servers: <TestServer>[server],
   address: address,
-  kept: kept,
   width: width,
 );
 
 PageFind _list(ScreenTester tester) =>
-    tester.page.role('group', 'Features and tweaks');
+    tester.page.role('tabpanel', 'Features and tweaks');
 
 PageFind _switch(ScreenTester tester, String name) =>
     tester.page.role('switch', name);
@@ -90,7 +84,7 @@ void main() {
         .mustExist();
   });
 
-  test('should open the settings of a row in Advanced', () {
+  test('should open the settings of a row', () {
     final ScreenTester tester = _open(TestServer.named('Survival'));
     final PageFind row = _list(tester).button('Mob Stacking');
     expect(row.isExpanded, isFalse);
@@ -101,21 +95,17 @@ void main() {
     tester.page.mustBeSound();
   });
 
-  test('should show switches but no settings in Simple', () {
+  test('should switch with a press on a row without settings', () {
     final TestServer server = TestServer.named('Survival');
-    final ScreenTester tester = _open(server, kept: const <String, String>{});
-    final PageFind row = _list(tester).button('Mob Stacking');
-    expect(row.semantics.expanded, isNull);
-    row.tap();
+    final ScreenTester tester = _open(server);
+    _list(tester).button('Entity Bubbler').tap();
     tester.wait();
-    tester.page.field('Max Stack Size').mustBeGone();
-    expect(server.writes, <String>['PUT features/mob-stacking']);
-    tester.page.tab('Configuration').mustBeGone();
+    expect(server.writes, <String>['PUT tweaks/entity-bubbler']);
   });
 
-  test('should show the settings of a feature with an edit in Simple', () {
+  test('should show the edit of a program in the settings of a row', () {
     final TestServer server = TestServer.named('Survival');
-    final ScreenTester tester = _open(server, kept: const <String, String>{});
+    final ScreenTester tester = _open(server);
     tester.allow(Access.edit);
     final Object? key =
         (tester.call('read', <String, Object?>{
@@ -422,7 +412,6 @@ void main() {
     final ScreenTester tester = ScreenTester.open(
       servers: <TestServer>[first, second],
       address: '/server/s1/tuning',
-      kept: _advanced,
     );
     _list(tester).button('Mob Stacking').tap();
     tester.page.field('Max Stack Size').edit('20');

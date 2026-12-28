@@ -181,7 +181,6 @@ class _Look extends StatelessWidget {
     pick: () => switch (model.picked) {
       final MetricLine line => <Object>[
         line.shape,
-        model.advanced,
         model.madeHere(line.id),
         model.offers.length,
       ].join('\n'),
@@ -370,9 +369,7 @@ class _Figures extends StatelessWidget {
 
   /// "every 10 s, 360 values, stored since 2026-11-02".
   String _taken(SeriesSum? sum) {
-    final MetricHistoryDescriptor? stored = model.advanced
-        ? model.storedOf(line.id)
-        : null;
+    final MetricHistoryDescriptor? stored = model.storedOf(line.id);
     return <String>[
       if (line.lastAt case final DateTime last)
         reactorText(WatchText.metricsLastValue, <String, Object?>{

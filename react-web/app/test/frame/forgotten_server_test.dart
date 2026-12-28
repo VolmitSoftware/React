@@ -33,7 +33,7 @@ void main() {
           TestServer.named('Survival'),
           TestServer.named('Creative', index: 3),
         ],
-        address: '/fleet',
+        address: '/settings',
       );
       tester.wait(const Duration(seconds: 1));
       final List<Notifier> kept = <Notifier>[
@@ -48,7 +48,7 @@ void main() {
       tester.wait(const Duration(seconds: 3));
       tester.page.run(() => tester.console.fleet.remove('s1'));
       tester.wait(const Duration(seconds: 1));
-      tester.go(placeAt(Uri.parse('/fleet')));
+      tester.go(placeAt(Uri.parse('/settings')));
       tester.wait(const Duration(seconds: 1));
       expect(kept.map(_listenersOf).toList(), before);
     });

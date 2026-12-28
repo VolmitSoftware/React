@@ -1,5 +1,4 @@
 import 'package:react_web/state/grants.dart';
-import 'package:react_web/state/preferences.dart';
 import 'package:react_web/ui/ui.dart';
 import 'package:test/test.dart';
 
@@ -69,12 +68,5 @@ void main() {
     survival.down = false;
     tester.wait(const Duration(seconds: 20));
     tester.page.text('may').mustExist();
-  });
-
-  test('should turn to Advanced after a press on the count', () {
-    open();
-    tester.showPart(const HiddenRows(14));
-    tester.page.button('14 more in Advanced').tap();
-    expect(tester.console.preferences.mode, ReactorMode.advanced);
   });
 }

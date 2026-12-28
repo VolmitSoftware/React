@@ -94,7 +94,6 @@ final class ReactConsole {
   final Messages messages = Messages();
   late final FrameState frame = FrameState(layout);
 
-  /// Theme, and Simple or Advanced.
   final Preferences preferences;
   final LayoutStore layout;
   final ServerTagsStore tags;
@@ -306,21 +305,6 @@ final class ReactConsole {
       ? reactorText(one)
       : reactorText(many, <String, Object?>{'count': count});
 
-  /// Switches between Simple and Advanced from outside of Settings.
-  void showMode(ReactorMode mode) {
-    final ReactorMode before = preferences.mode;
-    if (mode == before) return;
-    preferences.mode = mode;
-    messages.done(
-      'mode',
-      reactorText(switch (mode) {
-        ReactorMode.simple => SharedText.toastSimpleOn,
-        ReactorMode.advanced => SharedText.toastAdvancedOn,
-      }),
-      undo: Undo(() => preferences.mode = before),
-    );
-  }
-
   /// Copies [text] and says so. [name] stands for a text that is too long to
   /// repeat.
   Future<void> copy(String text, {String? name}) async {
@@ -390,7 +374,7 @@ final class ReactConsole {
           AlertStore.resolvedKey ||
           AlertStore.thresholdsKey:
         alerts.reload();
-      case Preferences.themeKey || Preferences.modeKey:
+      case Preferences.themeKey:
         preferences.reload();
       case LayoutStore.storageKey:
         layout.reload();

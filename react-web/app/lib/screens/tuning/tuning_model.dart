@@ -11,7 +11,6 @@ import '../../state/config_controller.dart';
 import '../../state/grants.dart';
 import '../../state/messages.dart';
 import '../../state/notifier.dart';
-import '../../state/preferences.dart';
 import '../../state/server_session.dart';
 import '../../ui/gate.dart';
 import 'feature_rows.dart';
@@ -74,13 +73,6 @@ final class TuningModel extends PlaceModel {
     notifyListeners();
   }
 
-  /// The configuration is for Advanced. It shows in Simple as well while it
-  /// is open or has edits, so that no edit hides.
-  bool get offersConfig =>
-      console.preferences.advanced ||
-      tab == TuningTab.config ||
-      editsIn(TuningTab.config) > 0;
-
   int editsIn(TuningTab tab) => switch (tab) {
     TuningTab.features =>
       server.edits.countOf(RevisionKind.features) +
@@ -132,7 +124,6 @@ final class TuningModel extends PlaceModel {
   void showDefaults() {
     final ControlItem? feature = worlds.feature;
     if (feature == null) return;
-    if (!console.preferences.advanced) console.showMode(ReactorMode.advanced);
     features.unfold(feature.id);
     console.route.change(TuningPlace(server.serverId, query: feature.name));
   }
@@ -205,13 +196,12 @@ final class TuningModel extends PlaceModel {
     features,
     worlds.worlds,
     server.edits,
-    console.preferences,
     ...grantSources(console, server),
   ];
 
   @override
   Object? get headerState => (
-    (tab, query, features.kind, saving, unsaved, offersConfig),
+    (tab, query, features.kind, saving, unsaved),
     (
       editsIn(TuningTab.features),
       editsIn(TuningTab.worlds),

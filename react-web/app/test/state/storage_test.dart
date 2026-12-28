@@ -54,7 +54,6 @@ void main() {
           jsonEncode(AlertThresholds.defaults.copyWith(msptWarn: 45).toJson()),
         )
         ..write('reactor.theme', 'dark')
-        ..write('reactor.mode', 'advanced')
         ..write('reactor.chart_range', '6h')
         ..write('reactor.actions.used', '{"collect-garbage":3}');
       final FleetManager fleet = _tab(storage);
@@ -64,9 +63,7 @@ void main() {
       expect(alerts.isAcknowledged('a/tick-time'), isTrue);
       expect(alerts.isAcknowledged('a/gc-time-percent'), isTrue);
       expect(alerts.thresholds.msptWarn, 45);
-      final Preferences preferences = Preferences(storage);
-      expect(preferences.theme, ThemeChoice.dark);
-      expect(preferences.advanced, isTrue);
+      expect(Preferences(storage).theme, ThemeChoice.dark);
       expect(RangePick(storage).range, ChartRange.sixHours);
       expect(UseCounts(storage).read(), <String, int>{'collect-garbage': 3});
       fleet.dispose();

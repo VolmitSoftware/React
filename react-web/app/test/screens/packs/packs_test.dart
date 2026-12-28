@@ -4,9 +4,6 @@ import 'package:test/test.dart';
 
 import '../../support/screen_tester.dart';
 
-const Map<String, String> _advanced = <String, String>{
-  'reactor.mode': 'advanced',
-};
 const String _list = '/server/s1/plugins?tab=packs';
 const String _mover = '$_list&pack=example.adapt-earth-mover';
 const String _text = '''
@@ -20,12 +17,10 @@ id = "towns"
 ScreenTester _open(
   TestServer server, {
   String address = _list,
-  Map<String, String> kept = _advanced,
   TestHost? host,
 }) => ScreenTester.open(
   servers: <TestServer>[server],
   address: address,
-  kept: kept,
   host: host,
 );
 
@@ -56,7 +51,7 @@ void main() {
       tester.page.mustBeSound();
     });
 
-    test('should show the metrics of a pack in Advanced', () {
+    test('should show the metrics of a pack', () {
       final ScreenTester tester = _open(TestServer.named('Survival'));
       _table(tester).button(RegExp('^Contents, Adapt Earth Mover')).tap();
       final PageFind metrics = tester.page.role(
@@ -65,15 +60,6 @@ void main() {
       );
       metrics.text('plugin-api-example-execution-ops').mustExist();
       expect(metrics.text('Available').count, 3);
-    });
-
-    test('should show no metrics in Simple', () {
-      final ScreenTester tester = _open(
-        TestServer.named('Survival'),
-        kept: const <String, String>{},
-      );
-      _table(tester).link(RegExp('^Adapt Earth Mover')).mustExist();
-      _table(tester).button(RegExp('Adapt Earth Mover')).mustBeGone();
     });
 
     test('should lead to the first pack when there is none', () {
@@ -380,7 +366,6 @@ void main() {
       final ScreenTester tester = ScreenTester.open(
         servers: <TestServer>[first, second],
         address: '$_list&pack=new',
-        kept: _advanced,
       );
       _field(tester).edit(_text);
       tester.go(PacksPlace(second.id, pack: PacksPlace.newPack));

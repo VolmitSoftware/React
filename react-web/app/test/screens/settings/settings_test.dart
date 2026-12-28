@@ -29,17 +29,6 @@ void main() {
     expect(tester.host.kept.read(Preferences.themeKey), 'system');
   });
 
-  test('should switch the detail and take that back', () {
-    final ScreenTester tester = _open();
-    final PageFind detail = tester.page.role('radiogroup', 'Detail');
-    detail.role('radio', 'Advanced').tap();
-    tester.wait();
-    expect(tester.host.kept.read(Preferences.modeKey), 'advanced');
-    tester.page.button('Undo').tap();
-    tester.wait();
-    expect(detail.role('radio', 'Simple').isChecked, isTrue);
-  });
-
   test('should follow what another tab has chosen', () {
     final ScreenTester tester = _open();
     tester.host.kept.write(Preferences.themeKey, 'light');
@@ -224,7 +213,7 @@ void main() {
       expect(tester.console.alerts.open, hasLength(2));
     });
 
-    test('should show all of them in Simple as well', () {
+    test('should show all of them', () {
       final ScreenTester tester = _open();
       expect(tester.page.role('spinbutton').count, 7);
       tester.page.text('Critical from 70').mustExist();

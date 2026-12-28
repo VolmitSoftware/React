@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "서버의 HTTPS 역방향 프록시 또는 보안 WSS 릴레이를 사용한 후 /react web pair를 다시 실행하세요.",
   "pair.next.busy": "몇 초 기다린 다음 페어링을 다시 누르세요.",
   "pair.next.other": "페어링을 다시 누르거나 새 링크를 만드세요.",
-  "settings.detail_tip": "고급은 드문 지표, React 자체 값, 원시 구성, 연결 파일을 추가합니다.",
   "settings.browser": "이 브라우저",
   "settings.no_language": "언어를 찾을 수 없음",
   "settings.limits": "알림 한계값",

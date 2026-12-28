@@ -156,7 +156,6 @@
   "worlds.contradict": "Limity świata {world} nie pasują do siebie.",
   "worlds.defaults": "Domyślne dla wszystkich światów:",
   "config.tab": "Konfiguracja",
-  "config.in_advanced": "Plik konfiguracji w trybie zaawansowanym",
   "config.plugin_language": "Język wtyczki",
   "plugins.loading": "Wczytywanie listy",
   "plugins.one": "1 wtyczka",

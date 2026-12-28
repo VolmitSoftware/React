@@ -7,8 +7,8 @@ environment:
   sdk: ^3.13.0
 
 dependencies:
-  arcane_ui: ^0.7.0
-  arcane_ui_jaspr: ^0.7.0
+  arcane_ui: ^0.7.1
+  arcane_ui_jaspr: ^0.7.1
   http: ^1.6.0
   jaspr: 0.23.5
   mcp_link:

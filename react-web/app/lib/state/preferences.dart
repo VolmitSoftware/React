@@ -1,5 +1,4 @@
-/// How a person wants the page to look and how much it shows, kept per
-/// browser.
+/// How a person wants the page to look, kept per browser.
 library;
 
 import 'fleet_storage.dart';
@@ -18,27 +17,14 @@ enum ThemeChoice {
   };
 }
 
-/// Simple shows what an admin checks every day, Advanced also the views for
-/// experts. It only hides: rights and data stay the same.
-enum ReactorMode {
-  simple,
-  advanced;
-
-  static ReactorMode parse(String? stored) =>
-      stored == advanced.name ? advanced : simple;
-}
-
 class Preferences extends Notifier {
   Preferences(this._storage)
-    : _theme = ThemeChoice.parse(_read(_storage, themeKey)),
-      _mode = ReactorMode.parse(_read(_storage, modeKey));
+    : _theme = ThemeChoice.parse(_read(_storage, themeKey));
 
   static const String themeKey = 'reactor.theme';
-  static const String modeKey = 'reactor.mode';
 
   final FleetStorage _storage;
   ThemeChoice _theme;
-  ReactorMode _mode;
 
   ThemeChoice get theme => _theme;
 
@@ -49,24 +35,11 @@ class Preferences extends Notifier {
     notifyListeners();
   }
 
-  ReactorMode get mode => _mode;
-
-  bool get advanced => _mode == ReactorMode.advanced;
-
-  set mode(ReactorMode next) {
-    if (next == _mode) return;
-    _mode = next;
-    _write(modeKey, next.name);
-    notifyListeners();
-  }
-
   /// Takes over what another tab has written.
   void reload() {
     final ThemeChoice theme = ThemeChoice.parse(_read(_storage, themeKey));
-    final ReactorMode mode = ReactorMode.parse(_read(_storage, modeKey));
-    if (theme == _theme && mode == _mode) return;
+    if (theme == _theme) return;
     _theme = theme;
-    _mode = mode;
     notifyListeners();
   }
 

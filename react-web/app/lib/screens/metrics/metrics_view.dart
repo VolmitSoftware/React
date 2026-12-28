@@ -115,7 +115,7 @@ class MetricsView extends PlaceView<MetricsModel> {
         );
       },
     ),
-    if (model.advanced && !line.id.contains(':'))
+    if (!line.id.contains(':'))
       Builder(
         builder: (BuildContext context) {
           final WorkColors c = WorkColors.of(context);
@@ -418,15 +418,14 @@ class _RowsState extends State<_Rows> {
           ),
   );
 
-  Widget _table(MetricsModel model) => Follow<(bool, String, int, bool)>(
+  Widget _table(MetricsModel model) => Follow<(bool, String, bool)>(
     of: <Watchable>[model],
     pick: () => (
       model.headings.isEmpty,
       model.query.trim(),
-      model.hidden,
-      model.advanced && model.group == MetricGroup.host && !model.searching,
+      model.group == MetricGroup.host && !model.searching,
     ),
-    builder: (BuildContext context, (bool, String, int, bool) now) => StyledBox(
+    builder: (BuildContext context, (bool, String, bool) now) => StyledBox(
       styles: const <BoxStyle>[_content],
       children: <Widget>[
         if (!now.$1)
@@ -442,8 +441,7 @@ class _RowsState extends State<_Rows> {
             searchId: 'metric-search',
             clear: () => model.search(''),
           ),
-        if (now.$3 > 0) HiddenRows(now.$3),
-        if (now.$4) HostFacts(model),
+        if (now.$3) HostFacts(model),
       ],
     ),
   );

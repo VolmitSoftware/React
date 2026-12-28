@@ -156,7 +156,6 @@
   "worlds.contradict": "Các giới hạn của {world} không khớp với nhau.",
   "worlds.defaults": "Mặc định cho mọi thế giới:",
   "config.tab": "Cấu hình",
-  "config.in_advanced": "Tệp cấu hình trong Nâng cao",
   "config.plugin_language": "Ngôn ngữ của plugin",
   "plugins.loading": "Đang tải danh sách",
   "plugins.one": "1 plugin",

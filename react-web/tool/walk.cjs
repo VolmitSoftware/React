@@ -12,20 +12,18 @@ const sampleServers = require('./sample_api.cjs');
 // [address, name, what to do there, only in windows narrower than this].
 const parts = Object.fromEntries(['frame', 'servers', 'watch', 'code', 'operate']
   .map(part => [part, require(`./places/${part}.cjs`)]));
-const advanced = {'reactor.mode': 'advanced'};
 const themes = [{dark: true, opens: true}, {dark: false}];
 const sizes = [{width: 1600, height: 1000}, {width: 768, height: 1024, coarse: true}, {width: 390, height: 844, coarse: true}];
 const windows = [
   ...['hosted', 'disk'].flatMap(build => sizes.flatMap(size => themes.map(theme => ({build, ...size, ...theme})))),
-  // Everything shows, long words, the other direction, and a window of 1440
-  // pixels with the page at twice its size.
-  {build: 'disk', width: 1440, height: 900, dark: false, storage: advanced, opens: true},
-  {build: 'disk', width: 390, height: 844, coarse: true, storage: advanced, opens: true},
-  {build: 'disk', width: 1080, height: 800, locale: 'de-DE', storage: advanced},
-  {build: 'disk', width: 390, height: 844, coarse: true, dark: false, locale: 'de-DE', storage: advanced},
-  {build: 'disk', width: 1440, height: 900, locale: 'he-IL', storage: advanced},
+  // Long words, the other direction, and a window of 1440 pixels with the page
+  // at twice its size.
+  {build: 'disk', width: 1440, height: 900, dark: false, opens: true},
+  {build: 'disk', width: 1080, height: 800, locale: 'de-DE'},
+  {build: 'disk', width: 390, height: 844, coarse: true, dark: false, locale: 'de-DE'},
+  {build: 'disk', width: 1440, height: 900, locale: 'he-IL'},
   {build: 'disk', width: 390, height: 844, coarse: true, locale: 'he-IL'},
-  {build: 'disk', width: 720, height: 450, storage: advanced, note: '200 %'},
+  {build: 'disk', width: 720, height: 450, note: '200 %'},
 ];
 
 const option = name => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null;
@@ -37,12 +35,11 @@ const chosen = windows.filter(each => (!build || each.build === build) && (!size
   && (!short || each.build === 'hosted' && each.dark === (each.width !== 768)));
 
 const wrong = [];
-const kindOf = ({build, width, dark = true, locale = 'en-US', storage, note}) =>
-  [build, width, dark ? 'dark' : 'light', locale.slice(0, 2), storage && 'Advanced', note].filter(Boolean).join(' ');
+const kindOf = ({build, width, dark = true, locale = 'en-US', note}) =>
+  [build, width, dark ? 'dark' : 'light', locale.slice(0, 2), note].filter(Boolean).join(' ');
 const answers = build => build === 'hosted' ? {...sampleServers().options, hosted: true} : {};
 const begin = async options => {
-  const {storage, ...more} = answers(options.build);
-  const opened = await open({...options, ...more, storage: {...storage, ...options.storage}});
+  const opened = await open({...options, ...answers(options.build)});
   await opened.page.waitForFunction(() => !document.getElementById('start'));
   await opened.page.getByRole('main').waitFor();
   return opened;
@@ -145,7 +142,7 @@ async function work(options) {
 (async () => {
   for (const options of chosen) {
     const before = wrong.length, began = Date.now();
-    const works = options.dark && !options.storage && !options.locale && options.width !== 768 && (!only || only === 'tasks');
+    const works = options.dark && !options.locale && options.width !== 768 && (!only || only === 'tasks');
     if (only === 'tasks' && !works) continue;
     if (only !== 'tasks') await visit(options);
     if (works) await work(options);

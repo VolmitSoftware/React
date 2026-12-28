@@ -156,7 +156,6 @@
   "worlds.contradict": "{world} sınırları birbiriyle uyuşmuyor.",
   "worlds.defaults": "Tüm dünyaların varsayılanları:",
   "config.tab": "Yapılandırma",
-  "config.in_advanced": "Gelişmiş modda yapılandırma dosyası",
   "config.plugin_language": "Eklentinin dili",
   "plugins.loading": "Liste yükleniyor",
   "plugins.one": "1 eklenti",

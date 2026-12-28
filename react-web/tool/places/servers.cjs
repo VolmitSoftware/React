@@ -11,11 +11,7 @@ const link = `https://react.test/pair#RCT3.${Buffer.from(JSON.stringify({
 })).toString('base64url')}`;
 
 const press = (role, name) => page => page.getByRole(role, {name}).first().click({timeout: 3000});
-// Servers has this menu only in Advanced.
-const more = async page => {
-  const button = page.getByRole('button', {name: 'More actions', exact: true});
-  if (await button.count()) await button.first().click({timeout: 3000});
-};
+const more = page => page.getByRole('button', {name: 'More actions', exact: true}).first().click({timeout: 3000});
 const paste = page => page.getByRole('textbox', {name: 'Pairing link'}).fill(link);
 
 module.exports = [

@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "サーバーに HTTPS リバースプロキシを設定するか、安全な WSS リレーを使用してから、/react web pair を再実行してください。",
   "pair.next.busy": "数秒待ってから、もう一度ペアリングを押してください。",
   "pair.next.other": "もう一度ペアリングを押すか、新しいリンクを作成してください。",
-  "settings.detail_tip": "詳細では、まれなメトリクス、React 自身の値、生の設定、接続ファイルが加わります。",
   "settings.browser": "このブラウザー",
   "settings.no_language": "言語が見つかりません",
   "settings.limits": "アラートのしきい値",

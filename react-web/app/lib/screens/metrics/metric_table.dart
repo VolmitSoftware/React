@@ -52,12 +52,7 @@ class MetricTable extends StatelessWidget {
       builder: (BuildContext context, bool phone) => Follow<Object?>(
         of: <Watchable>[model],
         // The model tells only when rows change.
-        pick: () => (
-          model.headings,
-          model.picked?.id,
-          model.systemOpen,
-          model.advanced,
-        ),
+        pick: () => (model.headings, model.picked?.id, model.systemOpen),
         builder: (BuildContext context, Object? _) => _table(phone, small),
       ),
     ),
@@ -98,7 +93,7 @@ class MetricTable extends StatelessWidget {
         model.console.alerts,
         ?model.host,
       ],
-      arrangedBy: (model.group, model.query, model.advanced),
+      arrangedBy: (model.group, model.query),
       tools: (MetricLine line) => <RowTool>[
         if (line.onMap && model.onMap(line.id))
           RowTool(
@@ -114,7 +109,6 @@ class MetricTable extends StatelessWidget {
   }
 
   List<TableColumn<MetricLine>> _columns(bool small) {
-    final bool advanced = model.advanced;
     final String span = reactorText(
       WatchText.metricsLastMinutes,
       <String, Object?>{'count': kLiveMinutes},
@@ -127,7 +121,7 @@ class MetricTable extends StatelessWidget {
         width: 150,
         share: 1,
       ),
-      if (advanced) _idColumn(),
+      _idColumn(),
       TableColumn<MetricLine>(
         'now',
         reactorText(WatchText.metricsNow),
@@ -150,19 +144,18 @@ class MetricTable extends StatelessWidget {
         width: small ? 108 : 176,
         end: true,
       ),
-      if (advanced)
-        TableColumn<MetricLine>(
-          'values',
-          reactorText(WatchText.metricsValues),
-          text: (MetricLine line) => switch (model.sampleOf(line.id)) {
-            final SamplerSample sample => '${sample.history.length}',
-            null => '',
-          },
-          spoken: false,
-          priority: 5,
-          width: 64,
-          end: true,
-        ),
+      TableColumn<MetricLine>(
+        'values',
+        reactorText(WatchText.metricsValues),
+        text: (MetricLine line) => switch (model.sampleOf(line.id)) {
+          final SamplerSample sample => '${sample.history.length}',
+          null => '',
+        },
+        spoken: false,
+        priority: 5,
+        width: 64,
+        end: true,
+      ),
     ];
   }
 
@@ -206,7 +199,7 @@ class MetricTable extends StatelessWidget {
       priority: 1,
       end: true,
     ),
-    if (model.advanced) _idColumn(),
+    _idColumn(),
   ];
 
   TableColumn<MetricLine> _idColumn() => TableColumn<MetricLine>(

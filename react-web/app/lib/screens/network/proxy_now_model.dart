@@ -115,7 +115,6 @@ final class ProxyNowModel extends PlaceModel {
       for (final String name in names) '$name ${sessionOf(name)?.key ?? ''}',
     ].join('\n'),
     _sort,
-    console.preferences.advanced,
   );
 
   @override

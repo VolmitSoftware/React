@@ -5,11 +5,8 @@ import '../../console.dart';
 import '../../frame/frame_state.dart';
 import '../../localization/reactor_text.dart';
 import '../../localization/text/operate_text.dart';
-import '../../localization/text/shared_text.dart';
-import '../../routes/place.dart';
 import '../../state/grants.dart';
 import '../../state/notifier.dart';
-import '../../state/preferences.dart';
 import '../../ui/ui.dart';
 import 'feature_row_view.dart';
 import 'feature_rows.dart';
@@ -35,10 +32,9 @@ class FeatureList extends StatelessWidget {
       isEmpty: () => features.loads.hasValue && features.count == 0,
       empty: (BuildContext _) =>
           WorkEmpty(title: reactorText(OperateText.optimizationNoneAvailable)),
-      builder: (BuildContext context) => Follow<(int, String?, bool, bool)>(
+      builder: (BuildContext context) => Follow<(int, String?, bool)>(
         of: <Watchable>[
           features,
-          console.preferences,
           console.frame,
           ...grantSources(console, model.server),
         ],
@@ -48,13 +44,11 @@ class FeatureList extends StatelessWidget {
             Allowed() => null,
             Refused(:final String reason) => reason,
           },
-          console.preferences.advanced,
           console.frame.fit == FrameFit.phone,
         ),
-        builder: (BuildContext context, (int, String?, bool, bool) now) =>
+        builder: (BuildContext context, (int, String?, bool) now) =>
             PlaceScroll(
               id: 'tuning-list',
-              width: features.groups.isEmpty ? null : settingsWidth,
               child: features.groups.isEmpty ? _none() : _list(now),
             ),
       ),
@@ -70,17 +64,22 @@ class FeatureList extends StatelessWidget {
     clear: model.showAll,
   );
 
-  Widget _list((int, String?, bool, bool) now) {
-    final (int version, String? reason, bool advanced, bool phone) = now;
+  Widget _list((int, String?, bool) now) {
+    final (int version, String? reason, bool phone) = now;
     final FeaturesModel features = model.features;
     final Grant grant = reason == null ? const Allowed() : Refused(reason);
-    return StyledBox(
+    return WorkColumns(
+      heights: <int>[
+        for (final FeatureGroup group in features.groups)
+          features.isFolded(group) ? 1 : group.rows.length + 1,
+      ],
       children: <Widget>[
-        WorkList(
-          label: reactorText(SharedText.searchFeatures),
-          onKey: (KeyPress press, String id) => _onKey(press, id, grant),
-          children: <Widget>[
-            for (final FeatureGroup group in features.groups) ...<Widget>[
+        for (final FeatureGroup group in features.groups)
+          WorkList(
+            key: ValueKey<String>(group.category),
+            label: group.category,
+            onKey: (KeyPress press, String id) => _onKey(press, id, grant),
+            children: <Widget>[
               WorkRow(
                 key: ValueKey<String>('group ${group.category}'),
                 id: 'group-${group.category}',
@@ -105,24 +104,8 @@ class FeatureList extends StatelessWidget {
               ),
               if (!features.isFolded(group))
                 for (final (int index, FeatureRow row) in group.rows.indexed)
-                  _row(
-                    row,
-                    grant,
-                    advanced,
-                    version,
-                    phone: phone,
-                    odd: index.isOdd,
-                  ),
+                  _row(row, grant, version, phone: phone, odd: index.isOdd),
             ],
-          ],
-        ),
-        if (!advanced)
-          AdvancedLine(
-            reactorText(OperateText.configInAdvanced),
-            onTap: () {
-              model.console.showMode(ReactorMode.advanced);
-              model.show(TuningTab.config);
-            },
           ),
       ],
     );
@@ -131,14 +114,11 @@ class FeatureList extends StatelessWidget {
   Widget _row(
     FeatureRow row,
     Grant grant,
-    bool advanced,
     int version, {
     required bool phone,
     required bool odd,
   }) {
-    // No edit hides, a prepared one of a program neither.
-    final bool unfolds =
-        (advanced || row.edits > 0) && row.item.knobs.isNotEmpty;
+    final bool unfolds = row.item.knobs.isNotEmpty;
     final bool open = unfolds && model.features.isOpen(row);
     return WorkMemo(
       key: ValueKey<String>(row.key),

@@ -1,5 +1,4 @@
 import 'package:react_web/state/fleet_manager.dart';
-import 'package:react_web/state/preferences.dart';
 import 'package:test/test.dart';
 
 import '../../support/screen_tester.dart';
@@ -9,12 +8,10 @@ const Duration _answers = Duration(seconds: 5);
 ScreenTester _open(
   List<TestServer> servers, {
   String address = '/fleet?edit=s1',
-  bool advanced = false,
 }) {
   final ScreenTester tester = ScreenTester.open(
     servers: servers,
     address: address,
-    kept: <String, String>{if (advanced) Preferences.modeKey: 'advanced'},
   );
   tester.wait(_answers);
   return tester;
@@ -123,7 +120,6 @@ void main() {
     dock.text(RegExp('^Paper')).mustExist();
     dock.text('Operator').mustExist();
     dock.text('Run actions and switch features').mustExist();
-    dock.button('Copy Fingerprint').mustBeGone();
     dock.text('Pairing ends').mustExist();
     dock.text(RegExp(r'^\d{4}-\d\d-\d\d unless used$')).mustExist();
     tester.page.mustBeSound();
@@ -139,11 +135,8 @@ void main() {
     dock.button('Pair again').mustExist();
   });
 
-  test('should show the fingerprint in Advanced', () {
-    final ScreenTester tester = _open(<TestServer>[
-      survival,
-      creative,
-    ], advanced: true);
+  test('should copy the fingerprint', () {
+    final ScreenTester tester = _open(<TestServer>[survival, creative]);
     tester.page.button('Copy Fingerprint').tap();
     tester.wait();
     expect(tester.host.copied, <String>[survival.profile.fingerprint]);

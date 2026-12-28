@@ -69,14 +69,12 @@ void main() {
     List<MetricHistoryDescriptor> catalog = const <MetricHistoryDescriptor>[],
     List<EnvironmentMount> mounts = const <EnvironmentMount>[],
     List<PluginApiPack> packs = const <PluginApiPack>[],
-    Set<String> kept = const <String>{},
   }) => MetricSource(
     snapshot: _frame(values),
     seen: seen,
     catalog: catalog,
     mounts: mounts,
     packs: packs,
-    kept: kept,
   );
 
   List<String> idsOf(List<MetricHeading> headings) => <String>[
@@ -85,8 +83,10 @@ void main() {
   ];
 
   test('a costly mod that comes later goes under the others', () {
-    List<String> mods(Map<String, double> values) =>
-        idsOf(source(values).headings(MetricGroup.world, advanced: false));
+    List<String> mods(Map<String, double> values) => <String>[
+      for (final String id in idsOf(source(values).headings(MetricGroup.world)))
+        if (id.startsWith('worldgen-mod-')) id,
+    ];
     expect(
       mods(<String, double>{'worldgen-mod-b': 5, 'worldgen-mod-a': 2}),
       <String>['worldgen-mod-b', 'worldgen-mod-a'],
@@ -101,38 +101,18 @@ void main() {
     );
   });
 
-  test('Simple leaves out what has no reading, Advanced says why', () {
+  test('what has no reading says when it had the last one', () {
     final MetricSource some = source(
       <String, double>{'ticks-per-second': 20},
       catalog: <MetricHistoryDescriptor>[_stored('tick-time')],
     );
-    expect(idsOf(some.headings(MetricGroup.ticks, advanced: false)), <String>[
-      'ticks-per-second',
-    ]);
     final MetricLine tick = some
-        .headings(MetricGroup.ticks, advanced: true)
+        .headings(MetricGroup.ticks)
         .first
         .lines
         .singleWhere((MetricLine line) => line.id == 'tick-time');
     expect(tick.missing, isTrue);
     expect(tick.lastAt, DateTime(2026, 2, 3));
-    expect(some.hidden(MetricGroup.ticks), greaterThan(5));
-  });
-
-  test('a pick keeps its row in Simple', () {
-    final Map<String, double> values = <String, double>{
-      'ticks-per-second': 20,
-      'tick-spike-rate': 1,
-    };
-    expect(
-      idsOf(
-        source(
-          values,
-          kept: <String>{'tick-spike-rate'},
-        ).headings(MetricGroup.ticks, advanced: false),
-      ),
-      <String>['ticks-per-second', 'tick-spike-rate'],
-    );
   });
 
   test('disks stand in for the space of the server folder', () {
@@ -143,19 +123,19 @@ void main() {
         _mount('/proc', type: 'proc'),
       ],
     );
-    expect(idsOf(some.headings(MetricGroup.host, advanced: false)), <String>[
-      mountId('/srv'),
-    ]);
+    expect(
+      idsOf(some.headings(MetricGroup.host)),
+      allOf(contains(mountId('/srv')), isNot(contains('disk-usable'))),
+    );
     final MetricHeading system = some
-        .headings(MetricGroup.host, advanced: true)
+        .headings(MetricGroup.host)
         .singleWhere((MetricHeading each) => each.folds);
     expect(idsOf(<MetricHeading>[system]), <String>[mountId('/proc')]);
     expect(
       idsOf(
-        source(<String, double>{'disk-usable': 4})
-            .headings(MetricGroup.host, advanced: false),
+        source(<String, double>{'disk-usable': 4}).headings(MetricGroup.host),
       ),
-      <String>['disk-usable'],
+      contains('disk-usable'),
     );
   });
 
@@ -164,25 +144,22 @@ void main() {
       const <String, double>{},
       packs: <PluginApiPack>[_pack()],
     );
-    expect(some.headings(MetricGroup.plugins, advanced: false), isEmpty);
-    final MetricHeading shop = some
-        .headings(MetricGroup.plugins, advanced: true)
-        .single;
+    final MetricHeading shop = some.headings(MetricGroup.plugins).single;
     expect(shop.title, 'Shop pack');
     expect(shop.lines.single.name, 'Sales');
     expect(shop.lines.single.reason, 'plugin-missing');
     expect(some.groupOf('api-shop-sales'), MetricGroup.plugins);
   });
 
-  test('what only the history knows is found by its name', () {
+  test('what only the history knows has a row and is found by its name', () {
     final MetricSource some = source(
       <String, double>{'ticks-per-second': 20},
       catalog: <MetricHistoryDescriptor>[
         _stored('gone-rate', name: 'Gone Rate'),
       ],
     );
-    expect(idsOf(some.headings(MetricGroup.other, advanced: false)), isEmpty);
-    expect(idsOf(some.found('gone', advanced: false)), <String>['gone-rate']);
+    expect(idsOf(some.headings(MetricGroup.other)), <String>['gone-rate']);
+    expect(idsOf(some.found('gone')), <String>['gone-rate']);
     expect(some.lineOf('gone-rate').name, 'Gone Rate');
   });
 
@@ -198,10 +175,8 @@ void main() {
       'disk-read-rate': 1,
       'disk-write-rate': 1,
     });
-    expect(idsOf(some.found('disk  READ', advanced: false)), <String>[
-      'disk-read-rate',
-    ]);
-    expect(idsOf(some.found('disk ping', advanced: true)), isEmpty);
+    expect(idsOf(some.found('disk  READ')), <String>['disk-read-rate']);
+    expect(idsOf(some.found('disk ping')), isEmpty);
   });
 
   test('a percentile has a short name beside its line', () {

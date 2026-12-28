@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "השתמשו בפרוקסי הפוך עם HTTPS בשרת או בממסר WSS מאובטח, ואז הפעילו שוב את ‎/react web pair‎.",
   "pair.next.busy": "המתן כמה שניות, ואז לחץ שוב צמד.",
   "pair.next.other": "לחץ שוב צמד, או צור קישור חדש.",
-  "settings.detail_tip": "מתקדם מוסיף מדדים נדירים, את הערכים של React עצמו, תצורה גולמית וקובצי חיבור.",
   "settings.browser": "הדפדפן הזה",
   "settings.no_language": "לא נמצאה שפה",
   "settings.limits": "ספי התראה",

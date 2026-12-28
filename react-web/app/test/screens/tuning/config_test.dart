@@ -4,19 +4,10 @@ import 'package:test/test.dart';
 
 import '../../support/screen_tester.dart';
 
-const Map<String, String> _advanced = <String, String>{
-  'reactor.mode': 'advanced',
-};
-
 ScreenTester _open(
   TestServer server, {
   String address = '/server/s1/tuning?tab=config',
-  Map<String, String> kept = _advanced,
-}) => ScreenTester.open(
-  servers: <TestServer>[server],
-  address: address,
-  kept: kept,
-);
+}) => ScreenTester.open(servers: <TestServer>[server], address: address);
 
 PageFind _main(ScreenTester tester) => tester.page.role('main');
 
@@ -187,20 +178,6 @@ void main() {
     _main(tester).field('Worlds').mustBeGone();
   });
 
-  test('should lead from Simple to the file', () {
-    final ScreenTester tester = _open(
-      TestServer.named('Survival'),
-      address: '/server/s1/tuning',
-      kept: const <String, String>{},
-    );
-    tester.page.tab('Configuration').mustBeGone();
-    tester.page.button('Configuration file in Advanced').tap();
-    tester.wait();
-    expect(tester.page.tab('Configuration').isSelected, isTrue);
-    _main(tester).field('Tick Budget').mustExist();
-    tester.page.text(RegExp('Advanced')).mustExist();
-  });
-
   group('preset', () {
     test('should say what it changes before it applies', () {
       final TestServer server = TestServer.named('Survival');
@@ -308,7 +285,6 @@ void main() {
     final ScreenTester tester = ScreenTester.open(
       servers: <TestServer>[first, second],
       address: '/server/s1/tuning?tab=config',
-      kept: _advanced,
     );
     _main(tester).field('Tick Budget').edit('40');
     tester.page.link(RegExp('Creative')).first.tap();

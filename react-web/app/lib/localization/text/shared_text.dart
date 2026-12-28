@@ -407,13 +407,6 @@ enum SharedText implements ReactorText {
   toastFileFailed('toast.file_failed', 'Could not save {name}', <String>{
     'name',
   }),
-  toastAdvancedOn('toast.advanced_on', 'Advanced is on'),
-  toastSimpleOn('toast.simple_on', 'Simple is on'),
-  gateMoreInAdvanced(
-    'gate.more_in_advanced',
-    '{count} more in Advanced',
-    <String>{'count'},
-  ),
   staleFrom('stale.from', 'From {time}', <String>{'time'}),
   ageOrLonger('age.or_longer', '{age} or longer', <String>{'age'}),
   valueNone('value.none', 'no value'),
@@ -444,7 +437,6 @@ enum SharedText implements ReactorText {
   searchOnMap('search.on_map', 'Show {place} on the map', <String>{'place'}),
   searchSetting('search.setting', '{name}: {value}', <String>{'name', 'value'}),
   settingsMatchSystem('settings.match_system', 'Match system'),
-  settingsDetail('settings.detail', 'Detail'),
   errorPackTaken(
     'error.pack_taken',
     'The id {id} belongs to another pack.',
@@ -500,8 +492,6 @@ enum SharedText implements ReactorText {
   shellAllServers('shell.all_servers', 'All servers'),
   shellNavOperate('shell.nav.operate', 'Operate'),
   shellSkipToContent('shell.skip_to_content', 'Skip to content'),
-  modeSimple('mode.simple', 'Simple'),
-  modeAdvanced('mode.advanced', 'Advanced'),
   commonCancel('common.cancel', 'Cancel'),
   commonMoreActions('common.more_actions', 'More actions'),
   commonLoading('common.loading', 'Loading'),

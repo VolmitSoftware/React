@@ -101,13 +101,6 @@ final class FirstSeen {
     final Iterable<String> kept = known.where(there.contains);
     return (atMost == null ? kept : kept.take(atMost)).toList();
   }
-
-  /// Whether [id] was ever worth a row, which it then keeps.
-  bool once(String id, {required bool now}) {
-    final List<String> known = _seen['once'] ??= <String>[];
-    if (now && !known.contains(id)) known.add(id);
-    return known.contains(id);
-  }
 }
 
 /// "disk-write-rate" as "Disk write rate", for a metric that the server gives
@@ -132,7 +125,6 @@ final class MetricSource {
     this.packs = const <PluginApiPack>[],
     this.mounts = const <EnvironmentMount>[],
     this.measured = const <String>{},
-    this.kept = const <String>{},
   });
 
   final ServerSnapshot snapshot;
@@ -144,9 +136,6 @@ final class MetricSource {
 
   /// Samplers that the host facts stand in for.
   final Set<String> measured;
-
-  /// What a person has picked. Those rows show without Advanced as well.
-  final Set<String> kept;
 
   late final Map<String, MetricHistoryDescriptor> _stored =
       <String, MetricHistoryDescriptor>{
@@ -212,79 +201,69 @@ final class MetricSource {
       ? MetricGroup.plugins
       : metricGroupOf(id);
 
-  /// The headings of [group]. Without [advanced] what an operator looks at.
-  List<MetricHeading> headings(MetricGroup group, {required bool advanced}) =>
-      switch (group) {
-        MetricGroup.all => <MetricHeading>[
-          for (final MetricGroup each in MetricGroup.values)
-            if (each != MetricGroup.all) ...headings(each, advanced: advanced),
-        ],
-        _ when group.advanced && !advanced => <MetricHeading>[
-          for (final MetricHeading heading in headings(group, advanced: true))
-            MetricHeading(heading.id, group, heading.title, <MetricLine>[
-              for (final MetricLine line in heading.lines)
-                if (kept.contains(line.id)) line,
-            ]),
-        ],
-        MetricGroup.plugins => _plugins(advanced: advanced),
-        MetricGroup.other => _other(),
-        _ => _fixed(group, advanced: advanced),
-      }.where((MetricHeading each) => each.lines.isNotEmpty).toList();
+  List<MetricHeading> headings(MetricGroup group) => switch (group) {
+    MetricGroup.all => <MetricHeading>[
+      for (final MetricGroup each in MetricGroup.values)
+        if (each != MetricGroup.all) ...headings(each),
+    ],
+    MetricGroup.plugins => _plugins(),
+    MetricGroup.other => _other(),
+    _ => _fixed(group),
+  }.where((MetricHeading each) => each.lines.isNotEmpty).toList();
 
-  List<MetricHeading> _fixed(MetricGroup group, {required bool advanced}) =>
-      <MetricHeading>[
-        for (final (int index, MetricSection section)
-            in kMetricGroups[group]!.indexed) ...<MetricHeading>[
-          MetricHeading(
+  List<MetricHeading> _fixed(MetricGroup group) => <MetricHeading>[
+    for (final (int index, MetricSection section)
+        in kMetricGroups[group]!.indexed) ...<MetricHeading>[
+      MetricHeading(
+        '${group.name}-$index',
+        group,
+        switch (section.title) {
+          final ReactorText title => reactorText(title),
+          null => null,
+        },
+        <MetricLine>[
+          if (_holdsDisks(section))
+            for (final EnvironmentMount mount in mounts)
+              if (!mount.isSystem) _mount(mount),
+          for (final MetricRow row in section.rows)
+            if (_shows(row)) _line(row),
+          for (final String id in seen.order(
             '${group.name}-$index',
-            group,
-            switch (section.title) {
-              final ReactorText title => reactorText(title),
-              null => null,
-            },
-            <MetricLine>[
-              if (_holdsDisks(section))
-                for (final EnvironmentMount mount in mounts)
-                  if (!mount.isSystem) _mount(mount),
-              for (final MetricRow row in section.rows)
-                if (_shows(row, advanced: advanced)) _line(row),
-              for (final String id in seen.order(
-                '${group.name}-$index',
-                samplersWithPrefix(
-                  snapshot,
-                  section.prefixes,
-                ).map((SamplerSample sample) => sample.id),
-                atMost: section.atMost,
-              ))
-                _line(metricRow(id)),
-            ],
-          ),
-          if (advanced && _holdsDisks(section))
-            MetricHeading(
-              kSystemMounts,
-              group,
-              reactorText(WatchText.environmentSystemMounts),
-              <MetricLine>[
-                for (final EnvironmentMount mount in mounts)
-                  if (mount.isSystem) _mount(mount),
-              ],
-              folds: true,
-            ),
+            samplersWithPrefix(
+              snapshot,
+              section.prefixes,
+            ).map((SamplerSample sample) => sample.id),
+            atMost: section.atMost,
+          ))
+            _line(metricRow(id)),
         ],
-      ];
+      ),
+      if (_holdsDisks(section))
+        MetricHeading(
+          kSystemMounts,
+          group,
+          reactorText(WatchText.environmentSystemMounts),
+          <MetricLine>[
+            for (final EnvironmentMount mount in mounts)
+              if (mount.isSystem) _mount(mount),
+          ],
+          folds: true,
+        ),
+    ],
+  ];
+
+  /// A row that this server never filled only takes room. Until the first
+  /// values are there, nobody knows which those are.
+  bool _shows(MetricRow row) => row.id == _usable && mounts.isNotEmpty
+      ? false
+      : snapshot.byId.isEmpty ||
+            _has(row.id) ||
+            (_stored[row.id]?.hasSamples ?? false);
 
   static bool _holdsDisks(MetricSection section) =>
       section.rows.any((MetricRow row) => row.id == _usable);
 
   static const String _usable = 'disk-usable';
-
-  bool _shows(MetricRow row, {required bool advanced}) {
-    if (row.id == _usable && mounts.isNotEmpty) return false;
-    if (advanced || kept.contains(row.id)) return true;
-    if (row.advanced || !_has(row.id)) return false;
-    return !row.onlyProblems ||
-        seen.once(row.id, now: (snapshot.sampler(row.id)?.value ?? 0) > 0);
-  }
 
   static MetricLine _mount(EnvironmentMount mount) =>
       MetricLine(mountId(mount.mount), _mountName(mount));
@@ -292,7 +271,7 @@ final class MetricSource {
   static String _mountName(EnvironmentMount mount) =>
       mount.mount.isEmpty ? mount.name : mount.mount;
 
-  List<MetricHeading> _plugins({required bool advanced}) => <MetricHeading>[
+  List<MetricHeading> _plugins() => <MetricHeading>[
     for (final MapEntry<String, List<SamplerSample>> plugin
         in availableIntegrationSamples(snapshot).entries)
       MetricHeading(
@@ -318,16 +297,13 @@ final class MetricSource {
         pack.name.isEmpty ? pack.id : pack.name,
         <MetricLine>[
           for (final PluginApiMetric metric in pack.metrics)
-            if (advanced ||
-                _has(metric.samplerId) ||
-                kept.contains(metric.samplerId))
-              _line(
-                MetricRow(metric.samplerId),
-                name: metric.displayName.isEmpty
-                    ? null
-                    : withoutPluginName(metric.displayName, pack.targetPlugin),
-                reason: metric.availabilityReason,
-              ),
+            _line(
+              MetricRow(metric.samplerId),
+              name: metric.displayName.isEmpty
+                  ? null
+                  : withoutPluginName(metric.displayName, pack.targetPlugin),
+              reason: metric.availabilityReason,
+            ),
         ],
       ),
   ];
@@ -352,32 +328,17 @@ final class MetricSource {
     ]),
   ];
 
-  /// The rows with every word of [query] in every group. Whoever types a name
-  /// means it, so Simple finds those of Advanced as well.
-  List<MetricHeading> found(String query, {required bool advanced}) {
+  /// The rows with every word of [query] in every group.
+  List<MetricHeading> found(String query) {
     final List<String> words = searchWords(query);
     return <MetricHeading>[
-      for (final MetricHeading heading in headings(
-        MetricGroup.all,
-        advanced: true,
-      ))
+      for (final MetricHeading heading in headings(MetricGroup.all))
         MetricHeading(heading.id, heading.group, heading.title, <MetricLine>[
           for (final MetricLine line in heading.lines)
-            if (line.matches(words, heading.title ?? '') &&
-                (advanced || !line.missing || line.lastAt != null))
-              line,
+            if (line.matches(words, heading.title ?? '')) line,
         ]),
     ].where((MetricHeading each) => each.lines.isNotEmpty).toList();
   }
-
-  /// How many rows of [group] only Advanced shows.
-  int hidden(MetricGroup group) =>
-      _count(headings(group, advanced: true)) -
-      _count(headings(group, advanced: false));
-
-  static int _count(List<MetricHeading> headings) =>
-      <int>[for (final MetricHeading heading in headings) heading.lines.length]
-          .fold(0, (int all, int some) => all + some);
 }
 
 /// Rows whose name only says enough under its heading, such as "Read".

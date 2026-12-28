@@ -122,7 +122,6 @@ const working = () => visit({hosted: true, at: '/server/s1'}, async ({context, p
   data(await program.call('react_open', {view: 'tuning', path: 'features/mob-stacking'}));
   ({revision} = data(await program.call('react_edit', {revision, ...change(12)})));
   await page.getByText('A program prepared 1 change for Survival').waitFor();
-  // The mode is Simple, where only a feature with an edit opens.
   await page.getByRole('main').getByRole('button', {name: 'Mob Stacking', exact: true}).click();
   const field = page.getByRole('main').getByRole('spinbutton', {name: 'Max Stack Size'});
   assert.equal(await field.inputValue(), '12');

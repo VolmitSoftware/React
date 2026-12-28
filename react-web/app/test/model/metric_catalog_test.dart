@@ -40,16 +40,6 @@ void main() {
         }
       }
     });
-
-    test('Simple always has something to show in its groups', () {
-      for (final MetricGroup group in kMetricGroups.keys) {
-        final bool simple = kMetricGroups[group]!.any(
-          (MetricSection section) =>
-              section.rows.any((MetricRow row) => !row.advanced),
-        );
-        expect(simple, !group.advanced, reason: group.name);
-      }
-    });
   });
 
   group('metricGroupOf', () {

@@ -53,7 +53,7 @@ for check in tool/checks/*.cjs; do node "$check"; done
 
 `dart test -x socket` leaves out the tests that open a port. The browser checks open both builds in a headless Chromium without a server; `PLAYWRIGHT_MODULE` names the folder of the Playwright package, and `BROWSER` the program of another Chrome.
 
-`node tool/walk.cjs` is the full walk: every place, menu and dialog at 1600, 768 and 390 px, light and dark, hosted and from disk, and then Advanced, German, Hebrew and twice the size. With `--short` it goes through the hosted build in one theme per width. `--build disk --only servers --width 390` limits it to one part in one window.
+`node tool/walk.cjs` is the full walk: every place, menu and dialog at 1600, 768 and 390 px, light and dark, hosted and from disk, and then German, Hebrew and twice the size. With `--short` it goes through the hosted build in one theme per width. `--build disk --only servers --width 390` limits it to one part in one window.
 
 ## Publish
 

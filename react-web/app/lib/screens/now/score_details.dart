@@ -116,47 +116,31 @@ class ScoreDetails extends StatelessWidget {
 
   Widget _factors(BuildContext context) {
     if (model.incidents == null) return nothing;
-    return Follow<(String?, bool)>(
-      of: <Watchable>[model.incidents!, model.console.preferences],
-      pick: () => (
-        model.incidents!.value == null
-            ? null
-            : <String>[
-                for (final IncidentContributor each
-                    in model.incidents!.value!.contributors)
-                  '${each.label} ${factorText(each)} ${each.pressure}',
-              ].join('\n'),
-        model.console.preferences.advanced,
-      ),
-      builder: (BuildContext context, (String?, bool) now) {
-        if (now.$1 == null) return nothing;
+    return Follow<String?>(
+      of: <Watchable>[model.incidents!],
+      pick: () => model.incidents!.value == null
+          ? null
+          : <String>[
+              for (final IncidentContributor each
+                  in model.incidents!.value!.contributors)
+                '${each.label} ${factorText(each)} ${each.pressure}',
+            ].join('\n'),
+      builder: (BuildContext context, String? now) {
+        if (now == null) return nothing;
         final List<IncidentContributor> all =
             model.incidents!.value!.contributors;
-        final List<IncidentContributor> shown = <IncidentContributor>[
-          for (final IncidentContributor each in all)
-            if (now.$2 || each.available && each.scorePoints > 0) each,
-        ];
-        return StyledBox(
-          styles: const <BoxStyle>[_column],
-          children: <Widget>[
-            DockPart(
-              reactorText(WatchText.incidentsContributors),
-              rows: <Widget>[
-                if (shown.isEmpty)
-                  DockRow(reactorText(WatchText.incidentsNoFactors)),
-                for (final IncidentContributor each in shown)
-                  DockRow(
-                    each.label,
-                    value: factorText(each),
-                    end: <Widget>[
-                      if (each.available)
-                        WorkMeter(each.pressure.clamp(0.0, 1.0)),
-                    ],
-                  ),
-              ],
-            ),
-            if (!now.$2 && all.length > shown.length)
-              HiddenRows(all.length - shown.length),
+        return DockPart(
+          reactorText(WatchText.incidentsContributors),
+          rows: <Widget>[
+            if (all.isEmpty) DockRow(reactorText(WatchText.incidentsNoFactors)),
+            for (final IncidentContributor each in all)
+              DockRow(
+                each.label,
+                value: factorText(each),
+                end: <Widget>[
+                  if (each.available) WorkMeter(each.pressure.clamp(0.0, 1.0)),
+                ],
+              ),
           ],
         );
       },

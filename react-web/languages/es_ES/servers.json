@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Usa un proxy inverso HTTPS en el servidor o un relé WSS seguro y vuelve a ejecutar /react web pair.",
   "pair.next.busy": "Espera unos segundos y pulsa Vincular de nuevo.",
   "pair.next.other": "Pulsa Vincular de nuevo o crea un enlace nuevo.",
-  "settings.detail_tip": "Avanzado añade métricas poco comunes, los valores propios de React, la configuración sin procesar y los archivos de conexión.",
   "settings.browser": "Este navegador",
   "settings.no_language": "No se encontró ningún idioma",
   "settings.limits": "Límites de alerta",

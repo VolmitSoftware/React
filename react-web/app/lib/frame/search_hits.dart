@@ -260,18 +260,6 @@ Iterable<SearchHit> _settings(ReactConsole console) sync* {
       },
     );
   }
-  for (final ReactorMode mode in ReactorMode.values) {
-    if (mode == preferences.mode) continue;
-    yield hit(
-      SharedText.settingsDetail,
-      reactorText(switch (mode) {
-        ReactorMode.simple => SharedText.modeSimple,
-        ReactorMode.advanced => SharedText.modeAdvanced,
-      }),
-      icon: ArcaneIcon.eye,
-      set: () => console.showMode(mode),
-    );
-  }
   final ReactorLocaleDefinition current = console.languages.current;
   for (final ReactorLocaleDefinition language in reactorLocales) {
     if (language.code == current.code) continue;

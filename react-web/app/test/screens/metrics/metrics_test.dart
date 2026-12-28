@@ -3,7 +3,6 @@ import 'package:react_web/model/metric_catalog.dart';
 import 'package:react_web/routes/place.dart';
 import 'package:react_web/sample/sample_metrics.dart' show SampleJson;
 import 'package:react_web/screens/metrics/metric_table.dart';
-import 'package:react_web/state/preferences.dart';
 import 'package:test/test.dart';
 
 import '../../support/screen_tester.dart';
@@ -24,7 +23,6 @@ void main() {
     for (final MetricGroup group in kMetricGroups.keys) {
       test('should have a row for each metric of ${group.name}', () {
         final MetricsPage metrics = MetricsPage(
-          kept: kAdvanced,
           query: '?group=${group.name}',
           change: (SampleJson answers) {
             for (final MetricRow row in _rowsOf(group)) {
@@ -48,35 +46,40 @@ void main() {
       });
     }
 
-    test('should show what an operator needs first, and count the rest', () {
+    test('should show what an operator needs first', () {
       final MetricsPage metrics = MetricsPage();
-      expect(metrics.rows, <String>['TPS', 'Tick time', 'Slowest world']);
-      expect(metrics.row('Tick time').exists, isTrue);
-      metrics.main.button(RegExp(r'^\d+ more in Advanced$')).tap();
-      metrics.tester.wait();
+      expect(metrics.rows.take(3), <String>[
+        'TPS',
+        'Tick time',
+        'Slowest world',
+      ]);
       expect(metrics.rows, hasLength(greaterThan(10)));
-      metrics.main.text(RegExp('more in Advanced')).mustBeGone();
     });
 
-    test('should leave React and the rest to Advanced', () {
+    test('should have a group for React itself', () {
       final MetricsPage metrics = MetricsPage();
-      metrics.page.tab('Memory').mustExist();
-      metrics.page.tab('React').mustBeGone();
-      metrics.tester.console.preferences.mode = ReactorMode.advanced;
-      metrics.tester.wait();
       metrics.page.tab('React').tap();
       metrics.tester.wait();
       expect(metrics.headings, contains('Jobs'));
     });
 
     test('should show every group under its name', () {
-      final MetricsPage metrics = MetricsPage(query: '?group=all');
-      expect(metrics.headings, containsAll(<String>['Ticks', 'Memory']));
-      expect(
-        metrics.headings,
-        containsAllInOrder(<String>['Host', 'Host: Disk', 'World: Chunks']),
+      // High enough to build every row.
+      final MetricsPage metrics = MetricsPage(
+        query: '?group=all',
+        height: 12000,
       );
-      expect(metrics.headings, isNot(contains(startsWith('React'))));
+      expect(
+        metrics.table.role('group').all.map((PageFind each) => each.name),
+        containsAllInOrder(<String>[
+          'Ticks',
+          'Memory',
+          'Host',
+          'Host: Disk',
+          'World: Chunks',
+          'React: Jobs',
+        ]),
+      );
     });
 
     test('should name the plugins that send values, and only those', () {
@@ -123,7 +126,7 @@ void main() {
       }
       // The header has the newest value.
       figures.text('Now').mustBeGone();
-      figures.text(RegExp(r'^\d+ values$')).mustExist();
+      figures.text(RegExp(r'^\d+ values, stored since ')).mustExist();
       metrics.row('TPS').tap();
       metrics.tester.wait();
       expect(metrics.chart.name, 'TPS');
@@ -133,10 +136,8 @@ void main() {
       );
     });
 
-    test('should add the percentiles in Advanced', () {
-      final MetricsPage simple = MetricsPage();
-      expect(simple.page.screen, isNot(contains('P95')));
-      final MetricsPage metrics = MetricsPage(kept: kAdvanced);
+    test('should draw the percentiles with the tick time', () {
+      final MetricsPage metrics = MetricsPage();
       expect(
         metrics.page.screen,
         allOf(contains('P50'), contains('P95'), contains('P99')),
@@ -161,14 +162,9 @@ void main() {
   });
 
   group('Host', () {
-    test('should list the disks, and those of the system in Advanced', () {
-      final MetricsPage simple = MetricsPage(query: '?group=host');
-      expect(simple.read, contains(matches(RegExp(r'^/\S*, Now .* of .*B$'))));
-      simple.main.button('System mounts').mustBeGone();
-      final MetricsPage metrics = MetricsPage(
-        query: '?group=host',
-        kept: kAdvanced,
-      );
+    test('should list the disks, and fold those of the system', () {
+      final MetricsPage metrics = MetricsPage(query: '?group=host');
+      expect(metrics.read, contains(matches(RegExp(r'^/\S*, Now .* of .*B$'))));
       final int before = metrics.rows.length;
       expect(metrics.main.button('System mounts').isExpanded, isFalse);
       metrics.main.button('System mounts').tap();
@@ -208,25 +204,7 @@ void main() {
         query: '?group=host',
         settles: const Duration(seconds: 4),
       );
-      expect(late.rows, isNotEmpty);
-      expect(late.rows, isNot(contains('Read')));
-    });
-
-    test('should show network errors only once there are any', () {
-      const String errors = 'network-receive-errors';
-      final MetricsPage metrics = MetricsPage(
-        query: '?group=host',
-        change: (SampleJson answers) =>
-            putSampler(answers, errors, value: 0, name: 'Receive errors'),
-      );
-      expect(metrics.rows, isNot(contains('Receive errors')));
-      metrics.server.set(errors, 40);
-      metrics.tester.wait(const Duration(seconds: 3));
-      expect(metrics.rows, contains('Receive errors'));
-      // It keeps its place once it was worth one.
-      metrics.server.set(errors, 0);
-      metrics.tester.wait(const Duration(seconds: 3));
-      expect(metrics.rows, contains('Receive errors'));
+      expect(late.rows, contains('Process load'));
     });
 
     test('should wait with a line until there are two readings', () {
@@ -249,7 +227,6 @@ void main() {
     test('should fold the facts, and copy all of them', () {
       final MetricsPage metrics = MetricsPage(
         query: '?group=host',
-        kept: kAdvanced,
         change: (SampleJson answers) =>
             (_host(answers)['server']! as SampleJson)['reactVersion'] = '9.9.9',
       );
@@ -268,18 +245,12 @@ void main() {
       metrics.page.mustBeSound();
     });
 
-    test('should leave the facts out of Simple', () {
-      final MetricsPage metrics = MetricsPage(query: '?group=host');
-      metrics.main.button('Facts').mustBeGone();
-    });
-
     test('should offer to load the facts again', () {
       final TestServer server = TestServer.named('Survival')
         ..faults['environment'] = (500, 'broken');
       final MetricsPage metrics = MetricsPage(
         server: server,
         query: '?group=host',
-        kept: kAdvanced,
       );
       metrics.main.button('Facts').tap();
       metrics.main.text('Could not load the host facts').mustExist();
@@ -402,7 +373,6 @@ void main() {
     test('should lead from a hot spot to its heatmap', () {
       final MetricsPage metrics = MetricsPage(
         query: '?group=world',
-        kept: kAdvanced,
         change: (SampleJson answers) =>
             putSampler(answers, 'entity-pressure-heatmap', value: 12),
       );

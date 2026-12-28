@@ -156,7 +156,6 @@
   "worlds.contradict": "{world} ribos nedera tarpusavyje.",
   "worlds.defaults": "Numatytosios reikšmės visiems pasauliams:",
   "config.tab": "Konfigūracija",
-  "config.in_advanced": "Konfigūracijos failas išplėstiniame režime",
   "config.plugin_language": "Papildinio kalba",
   "plugins.loading": "Įkeliamas sąrašas",
   "plugins.one": "1 papildinys",

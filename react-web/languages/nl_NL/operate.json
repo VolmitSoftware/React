@@ -156,7 +156,6 @@
   "worlds.contradict": "De limieten van {world} passen niet bij elkaar.",
   "worlds.defaults": "Standaardwaarden voor alle werelden:",
   "config.tab": "Configuratie",
-  "config.in_advanced": "Configuratiebestand in Geavanceerd",
   "config.plugin_language": "Taal van de plugin",
   "plugins.loading": "Lijst laden",
   "plugins.one": "1 plugin",

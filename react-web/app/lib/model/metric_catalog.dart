@@ -34,9 +34,6 @@ enum MetricGroup {
     ),
     final ReactorText text => reactorText(text),
   };
-
-  /// Groups that only Advanced shows.
-  bool get advanced => this == react || this == other;
 }
 
 /// How a row draws its value as a share of a whole.
@@ -49,8 +46,6 @@ final class MetricRow {
     this.moddedLabel,
     this.companions = const <String>[],
     this.details = const <String>[],
-    this.advanced = false,
-    this.onlyProblems = false,
     this.onMap = false,
     this.meter,
   });
@@ -64,13 +59,9 @@ final class MetricRow {
   /// Takes the place of [label] where add-ons are mods.
   final ReactorText? moddedLabel;
 
-  /// Samplers drawn in the same chart, and the ones Advanced adds dashed.
+  /// Samplers drawn in the same chart, and the ones drawn dashed.
   final List<String> companions;
   final List<String> details;
-  final bool advanced;
-
-  /// Simple shows the row only while its value is above zero.
-  final bool onlyProblems;
 
   /// The map may have a heatmap of this name.
   final bool onMap;
@@ -120,50 +111,24 @@ kMetricGroups = <MetricGroup, List<MetricSection>>{
           details: <String>['tick-ms-p50', 'tick-ms-p95', 'tick-ms-p99'],
         ),
         MetricRow('top-world-mspt', label: SharedText.commonTopWorldMspt),
-        MetricRow('per-world-tick-time', advanced: true),
-        MetricRow('tick-ms-p50', advanced: true),
-        MetricRow('tick-ms-p95', advanced: true),
-        MetricRow('tick-ms-p99', advanced: true),
-        MetricRow(
-          'tick-spike-rate',
-          label: SharedText.performanceSpikeRate,
-          advanced: true,
-        ),
-        MetricRow(
-          'top-chunk-cost',
-          label: SharedText.commonTopChunkCost,
-          advanced: true,
-        ),
-        MetricRow(
-          'incident-score',
-          label: SharedText.commonIncidentScore,
-          advanced: true,
-        ),
-        MetricRow(
-          'scheduler-backlog',
-          label: WatchText.incidentsBacklog,
-          advanced: true,
-        ),
+        MetricRow('per-world-tick-time'),
+        MetricRow('tick-ms-p50'),
+        MetricRow('tick-ms-p95'),
+        MetricRow('tick-ms-p99'),
+        MetricRow('tick-spike-rate', label: SharedText.performanceSpikeRate),
+        MetricRow('top-chunk-cost', label: SharedText.commonTopChunkCost),
+        MetricRow('incident-score', label: SharedText.commonIncidentScore),
+        MetricRow('scheduler-backlog', label: WatchText.incidentsBacklog),
         MetricRow(
           'backlog-growth-rate',
           label: WatchText.incidentsBacklogGrowth,
-          advanced: true,
         ),
-        MetricRow(
-          'event-time',
-          label: SharedText.commonEventTime,
-          advanced: true,
-        ),
+        MetricRow('event-time', label: SharedText.commonEventTime),
         MetricRow(
           'event-handles-per-tick',
           label: SharedText.eventsHandlesPerTick,
-          advanced: true,
         ),
-        MetricRow(
-          'events-listeners',
-          label: SharedText.eventsListeners,
-          advanced: true,
-        ),
+        MetricRow('events-listeners', label: SharedText.eventsListeners),
       ],
     ),
   ],
@@ -186,31 +151,21 @@ kMetricGroups = <MetricGroup, List<MetricSection>>{
           'memory-used-after-gc',
           label: SharedText.memoryAfterGc,
           companions: _heap,
-          advanced: true,
         ),
         MetricRow(
           'memory-free',
           label: SharedText.memoryFree,
           companions: _heap,
-          advanced: true,
         ),
-        MetricRow(
-          'gc-pause-p95',
-          label: SharedText.memoryGcPauseP95,
-          advanced: true,
-        ),
+        MetricRow('gc-pause-p95', label: SharedText.memoryGcPauseP95),
         // The plugin's "memory-pressure" is what the server allocates per
         // second, not how full the heap is.
-        MetricRow(
-          'memory-pressure',
-          label: SharedText.memoryAllocation,
-          advanced: true,
-        ),
-        MetricRow('jvm-heap-max', advanced: true),
-        MetricRow('jvm-heap-committed', advanced: true),
-        MetricRow('jvm-nonheap-used', advanced: true),
-        MetricRow('jvm-direct-buffer-bytes', advanced: true),
-        MetricRow('jvm-direct-buffer-count', advanced: true),
+        MetricRow('memory-pressure', label: SharedText.memoryAllocation),
+        MetricRow('jvm-heap-max'),
+        MetricRow('jvm-heap-committed'),
+        MetricRow('jvm-nonheap-used'),
+        MetricRow('jvm-direct-buffer-bytes'),
+        MetricRow('jvm-direct-buffer-count'),
       ],
     ),
   ],
@@ -231,7 +186,6 @@ kMetricGroups = <MetricGroup, List<MetricSection>>{
           'processor-outside',
           label: SharedText.internalsOutsideLoad,
           meter: MetricMeter.percent,
-          advanced: true,
         ),
         MetricRow('physical-memory-used', meter: MetricMeter.ofMemory),
         MetricRow('physical-memory-free'),
@@ -267,9 +221,9 @@ kMetricGroups = <MetricGroup, List<MetricSection>>{
           label: SharedText.environmentSent,
           companions: <String>['network-receive-rate', 'network-send-rate'],
         ),
-        MetricRow('network-receive-drops', onlyProblems: true),
-        MetricRow('network-receive-errors', onlyProblems: true),
-        MetricRow('network-send-errors', onlyProblems: true),
+        MetricRow('network-receive-drops'),
+        MetricRow('network-receive-errors'),
+        MetricRow('network-send-errors'),
       ],
     ),
     MetricSection(
@@ -408,62 +362,52 @@ kMetricGroups = <MetricGroup, List<MetricSection>>{
         MetricRow(
           'entity-pressure-heatmap',
           label: SharedText.heatmapsEntityPressure,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'chunk-load-gen-cost-map',
           label: SharedText.heatmapsChunkLoadGenCost,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'chunk-sampler-map',
           label: SharedText.heatmapsChunkSampler,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'redstone-activity-heatmap',
           label: SharedText.heatmapsRedstoneActivity,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'hopper-container-throughput-map',
           label: SharedText.heatmapsHopperThroughput,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'tick-spike-origin-replay-map',
           label: SharedText.heatmapsTickSpikeOrigin,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'plugin-event-impact-pie-map',
           label: SharedText.heatmapsEventImpactPie,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'plugin-event-impact-list-map',
           label: SharedText.heatmapsEventImpactList,
           moddedLabel: SharedText.heatmapsEventImpactListMods,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'iris-biome-chunk-share-pie-map',
           label: SharedText.heatmapsIrisBiomeShare,
-          advanced: true,
           onMap: true,
         ),
         MetricRow(
           'iris-world-chunk-share-pie-map',
           label: SharedText.heatmapsIrisWorldShare,
-          advanced: true,
           onMap: true,
         ),
       ],
@@ -489,72 +433,58 @@ kMetricGroups = <MetricGroup, List<MetricSection>>{
           'react-async-tick-time',
           label: SharedText.internalsAsync,
           companions: <String>['react-async-tick-time', 'react-sync-tick-time'],
-          advanced: true,
         ),
         MetricRow(
           'react-sync-tick-time',
           label: SharedText.internalsSync,
           companions: <String>['react-async-tick-time', 'react-sync-tick-time'],
-          advanced: true,
         ),
       ],
     ),
     MetricSection(
       title: SharedText.internalsJobs,
       rows: <MetricRow>[
-        MetricRow(
-          'react-jobs-queue',
-          label: SharedText.commonQueue,
-          advanced: true,
-        ),
-        MetricRow(
-          'react-job-queue-time',
-          label: SharedText.commonQueueTime,
-          advanced: true,
-        ),
-        MetricRow(
-          'react-job-budget',
-          label: SharedText.commonBudget,
-          advanced: true,
-        ),
+        MetricRow('react-jobs-queue', label: SharedText.commonQueue),
+        MetricRow('react-job-queue-time', label: SharedText.commonQueueTime),
+        MetricRow('react-job-budget', label: SharedText.commonBudget),
       ],
     ),
     MetricSection(
       title: SharedText.internalsTelemetryPipeline,
       rows: <MetricRow>[
-        MetricRow('react-history-writer-queue', advanced: true),
-        MetricRow('react-history-writer-capacity', advanced: true),
-        MetricRow('react-history-dropped-snapshots', advanced: true),
-        MetricRow('react-history-drop-rate', advanced: true),
-        MetricRow('react-history-persist-lag', advanced: true),
-        MetricRow('react-history-storage-operational', advanced: true),
-        MetricRow('react-history-storage-error', advanced: true),
-        MetricRow('react-history-capture-ms', advanced: true),
-        MetricRow('react-history-write-ms', advanced: true),
-        MetricRow('react-history-disk-bytes', advanced: true),
-        MetricRow('react-history-wal-bytes', advanced: true),
-        MetricRow('react-samplers-registered', advanced: true),
-        MetricRow('react-samplers-available', advanced: true),
-        MetricRow('react-samplers-unavailable', advanced: true),
-        MetricRow('react-samplers-failed', advanced: true),
-        MetricRow('react-published-metrics-accepted', advanced: true),
-        MetricRow('react-published-metrics-dropped', advanced: true),
+        MetricRow('react-history-writer-queue'),
+        MetricRow('react-history-writer-capacity'),
+        MetricRow('react-history-dropped-snapshots'),
+        MetricRow('react-history-drop-rate'),
+        MetricRow('react-history-persist-lag'),
+        MetricRow('react-history-storage-operational'),
+        MetricRow('react-history-storage-error'),
+        MetricRow('react-history-capture-ms'),
+        MetricRow('react-history-write-ms'),
+        MetricRow('react-history-disk-bytes'),
+        MetricRow('react-history-wal-bytes'),
+        MetricRow('react-samplers-registered'),
+        MetricRow('react-samplers-available'),
+        MetricRow('react-samplers-unavailable'),
+        MetricRow('react-samplers-failed'),
+        MetricRow('react-published-metrics-accepted'),
+        MetricRow('react-published-metrics-dropped'),
       ],
     ),
     MetricSection(
       title: SharedText.internalsWebTelemetry,
       rows: <MetricRow>[
-        MetricRow('react-websocket-sessions', advanced: true),
-        MetricRow('react-websocket-coalesced-frames', advanced: true),
+        MetricRow('react-websocket-sessions'),
+        MetricRow('react-websocket-coalesced-frames'),
       ],
     ),
     MetricSection(
       title: SharedText.internalsJvmRuntime,
       rows: <MetricRow>[
-        MetricRow('jvm-threads', advanced: true),
-        MetricRow('jvm-loaded-classes', advanced: true),
-        MetricRow('jvm-gc-collections-rate', advanced: true),
-        MetricRow('jvm-process-uptime', advanced: true),
+        MetricRow('jvm-threads'),
+        MetricRow('jvm-loaded-classes'),
+        MetricRow('jvm-gc-collections-rate'),
+        MetricRow('jvm-process-uptime'),
       ],
     ),
   ],

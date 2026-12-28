@@ -156,7 +156,6 @@
   "worlds.contradict": "המגבלות של {world} אינן מתאימות זו לזו.",
   "worlds.defaults": "ברירות המחדל לכל העולמות:",
   "config.tab": "תצורה",
-  "config.in_advanced": "קובץ התצורה במצב מתקדם",
   "config.plugin_language": "שפת התוסף",
   "plugins.loading": "טוען את הרשימה",
   "plugins.one": "תוסף אחד",

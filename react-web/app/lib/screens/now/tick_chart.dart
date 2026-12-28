@@ -62,24 +62,16 @@ class TickChart extends StatelessWidget {
   ];
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => Follow<(String, bool, bool, double, bool)>(
-    of: <Watchable>[
-      model.live,
-      model.server.catalog,
-      model.console.preferences,
-      model.console.frame,
-    ],
+  Widget build(BuildContext context) => Follow<(String, bool, double, bool)>(
+    of: <Watchable>[model.live, model.server.catalog, model.console.frame],
     pick: () => (
       model.chartId,
-      model.console.preferences.advanced,
       model.snapshot != null,
       model.console.frame.fit == FrameFit.phone ? _low : _tall,
       model.server.catalog.absent,
     ),
-    builder: (BuildContext context, (String, bool, bool, double, bool) now) {
-      final (String id, bool advanced, bool known, double height, _) = now;
+    builder: (BuildContext context, (String, bool, double, bool) now) {
+      final (String id, bool known, double height, _) = now;
       final MetricRow row = metricRow(id);
       final String title = row.name(null, modded: false);
       final Widget heading = StyledBox.text(
@@ -91,7 +83,7 @@ class TickChart extends StatelessWidget {
         styles: const <BoxStyle>[_part],
         children: <Widget>[
           if (known)
-            _chart(title, heading, row, advanced: advanced, height: height)
+            _chart(title, heading, row, height)
           else ...<Widget>[
             heading,
             StyledBox(
@@ -105,18 +97,11 @@ class TickChart extends StatelessWidget {
     },
   );
 
-  Widget _chart(
-    String title,
-    Widget heading,
-    MetricRow row, {
-    required bool advanced,
-    required double height,
-  }) {
-    final List<String> details = advanced ? row.details : const <String>[];
+  Widget _chart(String title, Widget heading, MetricRow row, double height) {
     return SeriesFollow(
       server: model.server,
       id: row.id,
-      companions: details,
+      companions: row.details,
       offers: model.offers,
       builder: (BuildContext context, SeriesView series, ChartRange range) =>
           Follow<(AlertThresholds, String, String?)>(
@@ -136,10 +121,10 @@ class TickChart extends StatelessWidget {
                     range: range,
                     names: <String, String>{
                       row.id: title,
-                      for (final String id in details)
+                      for (final String id in row.details)
                         id: percentileOf(id) ?? nameOfId(id),
                     },
-                    dashed: details.toSet(),
+                    dashed: row.details.toSet(),
                     unit: chartUnitOf(sample, <double>[
                       for (final SeriesLine line in series.lines)
                         ...line.values,

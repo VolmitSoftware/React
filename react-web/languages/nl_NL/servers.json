@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Gebruik een HTTPS-reverseproxy op de server of een beveiligde WSS-relay en voer /react web pair opnieuw uit.",
   "pair.next.busy": "Wacht een paar seconden en druk dan opnieuw op Koppelen.",
   "pair.next.other": "Druk opnieuw op Koppelen of maak een nieuwe link.",
-  "settings.detail_tip": "Geavanceerd voegt zeldzame metingen, React's eigen waarden, de ruwe configuratie en verbindingsbestanden toe.",
   "settings.browser": "Deze browser",
   "settings.no_language": "Geen taal gevonden",
   "settings.limits": "Waarschuwingsgrenzen",

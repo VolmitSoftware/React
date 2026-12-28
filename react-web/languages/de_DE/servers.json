@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Verwende einen HTTPS-Reverse-Proxy auf dem Server oder ein sicheres WSS-Relay und führe /react web pair erneut aus.",
   "pair.next.busy": "Warte ein paar Sekunden und drücke dann erneut Koppeln.",
   "pair.next.other": "Drücke erneut Koppeln oder erstelle einen neuen Link.",
-  "settings.detail_tip": "Erweitert ergänzt seltene Metriken, Reacts eigene Werte, die rohe Konfiguration und Verbindungsdateien.",
   "settings.browser": "Dieser Browser",
   "settings.no_language": "Keine Sprache gefunden",
   "settings.limits": "Grenzwerte für Warnungen",

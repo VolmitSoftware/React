@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Naudokite serveryje HTTPS atvirkštinį tarpinį serverį arba saugų WSS retransliatorių ir dar kartą vykdykite /react web pair.",
   "pair.next.busy": "Palaukite kelias sekundes, tada vėl paspauskite Susieti.",
   "pair.next.other": "Vėl paspauskite Susieti arba sukurkite naują nuorodą.",
-  "settings.detail_tip": "Išplėstinis režimas prideda retas metrikas, paties React reikšmes, neapdorotą konfigūraciją ir ryšių failus.",
   "settings.browser": "Ši naršyklė",
   "settings.no_language": "Kalba nerasta",
   "settings.limits": "Perspėjimų ribos",

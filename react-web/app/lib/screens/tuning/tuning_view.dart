@@ -45,8 +45,7 @@ class TuningView extends PlaceView<TuningModel> {
         TuningTab.config => model.config.readAt,
       },
       tabs: <HeaderTab>[
-        for (final TuningTab tab in TuningTab.values)
-          if (tab != TuningTab.config || model.offersConfig) _tab(tab),
+        for (final TuningTab tab in TuningTab.values) _tab(tab),
       ],
       tab: model.tab.name,
       onTab: (String id) => model.show(TuningTab.values.byName(id)),

@@ -47,24 +47,21 @@ class PackTable extends StatelessWidget {
                 of: <Watchable>[
                   model,
                   model.server.drafts,
-                  model.console.preferences,
                   model.console.frame,
                 ],
                 pick: () => (
                   model.version,
                   model.server.drafts.count,
-                  model.console.preferences.advanced,
                   model.grant is Allowed,
                   model.console.frame.fit == FrameFit.phone,
                 ),
-                builder: (BuildContext context, Object? _) =>
-                    _table(context, model.console.preferences.advanced),
+                builder: (BuildContext context, Object? _) => _table(context),
               ),
             ),
           ),
   );
 
-  Widget _table(BuildContext context, bool advanced) => WorkTable<PackRow>(
+  Widget _table(BuildContext context) => WorkTable<PackRow>(
     id: 'packs',
     label: reactorText(SharedText.pagePluginsApiPacks),
     rows: model.rows,
@@ -82,14 +79,11 @@ class PackTable extends StatelessWidget {
       final PluginApiPack pack => packNote(pack),
       null => serverReason(row.error!.message),
     },
-    expanded: advanced
-        ? (PackRow row) =>
-              row.pack?.metrics.isNotEmpty ?? false ? model.isOpen(row) : null
-        : null,
+    expanded: (PackRow row) =>
+        row.pack?.metrics.isNotEmpty ?? false ? model.isOpen(row) : null,
     onExpand: model.setOpen,
     under: (PackRow row) => switch (row.pack) {
-      final PluginApiPack pack when advanced && model.isOpen(row) =>
-        PackMetrics(pack),
+      final PluginApiPack pack when model.isOpen(row) => PackMetrics(pack),
       _ => null,
     },
     tools: (PackRow row) => <RowTool>[

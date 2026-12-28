@@ -255,10 +255,6 @@ enum ServersText implements ReactorText {
   ),
   pairNextBusy('pair.next.busy', 'Wait a few seconds, then press Pair again.'),
   pairNextOther('pair.next.other', 'Press Pair again, or make a new link.'),
-  settingsDetailTip(
-    'settings.detail_tip',
-    "Advanced adds rare metrics, React's own values, raw configuration and connection files.",
-  ),
   settingsBrowser('settings.browser', 'This browser'),
   settingsNoLanguage('settings.no_language', 'No language found'),
   settingsLimits('settings.limits', 'Alert limits'),

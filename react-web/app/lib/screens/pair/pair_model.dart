@@ -221,14 +221,10 @@ final class PairModel extends PlaceModel {
 
   /// Whether a file can bring the first servers. Later the list of servers
   /// has that.
-  bool get importsHere =>
-      console.preferences.advanced && console.fleet.servers.isEmpty;
+  bool get importsHere => console.fleet.servers.isEmpty;
 
   @override
-  List<Watchable> get watches => <Watchable>[
-    console.preferences,
-    console.fleet,
-  ];
+  List<Watchable> get watches => <Watchable>[console.fleet];
 
   @override
   Object get headerState => (title, importsHere);

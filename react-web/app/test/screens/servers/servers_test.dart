@@ -7,7 +7,6 @@ import 'package:react_web/model/server_credential.dart';
 import 'package:react_web/routes/place.dart';
 import 'package:react_web/screens/servers/servers_table.dart';
 import 'package:react_web/state/fleet_manager.dart';
-import 'package:react_web/state/preferences.dart';
 import 'package:react_web/state/server_tags_store.dart';
 import 'package:test/test.dart';
 
@@ -19,7 +18,6 @@ const Duration _answers = Duration(seconds: 5);
 ScreenTester _open(
   List<TestServer> servers, {
   String address = '/fleet',
-  bool advanced = false,
   Map<String, List<String>> tags = const <String, List<String>>{},
   double width = 1600,
   bool hovers = true,
@@ -30,7 +28,6 @@ ScreenTester _open(
     width: width,
     hovers: hovers,
     kept: <String, String>{
-      if (advanced) Preferences.modeKey: 'advanced',
       if (tags.isNotEmpty) ServerTagsStore.storageKey: jsonEncode(tags),
     },
   );
@@ -75,7 +72,10 @@ void main() {
       },
     );
     tester.wait(_answers);
-    expect(tester.row('Survival').name, 'Survival, Problem Pairing ended');
+    expect(
+      tester.row('Survival').name,
+      startsWith('Survival, Problem Pairing ended,'),
+    );
   });
 
   test('should put the servers first that need a person', () {
@@ -414,14 +414,6 @@ void main() {
     tester.page.button('Copy /react web pair role=admin').mustExist();
   });
 
-  test('should keep the files of connections for Advanced', () {
-    final ScreenTester tester = _open(<TestServer>[
-      TestServer.named('Creative', index: 3),
-      TestServer.named('Survival'),
-    ]);
-    tester.page.button('More actions').mustBeGone();
-  });
-
   group('connections', () {
     late ScreenTester tester;
     setUp(
@@ -430,7 +422,6 @@ void main() {
           TestServer.named('Creative', index: 3),
           TestServer.named('Survival'),
         ],
-        advanced: true,
         tags: const <String, List<String>>{
           's1': <String>['eu'],
         },
@@ -504,7 +495,7 @@ void main() {
   });
 
   test('should take the first servers from a file', () {
-    final ScreenTester tester = _open(const <TestServer>[], advanced: true);
+    final ScreenTester tester = _open(const <TestServer>[]);
     tester.host.picks = PickedText(
       'fleet.json',
       jsonEncode(<String, Object?>{
@@ -527,11 +518,11 @@ void main() {
     tester.page.heading('Pair a server').mustExist();
   });
 
-  test('should show role and path in Advanced', () {
+  test('should show role and path', () {
     final ScreenTester tester = _open(<TestServer>[
       TestServer.named('Creative', index: 3, role: 'viewer'),
       TestServer.named('Survival'),
-    ], advanced: true);
+    ]);
     expect(tester.row('Creative').name, contains('Role Viewer, Path Direct'));
     expect(tester.row('Survival').name, contains('Role Admin'));
   });
@@ -545,6 +536,8 @@ void main() {
       width: 390,
       hovers: false,
     );
+    tester.page.text(RegExp(r'^\d+ players$')).mustExist();
+    tester.page.text('2 servers').mustBeGone();
     tester.page.button('1 critical').tap();
     expect(tester.order, <String>['Survival']);
     tester.table.button(RegExp('^More actions, Survival')).tap();

@@ -47,7 +47,6 @@ class WorldLimits extends StatelessWidget {
                     (int, ControlItem?, List<WorldSettings>) now,
                   ) => PlaceScroll(
                     id: 'tuning-worlds',
-                    width: settingsWidth,
                     child: StyledBox(
                       children: <Widget>[
                         if (now.$2 case final ControlItem feature

@@ -253,7 +253,6 @@ enum OperateText implements ReactorText {
   ),
   worldsDefaults('worlds.defaults', 'Defaults for all worlds:'),
   configTab('config.tab', 'Configuration'),
-  configInAdvanced('config.in_advanced', 'Configuration file in Advanced'),
   configPluginLanguage('config.plugin_language', 'Language of the plugin'),
   pluginsLoading('plugins.loading', 'Loading the list'),
   pluginsOne('plugins.one', '1 plugin'),

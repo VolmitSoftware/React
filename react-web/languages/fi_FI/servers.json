@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "Käytä palvelimessa HTTPS-käänteisvälityspalvelinta tai suojattua WSS-välityspalvelinta ja suorita /react web pair uudelleen.",
   "pair.next.busy": "Odota muutama sekunti ja paina Parita uudelleen.",
   "pair.next.other": "Paina Parita uudelleen tai tee uusi linkki.",
-  "settings.detail_tip": "Laajennettu lisää harvinaiset mittarit, Reactin omat arvot, raa'an määrityksen ja yhteystiedostot.",
   "settings.browser": "Tämä selain",
   "settings.no_language": "Kieltä ei löytynyt",
   "settings.limits": "Hälytysrajat",

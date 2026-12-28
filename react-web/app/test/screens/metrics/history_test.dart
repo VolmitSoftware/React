@@ -13,15 +13,6 @@ void main() {
       expect(metrics.row('Players').exists, isTrue);
     });
 
-    test('should show a metric of Advanced in Simple as well', () {
-      final MetricsPage metrics = MetricsPage(
-        query: '?metric=scheduler-backlog',
-      );
-      expect(metrics.chart.name, 'Backlog');
-      expect(metrics.rows, contains('Backlog'));
-      expect(metrics.rows, isNot(contains('Spike rate')));
-    });
-
     test('should name a metric that this server does not have', () {
       final MetricsPage metrics = MetricsPage(query: '?metric=old-plugin-rate');
       expect(metrics.chart.name, 'Old plugin rate');
@@ -31,7 +22,7 @@ void main() {
 
   group('Ranges', () {
     test('should ask for what is picked and say how it was taken', () {
-      final MetricsPage metrics = MetricsPage(kept: kAdvanced);
+      final MetricsPage metrics = MetricsPage();
       metrics.range('24h');
       expect(metrics.asked(), contains(contains('range=24h')));
       final PageFind figures = metrics.page.byId('metric-figures');
@@ -91,21 +82,19 @@ void main() {
   });
 
   group('A metric without a reading', () {
-    MetricsPage gone({Map<String, String> kept = const <String, String>{}}) =>
-        MetricsPage(
-          query: '?metric=tick-ms-p95',
-          kept: kept,
-          change: (SampleJson answers) => putSampler(
-            answers,
-            'tick-ms-p95',
-            name: 'Tick MS P95',
-            available: false,
-            reason: 'source-unavailable',
-          ),
-        );
+    MetricsPage gone() => MetricsPage(
+      query: '?metric=tick-ms-p95',
+      change: (SampleJson answers) => putSampler(
+        answers,
+        'tick-ms-p95',
+        name: 'Tick MS P95',
+        available: false,
+        reason: 'source-unavailable',
+      ),
+    );
 
     test('should show "--", why, and when it had the last one', () {
-      final MetricsPage metrics = gone(kept: kAdvanced);
+      final MetricsPage metrics = gone();
       metrics.row('Tick MS P95').mustExist();
       expect(
         metrics.read.singleWhere((String row) => row.contains('P95')),
@@ -129,7 +118,7 @@ void main() {
   });
 
   group('The search', () {
-    test('should look through every group, in Simple too', () {
+    test('should look through every group', () {
       final MetricsPage metrics = MetricsPage();
       metrics.search('ping');
       expect(metrics.rows, contains('Ping p95'));

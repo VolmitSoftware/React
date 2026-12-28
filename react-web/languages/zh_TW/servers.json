@@ -120,7 +120,6 @@
   "pair.next.mixed_content": "在伺服器上使用 HTTPS 反向代理，或使用安全 WSS 中繼，然後重新執行 /react web pair。",
   "pair.next.busy": "等待幾秒,然後再次按下配對。",
   "pair.next.other": "再次按下配對,或產生新連結。",
-  "settings.detail_tip": "進階模式會加入少見指標、React 自身的數值、原始設定與連線檔案。",
   "settings.browser": "此瀏覽器",
   "settings.no_language": "找不到語言",
   "settings.limits": "警報門檻",

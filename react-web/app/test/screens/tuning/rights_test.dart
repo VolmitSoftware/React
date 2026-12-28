@@ -92,11 +92,8 @@ bool _may(String role, _Right right) => switch (role) {
   _ => false,
 };
 
-ScreenTester _open(TestServer server, String address) => ScreenTester.open(
-  servers: <TestServer>[server],
-  address: address,
-  kept: const <String, String>{'reactor.mode': 'advanced'},
-);
+ScreenTester _open(TestServer server, String address) =>
+    ScreenTester.open(servers: <TestServer>[server], address: address);
 
 const String _noConnection = 'No live connection';
 const String _operator = 'Needs the Operator role';

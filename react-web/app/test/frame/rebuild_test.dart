@@ -7,7 +7,6 @@ import 'package:react_web/frame/side_column.dart';
 import 'package:react_web/frame/toolbar.dart';
 import 'package:react_web/plot/small_lines.dart';
 import 'package:react_web/routes/place.dart';
-import 'package:react_web/state/preferences.dart';
 import 'package:test/test.dart';
 
 import '../support/screen_tester.dart';
@@ -74,16 +73,5 @@ void main() {
     expect(builds.of<PageFrame>(), 0);
     expect(builds.of<Toolbar>(), 0);
     expect(builds.of<SideColumn>(), 0);
-  });
-
-  test('should leave the frame alone for Simple and Advanced', () {
-    final ScreenTester tester = open();
-    final PageBuilds builds = tester.page.buildsDuring(
-      () => tester.page.run(
-        () => tester.console.preferences.mode = ReactorMode.advanced,
-      ),
-    );
-    leavesFrame(builds);
-    expect(builds.of<IconButton>(), 0);
   });
 }

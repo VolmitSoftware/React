@@ -151,14 +151,10 @@ void main() {
     now.page.mustBeSound();
   });
 
-  test('should tell the factors with points, and the others in Advanced', () {
-    final NowPage simple = NowPage();
-    simple.dock.text('Active entity AI').mustExist();
-    simple.dock.text('Player ping').mustBeGone();
-    simple.dock.button('5 more in Advanced').tap();
-    simple.tester.wait();
-    simple.dock.text('Player ping').mustExist();
-    simple.dock.text(RegExp('more in Advanced')).mustBeGone();
+  test('should tell every factor, also one without points', () {
+    final NowPage now = NowPage();
+    now.dock.text('Active entity AI').mustExist();
+    now.dock.text('Player ping').mustExist();
   });
 
   test('should show the state and the backlog beside the score', () {
