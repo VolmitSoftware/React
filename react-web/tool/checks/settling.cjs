@@ -7,6 +7,11 @@ const sampleServers = require('../sample_api.cjs');
 const places = [...new Set(['frame', 'servers', 'watch', 'code', 'operate']
   .flatMap(part => require(`../places/${part}.cjs`)).filter(([, , act]) => !act).map(([at]) => at))];
 
+// The sample values follow the clock. It stands still while a place is
+// measured, so that a new value cannot move anything.
+const clock = Date.now;
+const stopClock = () => { const now = clock(); Date.now = () => now; };
+
 // Every request waits while the place is measured for the first time.
 async function settle(width) {
   const servers = sampleServers();
@@ -28,10 +33,17 @@ async function settle(width) {
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('reactor.fleet')).length === 6);
     hold();
     for (const at of places) {
+      stopClock();
       await page.goto('about:blank');
       await page.goto(`https://react.test${at}`);
       await page.getByRole('main').waitFor();
       await page.waitForTimeout(450);
+      // The socket brings the first values, later on a slow machine. A server
+      // that ended its pairing never sends any.
+      await page.waitForFunction(() => {
+        const vitals = [...document.querySelectorAll('[id^=vital-]')];
+        return !vitals.length || vitals.some(vital => !vital.getAttribute('aria-label').endsWith('--'));
+      }, null, {timeout: 3000}).catch(() => {});
       await page.evaluate(() => {
         const main = document.querySelector('main');
         window.placeOf = element => {
@@ -62,6 +74,7 @@ async function settle(width) {
       hold();
     }
   } finally {
+    Date.now = clock;
     release();
     await browser.close();
   }
