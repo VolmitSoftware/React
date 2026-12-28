@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-US" dir="ltr">
+<head>
+<meta charset="utf-8">
+<!-- base -->
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>React Web</title>
+<meta name="description" content="A local-first control plane for React Minecraft server telemetry, maps, incidents, actions, and console access.">
+<meta name="theme-color" content="#1b1c1f">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="React Web">
+<meta property="og:title" content="React Web">
+<meta property="og:description" content="Monitor and operate every React server from one local-first control plane.">
+<meta property="og:url" content="https://react.volmitsoftware.com/">
+<meta property="og:image" content="https://react.volmitsoftware.com/assets/brand/react-web-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@VolmitSoftware">
+<meta name="twitter:title" content="React Web">
+<meta name="twitter:description" content="Monitor and operate every React server from one local-first control plane.">
+<meta name="twitter:image" content="https://react.volmitsoftware.com/assets/brand/react-web-social.png">
+<link rel="canonical" href="https://react.volmitsoftware.com/">
+<link id="reactor-manifest" rel="manifest">
+<link rel="icon" type="image/x-icon" sizes="64x64" href="favicon.ico?v=react-1">
+<script src="boot.js"></script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="packages/arcane_ui_jaspr/fonts/Inter-400-700.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="packages/arcane_ui_jaspr/fonts/lucide.woff2">
+<link rel="stylesheet" href="page.css">
+<script defer src="app_files.js"></script>
+<script defer src="main.client.dart.js"></script>
+</head>
+<body>
+<div id="start"><p>React Web</p><div></div></div>
+<div id="failed" role="alert" hidden><p>React Web could not start.</p><button type="button">Reload</button></div>
+<div id="app"></div>
+<noscript>React Web requires JavaScript to connect to your servers.</noscript>
+</body>
+</html>

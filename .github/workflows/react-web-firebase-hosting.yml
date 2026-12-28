@@ -13,7 +13,6 @@ permissions:
   contents: read
 
 env:
-  ARCANE_JASPR_REF: 3ead0982285a4514279c4fab931a3ea40eb08b8d
   DART_VERSION: 3.13.5
   FIREBASE_PROJECT_ID: react-web-plugin
   FIREBASE_TOOLS_VERSION: 15.25.1
@@ -37,21 +36,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Cache pinned Arcane Jaspr
-        id: cache-arcane-jaspr
-        uses: actions/cache@v5
-        with:
-          path: react-web/.deps/arcane_jaspr
-          key: arcane-jaspr-${{ env.ARCANE_JASPR_REF }}
-
-      - name: Checkout pinned Arcane Jaspr
-        if: steps.cache-arcane-jaspr.outputs.cache-hit != 'true'
-        uses: actions/checkout@v6
-        with:
-          repository: TimeZone-LLC/arcane_jaspr
-          ref: ${{ env.ARCANE_JASPR_REF }}
-          path: react-web/.deps/arcane_jaspr
-
       - name: Setup Dart
         uses: dart-lang/setup-dart@v1
         with:
@@ -64,38 +48,35 @@ jobs:
 
       - name: Get client dependencies
         working-directory: react-web
-        run: dart pub get --enforce-lockfile
+        run: |
+          (cd mcp_link && dart pub get --enforce-lockfile)
+          (cd app && dart pub get --enforce-lockfile)
+          (cd web && dart pub get --enforce-lockfile)
 
       - name: Analyze client
         working-directory: react-web
-        run: dart analyze
+        run: |
+          (cd mcp_link && dart analyze)
+          (cd app && dart analyze)
+          (cd web && dart analyze)
 
       - name: Test client
         working-directory: react-web
-        run: dart test
+        run: |
+          (cd mcp_link && dart test && node --test program/test/*.test.mjs)
+          (cd app && dart test)
 
       - name: Validate client catalogs
-        working-directory: react-web
+        working-directory: react-web/app
         run: dart run tool/locale_catalog.dart --check
-
-      - name: Get relay dependencies
-        working-directory: react-web/relay
-        run: dart pub get --enforce-lockfile
-
-      - name: Analyze relay
-        working-directory: react-web/relay
-        run: dart analyze
-
-      - name: Test relay
-        working-directory: react-web/relay
-        run: dart test
 
       - name: Build client
         working-directory: react-web
         run: |
-          dart run jaspr_cli:jaspr build
+          tool/web.sh
           test -s build/jaspr/index.html
           test -s build/jaspr/main.client.dart.js
+          node --check build/jaspr/react-mcp.mjs
 
       - name: Test built client in Chromium
         working-directory: react-web
@@ -105,17 +86,9 @@ jobs:
           npm install --prefix "$playwright_dir" --no-save "playwright@$PLAYWRIGHT_VERSION"
           "$playwright_dir/node_modules/.bin/playwright" install --with-deps chromium
           export PLAYWRIGHT_MODULE="$playwright_dir/node_modules/playwright"
-          export REACT_WEB_URL=http://127.0.0.1:8820
-          export REACT_FAKE_URL=http://127.0.0.1:8821
-          python3 tool/serve_site.py --port 8820 &
-          site_pid=$!
-          dart run tool/fake_server.dart --port=8821 --origin="$REACT_WEB_URL" --servers=5 --idle-timeout=5 > "$RUNNER_TEMP/react-fake.log" 2>&1 &
-          fake_pid=$!
-          trap 'kill "$site_pid" "$fake_pid" 2>/dev/null || true' EXIT
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$REACT_WEB_URL/" -o /dev/null
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$REACT_FAKE_URL/__fake/servers" -o /dev/null
-          for check in pairing_flow pairing_link page_overflow live_data; do
-            node "test/${check}_browser.cjs"
+          node tool/walk.cjs --short
+          for check in tool/checks/*.cjs; do
+            node "$check"
           done
 
       - name: Authenticate to Google Cloud

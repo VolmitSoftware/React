@@ -1,0 +1,116 @@
+{
+  "*": [
+    "app.title",
+    "common.chunks",
+    "common.redstone",
+    "screen.chunks.title",
+    "screen.overview.tps",
+    "age.seconds",
+    "age.minutes"
+  ],
+  "de_DE": [
+    "place.of",
+    "link.online",
+    "search.setting",
+    "page.plugins.title",
+    "page.profiler.title",
+    "chart.range_live",
+    "mcp.status"
+  ],
+  "es_ES": [
+    "screen.events.listeners",
+    "place.of",
+    "search.setting",
+    "age.hours",
+    "age.days",
+    "pressure.normal",
+    "page.plugins.title"
+  ],
+  "fi_FI": [
+    "place.of",
+    "search.setting"
+  ],
+  "fr_FR": [
+    "place.of",
+    "age.hours",
+    "page.plugins.title"
+  ],
+  "he_IL": [
+    "place.of",
+    "search.setting"
+  ],
+  "it_IT": [
+    "place.of",
+    "count.one_server",
+    "link.online",
+    "search.setting",
+    "age.hours",
+    "page.profiler.title",
+    "chart.range_live"
+  ],
+  "ja-JP": [
+    "search.setting"
+  ],
+  "ko_KR": [
+    "place.of",
+    "search.setting"
+  ],
+  "lt_LT": [
+    "place.of",
+    "search.setting"
+  ],
+  "nl_NL": [
+    "screen.events.listeners",
+    "place.of",
+    "count.servers",
+    "count.one_server",
+    "link.online",
+    "search.setting",
+    "age.days",
+    "page.plugins.title",
+    "page.profiler.title",
+    "chart.range_live",
+    "mcp.status"
+  ],
+  "pl_PL": [
+    "place.of",
+    "count.one_problem",
+    "count.one_alert",
+    "notice.critical",
+    "chart.limit",
+    "search.setting",
+    "age.days",
+    "page.profiler.title",
+    "mcp.program",
+    "link.online"
+  ],
+  "pt_PT": [
+    "screen.events.listeners",
+    "place.of",
+    "search.setting",
+    "age.hours",
+    "age.days",
+    "pressure.normal",
+    "page.plugins.title",
+    "link.online"
+  ],
+  "ru_RU": [
+    "place.of",
+    "search.setting"
+  ],
+  "tr_TR": [
+    "place.of",
+    "search.setting",
+    "mcp.program"
+  ],
+  "vi_VI": [
+    "place.of",
+    "search.setting"
+  ],
+  "zh_CN": [
+    "common.ping_p95"
+  ],
+  "zh_TW": [
+    "common.ping_p95"
+  ]
+}

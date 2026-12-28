@@ -5,8 +5,7 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**",
-      "packages/**"
+      "**/node_modules/**"
     ],
     "headers": [
       {
@@ -39,7 +38,7 @@
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "no-cache, no-store, must-revalidate, max-age=0"
+            "value": "no-cache, must-revalidate, max-age=0"
           }
         ]
       },
@@ -48,7 +47,7 @@
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "no-cache, no-store, must-revalidate, max-age=0"
+            "value": "no-cache, must-revalidate, max-age=0"
           }
         ]
       },
@@ -57,21 +56,48 @@
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "no-cache, no-store, must-revalidate, max-age=0"
+            "value": "no-cache, must-revalidate, max-age=0"
           }
         ]
       },
       {
-        "source": "/bootstrap.js",
+        "source": "/boot.js",
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "no-cache, no-store, must-revalidate, max-age=0"
+            "value": "no-cache, must-revalidate, max-age=0"
           }
         ]
       },
       {
-        "source": "/styles/**",
+        "source": "/app_files.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate, max-age=0"
+          }
+        ]
+      },
+      {
+        "source": "/react-mcp.mjs",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate, max-age=0"
+          }
+        ]
+      },
+      {
+        "source": "/page.css",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate, max-age=0"
+          }
+        ]
+      },
+      {
+        "source": "/packages/**",
         "headers": [
           {
             "key": "Cache-Control",
@@ -103,15 +129,6 @@
           {
             "key": "Cache-Control",
             "value": "no-cache, must-revalidate, max-age=0"
-          }
-        ]
-      },
-      {
-        "source": "**/*.@(woff|woff2|ttf)",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "public, max-age=31536000, immutable"
           }
         ]
       },

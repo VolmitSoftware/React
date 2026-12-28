@@ -1,0 +1,24 @@
+name: react_web_site
+description: "React Web in the browser."
+version: 1.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  arcane_ui: ^0.7.0
+  arcane_ui_jaspr: ^0.7.0
+  http: ^1.6.0
+  jaspr: 0.23.5
+  mcp_link:
+    path: ../mcp_link
+  react_web:
+    path: ../app
+  web: ^1.1.1
+
+dev_dependencies:
+  lints: ^6.1.0
+
+jaspr:
+  mode: client

@@ -1,0 +1,39 @@
+{
+  "de_DE": [
+    "servers.problem",
+    "details.name",
+    "details.software",
+    "pair.validity",
+    "proxy.version",
+    "proxy.loader"
+  ],
+  "es_ES": [
+    "details.software"
+  ],
+  "fr_FR": [
+    "proxy.version"
+  ],
+  "it_IT": [
+    "details.software",
+    "pair.validity",
+    "proxy.loader"
+  ],
+  "nl_NL": [
+    "details.software",
+    "pair.validity",
+    "proxy.platform",
+    "proxy.loader"
+  ],
+  "pl_PL": [
+    "servers.problem",
+    "alerts.alert",
+    "pair.validity",
+    "proxy.loader"
+  ],
+  "pt_PT": [
+    "details.software"
+  ],
+  "tr_TR": [
+    "proxy.platform"
+  ]
+}

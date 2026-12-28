@@ -1,0 +1,23 @@
+/* Only what the page itself needs. Everything else is drawn by Arcane UI. */
+*, ::before, ::after { box-sizing: border-box }
+html, body { height: 100%; margin: 0; overflow: hidden }
+html { background: #ffffff; color: #1d1f24; color-scheme: light }
+html.dark { background: #1b1c1f; color: #e2e5eb; color-scheme: dark }
+noscript { display: grid; height: 100%; place-items: center }
+#app { height: 100% }
+/* The name of a field presses it. */
+label[for], a[href] { cursor: pointer !important }
+/* Seen only when the program takes long to arrive. */
+noscript, #start, #failed { font: 13px system-ui, sans-serif }
+#start, #failed:not([hidden]) { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px }
+#start p, #failed p { margin: 0 }
+#start { opacity: 0; animation: start .2s .4s forwards }
+#start div { position: relative; overflow: hidden; width: 160px; height: 2px; background: color-mix(in srgb, currentColor 18%, transparent) }
+#start div::after { content: ''; position: absolute; inset: 0 60% 0 0; background: currentColor; animation: run 1.2s ease-in-out infinite alternate }
+@keyframes start { to { opacity: 1 } }
+@keyframes run { to { transform: translateX(150%) } }
+@media (prefers-reduced-motion: reduce) { #start div::after { animation: none } }
+@media (scripting: none) { #start, #app { display: none } }
+#failed button { min-width: 88px; height: 28px; padding: 0 12px; border: 1px solid currentColor; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer }
+#failed button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+@media (pointer: coarse) { #failed button { height: 44px } }

@@ -1,0 +1,3 @@
+# The tests of the fake server open sockets. `dart test -x socket` leaves them out.
+tags:
+  socket:

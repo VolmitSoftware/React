@@ -1,0 +1,63 @@
+{
+  "*": [
+    "screen.owners.plugin",
+    "screen.owners.mod"
+  ],
+  "de_DE": [
+    "screen.owners.version",
+    "screen.owners.included_in",
+    "features.filter",
+    "plugin.facts"
+  ],
+  "es_ES": [
+    "plugins.one",
+    "plugins.count",
+    "mods.one",
+    "mods.count"
+  ],
+  "fi_FI": [
+    "plugins.one"
+  ],
+  "fr_FR": [
+    "screen.owners.version",
+    "config.tab",
+    "plugins.one",
+    "plugins.count",
+    "mods.one",
+    "mods.count",
+    "packs.one",
+    "packs.count"
+  ],
+  "it_IT": [
+    "screen.owners.included_in",
+    "plugins.one",
+    "mods.one",
+    "pack.file"
+  ],
+  "nl_NL": [
+    "screen.owners.included_in",
+    "features.filter",
+    "switches.stop",
+    "plugins.one",
+    "plugins.count",
+    "mods.one",
+    "mods.count",
+    "plugin.facts"
+  ],
+  "pl_PL": [
+    "mods.one"
+  ],
+  "pt_PT": [
+    "plugins.one",
+    "plugins.count",
+    "mods.one",
+    "mods.count"
+  ],
+  "tr_TR": [
+    "mods.one"
+  ],
+  "vi_VI": [
+    "plugins.one",
+    "mods.one"
+  ]
+}

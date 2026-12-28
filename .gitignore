@@ -17,11 +17,12 @@ React/adapters/*/logs/
 # Dart/Jaspr and local web tooling
 **/.dart_tool/
 **/build/
-react-web/.deps/
+react-web/app/pubspec_overrides.yaml
+react-web/mcp_link/pubspec_overrides.yaml
+react-web/web/pubspec_overrides.yaml
 react-web/service-account.json
 react-web/.firebase/
 react-web/firebase-debug.log
-react-web/relay/.dart_tool/
 react-web/.qa/
 
 # Local build tooling, not part of the project

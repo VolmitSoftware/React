@@ -1,0 +1,60 @@
+{
+  "de_DE": [
+    "map.spawn",
+    "screen.profiler.snapshots",
+    "screen.profiler.sampler",
+    "screen.profiler.threads",
+    "screen.profiler.thread",
+    "code.details",
+    "screen.snapshots.kind_heatmap",
+    "screen.snapshots.label",
+    "map.cell",
+    "map.region"
+  ],
+  "es_ES": [
+    "screen.profiler.total",
+    "map.cell"
+  ],
+  "fr_FR": [
+    "screen.profiler.threads",
+    "screen.profiler.thread",
+    "map.cell"
+  ],
+  "it_IT": [
+    "screen.profiler.thread",
+    "map.cell"
+  ],
+  "nl_NL": [
+    "map.spawn",
+    "screen.profiler.snapshots",
+    "screen.profiler.sampler",
+    "profiler.one_sample",
+    "profiler.sample_count",
+    "screen.profiler.samples",
+    "screen.profiler.interval",
+    "screen.profiler.threads",
+    "screen.profiler.thread",
+    "profiler.frames",
+    "code.details",
+    "screen.snapshots.kind_heatmap",
+    "snapshots.one",
+    "snapshots.count",
+    "map.cell"
+  ],
+  "pl_PL": [
+    "map.cell",
+    "map.region"
+  ],
+  "pt_PT": [
+    "screen.profiler.threads",
+    "screen.profiler.total",
+    "screen.profiler.thread",
+    "map.cell"
+  ],
+  "tr_TR": [
+    "map.cell"
+  ],
+  "vi_VI": [
+    "map.cell"
+  ]
+}

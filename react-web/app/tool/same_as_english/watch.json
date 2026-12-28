@@ -1,0 +1,27 @@
+{
+  "de_DE": [
+    "screen.now.problem",
+    "screen.now.phase"
+  ],
+  "fr_FR": [
+    "screen.now.cause",
+    "screen.now.points",
+    "screen.now.phase",
+    "screen.now.source",
+    "screen.metrics.id"
+  ],
+  "it_IT": [
+    "screen.metrics.id"
+  ],
+  "nl_NL": [
+    "screen.metrics.id"
+  ],
+  "pl_PL": [
+    "screen.now.problem",
+    "screen.now.limited",
+    "screen.metrics.id"
+  ],
+  "ru_RU": [
+    "screen.metrics.id"
+  ]
+}
