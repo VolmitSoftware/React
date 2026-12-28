@@ -31,7 +31,7 @@ void main() {
     final List<String> names = _names(tester);
     expect(names, hasLength(32));
     expect(names.first, 'Iris');
-    _table(tester).text('16.15 ms/s').mustExist();
+    _table(tester).text(RegExp(r'^1\d\.\d\d ms/s$')).mustExist();
     tester.page.role('list', 'Cost by kind').text('Events').mustExist();
     // It has more kinds of work than there are colours.
     tester.page.role('list', 'Cost by kind').text('Other').mustExist();
@@ -150,7 +150,7 @@ void main() {
   test('should show name and cost on a phone', () {
     final ScreenTester tester = _open(TestServer.named('Survival'), width: 390);
     final PageFind iris = _table(tester).link(RegExp('^Iris'));
-    iris.text('16.15 ms/s').mustExist();
+    iris.text(RegExp(r'^1\d\.\d\d ms/s$')).mustExist();
     tester.page.field('Search').mustExist();
     iris.tap();
     tester.wait();

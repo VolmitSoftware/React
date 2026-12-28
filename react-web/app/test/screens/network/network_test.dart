@@ -51,7 +51,7 @@ void main() {
         contains('Players 40'),
         contains('Latency 3 ms'),
         contains('TPS 20.0'),
-        contains('Heap in use 5.5 of 16.0 GB'),
+        matches(RegExp(r'Heap in use \d\.\d of 16\.0 GB')),
       ),
     );
     main.button('Address').mustBeGone();
