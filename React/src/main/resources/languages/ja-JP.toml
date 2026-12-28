@@ -713,13 +713,9 @@ summary = "バックエンドサーバー用: プロキシのサーバー一覧�
 impact = "このポートが使用中の場合、Reactは次の99個のポートを順番に試します。advertisedUrlが空の場合、実際にバインドしたポートをリレーのループバック接続と生成する直接接続URLに使用します。web.tomlを保存すると、リスナーが自動的に再起動します。"
 summary = "ウェブサーバーで優先する TCP ポート。"
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React は最初の /react web pair で relayUrl に接続し、ペアリングがある間は起動のたびに接続します。ペアリングリンクにはリレーのアドレスも入ります。"
-summary = "ポートを開けずにブラウザーがこのサーバーへ届くよう、送信側のリレークライアントを有効にします。"
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "relayEnabled が true の場合にのみ読み込まれます。リレーが無効な場合は空のままにしてください。"
-summary = "リレーブローカーのベース WSS URL。例: wss://relay.arcane.art; /agent パスは自動的に追加されます。"
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React は最初の /react web pair で接続し、ペアリング済みのブラウザーがある間は起動のたびに接続します。誰もペアリングしていないサーバーは接続しません。"
+summary = "リレー: ポートを開けずにブラウザーがこのサーバーへ届くようにします。"
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "true の場合、認証されていない GET リクエストは 401 で拒否されます。完全に信頼できるネットワーク環境でのみ false に設定してください。"
@@ -748,6 +744,17 @@ summary = "開始時に指定がない場合のプロファイラーのサンプ
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "MOD を持たないプレイヤーには、この値に関係なく通常のアクションバーモニターが表示されます。"
 summary = "React クライアント MOD: MOD を導入したプレイヤー向けの HUD とゲーム内パネル。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "リレーへの送信側の接続。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "ペアリングリンクにリレーのアドレスが入ります。false の場合は advertisedUrl か、このマシン上のブラウザーだけになります。"
+summary = "このサーバーをリレーに接続します。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "既定のリレーは VolmitSoftware が運営しています。リレーの運営者は通過する内容を読めます。自分で運営する場合はそのアドレスをここに書いてください。"
+summary = "リレーのアドレス。/agent を含まない wss:// の URL。"
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "React クライアント MOD を導入しているプレイヤー。"

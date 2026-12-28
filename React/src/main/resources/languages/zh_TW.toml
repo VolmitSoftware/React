@@ -713,13 +713,9 @@ summary = "在後端伺服器上：它在代理伺服器清單中的名稱。"
 impact = "如果此連接埠已被占用，React 會依序嘗試接下來的 99 個連接埠。當 advertisedUrl 為空時，中繼回送連線和產生的直連 URL 會使用實際繫結的連接埠。儲存 web.toml 會自動重新啟動接聽程式。"
 summary = "網頁伺服器優先使用的 TCP 連接埠。"
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React 會在第一次 /react web pair 時連線 relayUrl，並在存在配對期間每次啟動時連線。配對連結隨後也會帶上中繼位址。"
-summary = "啟用對外中繼用戶端，讓瀏覽器不必開放連接埠也能連到此伺服器。"
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "僅在 relayEnabled 為 true 時讀取。停用中繼時請留空。"
-summary = "中繼代理的基底 WSS URL，例如 wss://relay.arcane.art; /agent 路徑會自動附加。"
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React 會在第一次 /react web pair 時連線到它，並在有瀏覽器配對期間每次啟動時連線。沒有人配對的伺服器從不聯絡它。"
+summary = "中繼：讓瀏覽器不必開放連接埠也能連到此伺服器。"
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "設為 true 時，未驗證的 GET 請求會以 401 拒絕。僅在完全受信任的網路環境中才設為 false。"
@@ -748,6 +744,17 @@ summary = "啟動時未指定時使用的分析器取樣間隔毫秒數。"
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "無論此項如何設定，沒有該模組的玩家都會看到一般的動作列監控。"
 summary = "React 用戶端模組：為安裝它的玩家提供 HUD 與遊戲內面板。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "到中繼的對外連線。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "配對連結隨後會帶上中繼位址。設為 false 時只剩 advertisedUrl 或本機上的瀏覽器。"
+summary = "將此伺服器連線到中繼。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "預設中繼由 VolmitSoftware 營運。營運中繼的人可以讀取經過它的內容；如果你自行架設，請在這裡填寫它的位址。"
+summary = "中繼的位址，不含 /agent 的 wss:// URL。"
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "已安裝 React 用戶端模組的玩家。"

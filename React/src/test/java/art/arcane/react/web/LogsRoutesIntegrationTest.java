@@ -82,6 +82,7 @@ public class LogsRoutesIntegrationTest {
     @Test
     void get_logs_without_token_returns_401(@TempDir File dataFolder) throws Exception {
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -112,6 +113,7 @@ public class LogsRoutesIntegrationTest {
         String viewerBearer = WebTestTokens.issue(dataFolder, "viewer-device", "viewer");
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -174,6 +176,7 @@ public class LogsRoutesIntegrationTest {
         String adminBearer = WebTestTokens.issue(dataFolder, "ws-device", "admin");
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -245,6 +248,7 @@ public class LogsRoutesIntegrationTest {
     @Test
     void ws_logs_viewer_scope_closes_with_1008(@TempDir File dataFolder) throws Exception {
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);

@@ -18,7 +18,7 @@ Find release notes on [GitHub Releases](https://github.com/VolmitSoftware/React/
 
 Put the jar in `plugins/` on Bukkit servers and proxies, or in `mods/` on mod loaders. Start the server to generate its config. Use `react.use` for monitoring access and `react.admin` for delegated server administration. Server operators and the console have administrative access by default.
 
-React Web uses a local listener by default. For a remote server, configure `advertisedUrl` with an HTTPS reverse proxy or enable an outbound WSS relay before running `/react web pair`. See the [installation and connection guide](https://docs.volmitsoftware.com/react/01-installation-configuration).
+React answers React Web on the server's own computer only. From anywhere else the page connects through the Volmit relay, or directly through an HTTPS reverse proxy that `advertisedUrl` names. See the [installation and connection guide](https://docs.volmitsoftware.com/react/01-installation-configuration).
 
 ## Build from source
 
@@ -31,4 +31,4 @@ cd React/React
 ./gradlew distributions -PincludeModDistributions=true
 ```
 
-`build/distributions/` contains the selected Bukkit and proxy jar. The second command also builds, checks, and adds each loader-specific jar. For the dashboard and relay, see [React Web development](react-web/README.md).
+`build/distributions/` contains the selected Bukkit and proxy jar. The second command also builds, checks, and adds each loader-specific jar. For the dashboard, see [React Web development](react-web/README.md).

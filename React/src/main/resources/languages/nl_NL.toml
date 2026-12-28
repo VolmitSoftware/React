@@ -713,13 +713,9 @@ summary = "Op een backendserver: zijn naam in de serverlijst van de proxy."
 impact = "Als deze poort bezet is, probeert React de volgende 99 poorten in volgorde en gebruikt het de daadwerkelijk gebonden poort voor de relay-loopback en gegenereerde directe URL's wanneer advertisedUrl leeg is. Het opslaan van web.toml herstart de listener automatisch."
 summary = "Voorkeurs-TCP-poort voor de webserver."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React verbindt met relayUrl bij de eerste /react web pair en bij elke start zolang er een koppeling is. Koppellinks bevatten dan ook het relay-adres."
-summary = "Schakelt de uitgaande relay-client in zodat browsers deze server zonder open poort bereiken."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Wordt alleen gelezen wanneer relayEnabled waar is. Laat leeg wanneer de relay is uitgeschakeld."
-summary = "Basis-WSS-URL van de relaybroker, bijv. wss://relay.arcane.art; het pad /agent wordt automatisch toegevoegd."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React verbindt ermee bij de eerste /react web pair en bij elke start zolang er een browser gekoppeld is. Een server zonder koppeling neemt nooit contact op."
+summary = "De relay: hiermee bereikt een browser deze server zonder open poort."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "Wanneer waar, worden niet-geverifieerde GET-verzoeken met 401 afgewezen. Zet dit alleen op false in volledig vertrouwde netwerkomgevingen."
@@ -748,6 +744,17 @@ summary = "Milliseconden tussen profiler-samples als een start er geen kiest."
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "Spelers zonder de mod zien de gewone actiebalkmonitor, wat hier ook staat."
 summary = "De React-clientmod: de HUD en de panelen in het spel voor spelers die hem hebben."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "De uitgaande verbinding met de relay."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "Koppellinks bevatten dan het adres van de relay. Met false blijven advertisedUrl of een browser op deze machine over."
+summary = "Verbindt deze server met de relay."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "VolmitSoftware beheert de standaardrelay. Wie een relay beheert kan lezen wat erdoorheen gaat; vul hier die van jezelf in als je er een host."
+summary = "Adres van de relay, een URL met wss:// en zonder /agent."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "Spelers met de React-clientmod geïnstalleerd."

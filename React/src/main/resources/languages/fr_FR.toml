@@ -713,13 +713,9 @@ summary = "Sur un serveur backend : son nom dans la liste des serveurs du proxy.
 impact = "Si ce port est occupé, React essaie les 99 ports suivants dans l’ordre et utilise le port effectivement lié pour la connexion locale du relais et les URL directes générées lorsque advertisedUrl est vide. L’enregistrement de web.toml redémarre automatiquement le serveur d’écoute."
 summary = "Port TCP préféré du serveur web."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React se connecte à relayUrl au premier /react web pair, puis à chaque démarrage tant qu'un appairage existe. Les liens d'appairage portent alors aussi l'adresse du relais."
-summary = "Active le client de relais sortant pour que les navigateurs atteignent ce serveur sans port ouvert."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Lu uniquement lorsque relayEnabled vaut true. Laissez vide lorsque le relais est désactivé."
-summary = "URL WSS de base du courtier de relais, par exemple wss://relay.arcane.art; le chemin /agent est ajouté automatiquement."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React s'y connecte au premier /react web pair, puis à chaque démarrage tant qu'un navigateur est appairé. Un serveur sans appairage ne le contacte jamais."
+summary = "Le relais : il permet à un navigateur d'atteindre ce serveur sans port ouvert."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "Si true, les requêtes GET non authentifiées sont rejetées avec une erreur 401. Ne définissez false que dans des environnements réseau entièrement fiables."
@@ -748,6 +744,17 @@ summary = "Millisecondes entre les échantillons du profileur quand un démarrag
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "Les joueurs sans le mod voient le moniteur de barre d'action habituel, quelle que soit cette valeur."
 summary = "Le mod client React : son HUD et ses panneaux en jeu pour les joueurs qui l'ont."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "La connexion sortante vers le relais."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "Les liens d'appairage portent alors l'adresse du relais. Avec false, il reste advertisedUrl ou un navigateur sur cette machine."
+summary = "Connecte ce serveur au relais."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "VolmitSoftware exploite celui par défaut. Celui qui exploite un relais peut lire ce qui y passe ; indiquez ici le vôtre si vous en hébergez un."
+summary = "Adresse du relais, une URL wss:// sans /agent."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "Joueurs ayant installé le mod client React."

@@ -39,6 +39,11 @@ public record BukkitReactPlayer(Player player) implements ReactPlayer {
   }
 
   @Override
+  public boolean nearby() {
+    return ReactPlayer.atLoopback(player.getAddress());
+  }
+
+  @Override
   public Object handle() {
     return player;
   }

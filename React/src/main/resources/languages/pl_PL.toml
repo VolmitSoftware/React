@@ -713,13 +713,9 @@ summary = "Na serwerze backend: jego nazwa na liście serwerów proxy."
 impact = "Jeśli ten port jest zajęty, React sprawdza kolejno następne 99 portów i używa faktycznie powiązanego portu dla lokalnego połączenia przekaźnika oraz generowanych bezpośrednich adresów URL, gdy advertisedUrl jest puste. Zapisanie web.toml automatycznie uruchamia ponownie nasłuch."
 summary = "Preferowany port TCP serwera WWW."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React łączy się z relayUrl przy pierwszym /react web pair i przy każdym starcie, dopóki istnieje parowanie. Linki parowania zawierają wtedy także adres przekaźnika."
-summary = "Włącza wychodzącego klienta przekaźnika, aby przeglądarki docierały do serwera bez otwartego portu."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Odczytywane tylko wtedy, gdy relayEnabled ma wartość true. Pozostaw puste, gdy przekaźnik jest wyłączony."
-summary = "Bazowy adres WSS brokera przekaźnika, np. wss://relay.arcane.art; ścieżka /agent jest dodawana automatycznie."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React łączy się z nim przy pierwszym /react web pair i przy każdym starcie, dopóki jakaś przeglądarka jest sparowana. Serwer, którego nikt nie sparował, nigdy się z nim nie łączy."
+summary = "Przekaźnik: dzięki niemu przeglądarka dociera do tego serwera bez otwartego portu."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "Gdy true, nieuwierzytelnione żądania GET są odrzucane z kodem 401. Ustaw false tylko w całkowicie zaufanych środowiskach sieciowych."
@@ -748,6 +744,17 @@ summary = "Milisekundy między próbkami profilera, gdy uruchomienie ich nie pod
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "Gracze bez moda widzą zwykły monitor paska działania niezależnie od tej wartości."
 summary = "Mod klienta React: jego HUD i panele w grze dla graczy, którzy go mają."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "Połączenie wychodzące z przekaźnikiem."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "Linki parowania zawierają wtedy adres przekaźnika. Przy false zostaje advertisedUrl albo przeglądarka na tym komputerze."
+summary = "Łączy ten serwer z przekaźnikiem."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "Domyślny prowadzi VolmitSoftware. Kto prowadzi przekaźnik, może czytać to, co przez niego przechodzi; wpisz tu własny, jeśli go utrzymujesz."
+summary = "Adres przekaźnika, URL wss:// bez /agent."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "Gracze z zainstalowanym modem klienta React."

@@ -32,6 +32,7 @@ class WebControllerListenerBindingTest {
   @Test
   void configuredWildcardAcceptsIpv4AndIpv6Loopback(@TempDir File dataFolder) throws Exception {
     WebConfiguration configuration = new WebConfiguration();
+    configuration.getRelay().setEnabled(false);
     configuration.setListenAddress("::");
     configuration.setPort(0);
     controller = controller(configuration, dataFolder);

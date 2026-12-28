@@ -494,6 +494,11 @@ class ClientUiServiceTest {
         }
 
         @Override
+        public boolean nearby() {
+          return false;
+        }
+
+        @Override
         public Object handle() {
           return null;
         }

@@ -141,6 +141,7 @@ public class WebControllerIntegrationTest {
             ));
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -275,6 +276,7 @@ public class WebControllerIntegrationTest {
         when(registry.all()).thenReturn(List.of(s1, s2));
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -329,6 +331,7 @@ public class WebControllerIntegrationTest {
         when(registry.all()).thenReturn(List.of());
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -396,6 +399,7 @@ public class WebControllerIntegrationTest {
         when(sampleController.getSampler("does-not-exist")).thenReturn(null);
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);

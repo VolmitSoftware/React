@@ -713,13 +713,9 @@ summary = "Su un server backend: il suo nome nell'elenco dei server del proxy."
 impact = "Se questa porta è occupata, React prova le 99 porte successive in ordine e usa la porta effettivamente associata per la connessione locale del relay e gli URL diretti generati quando advertisedUrl è vuoto. Il salvataggio di web.toml riavvia automaticamente il listener."
 summary = "Porta TCP preferita per il server web."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React si connette a relayUrl al primo /react web pair e a ogni avvio finché esiste un abbinamento. I link di abbinamento portano allora anche l'indirizzo del relay."
-summary = "Attiva il client relay in uscita così i browser raggiungono il server senza una porta aperta."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Viene letto solo quando relayEnabled è true. Lascia vuoto quando il relay è disabilitato."
-summary = "URL WSS di base del broker relay, ad esempio wss://relay.arcane.art; il percorso /agent viene aggiunto automaticamente."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React si connette al primo /react web pair e a ogni avvio finché un browser è abbinato. Un server senza abbinamenti non lo contatta mai."
+summary = "Il relay: permette a un browser di raggiungere questo server senza una porta aperta."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "Se true, le richieste GET non autenticate vengono rifiutate con 401. Imposta false solo in ambienti di rete completamente attendibili."
@@ -748,6 +744,17 @@ summary = "Millisecondi tra i campioni del profiler quando un avvio non ne indic
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "I giocatori senza la mod vedono il solito monitor della barra di azione, qualunque sia questo valore."
 summary = "La mod client di React: il suo HUD e i pannelli in gioco per i giocatori che la hanno."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "La connessione in uscita verso il relay."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "I link di abbinamento portano allora l'indirizzo del relay. Con false restano advertisedUrl o un browser su questa macchina."
+summary = "Connette questo server al relay."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "VolmitSoftware gestisce quello predefinito. Chi gestisce un relay può leggere ciò che vi passa; indica qui il tuo se ne ospiti uno."
+summary = "Indirizzo del relay, un URL wss:// senza /agent."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "Giocatori con la mod client di React installata."

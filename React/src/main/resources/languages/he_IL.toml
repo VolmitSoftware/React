@@ -713,13 +713,9 @@ summary = "בשרת backend: שמו ברשימת השרתים של הפרוקס�
 impact = "אם היציאה תפוסה, React מנסה את 99 היציאות הבאות לפי הסדר ומשתמש ביציאה שנקשרה בפועל לחיבור המקומי של הממסר ולכתובות הישירות שנוצרות כאשר advertisedUrl ריק. שמירת web.toml מפעילה מחדש את המאזין אוטומטית."
 summary = "יציאת ה־TCP המועדפת לשרת האינטרנט."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React מתחבר ל־relayUrl ב־/react web pair הראשון, ובכל הפעלה כל עוד קיים צימוד. קישורי הצימוד כוללים אז גם את כתובת הממסר."
-summary = "מפעיל את לקוח הממסר היוצא כדי שדפדפנים יגיעו לשרת בלי פורט פתוח."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "נקרא רק כשהערך של relayEnabled הוא true. השאר ריק כשהממסר מושבת."
-summary = "כתובת ה-WSS הבסיסית של מתווך הממסר, לדוגמה wss://relay.arcane.art; הנתיב /agent נוסף אוטומטית."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React מתחבר אליו ב־/react web pair הראשון, ובכל הפעלה כל עוד דפדפן מצומד. שרת שאיש לא צימד לעולם לא יוצר איתו קשר."
+summary = "הממסר: מאפשר לדפדפן להגיע לשרת הזה בלי פורט פתוח."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "כשהערך true, בקשות GET ללא אימות נדחות עם 401. הגדר ל-false רק בסביבות רשת מהימנות לחלוטין."
@@ -748,6 +744,17 @@ summary = "אלפיות שנייה בין דגימות הפרופיילר כשה
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "שחקנים ללא המוד רואים את מוניטור סרגל הפעולות הרגיל, בלי קשר לערך זה."
 summary = "מוד הלקוח של React: ה-HUD והפאנלים שלו במשחק עבור שחקנים שמותקן אצלם."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "החיבור היוצא אל הממסר."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "קישורי הצימוד כוללים אז את כתובת הממסר. עם false נשארים advertisedUrl או דפדפן במחשב הזה."
+summary = "מחבר את השרת הזה אל הממסר."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "את ברירת המחדל מפעילה VolmitSoftware. מי שמפעיל ממסר יכול לקרוא את מה שעובר בו; רשום כאן את הממסר שלך אם אתה מפעיל אחד."
+summary = "כתובת הממסר, כתובת wss:// בלי /agent."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "שחקנים שמותקן אצלם מוד הלקוח של React."

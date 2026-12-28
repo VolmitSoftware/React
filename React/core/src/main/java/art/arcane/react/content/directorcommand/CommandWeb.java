@@ -94,7 +94,7 @@ public class CommandWeb implements DirectorExecutor {
     }
     ReactWebServer.IssuedLink issued;
     try {
-      issued = web.get().createLink(grant);
+      issued = web.get().createLink(grant, sender.isPlayer() && sender.player().nearby());
     } catch (IllegalStateException unavailable) {
       ReactLanguage.sendPrefixed(sender, CommandMessages.WEB_PAIR_UNAVAILABLE, MessageArgument.untrusted("reason", unavailable.getMessage()));
       return;

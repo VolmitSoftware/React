@@ -713,13 +713,9 @@ summary = "Backend-palvelimella: sen nimi proxyn palvelinluettelossa."
 impact = "Jos tämä portti on varattu, React kokeilee seuraavia 99 porttia järjestyksessä ja käyttää sidottua porttia välityspalvelun paikallisyhteyteen sekä luotuihin suoriin URL-osoitteisiin, kun advertisedUrl on tyhjä. Tiedoston web.toml tallentaminen käynnistää kuuntelijan automaattisesti uudelleen."
 summary = "Verkkopalvelimen ensisijainen TCP-portti."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React yhdistää relayUrl-osoitteeseen ensimmäisellä /react web pair -komennolla ja jokaisella käynnistyksellä niin kauan kuin paritus on olemassa. Parituslinkit sisältävät silloin myös välityspalvelimen osoitteen."
-summary = "Ottaa käyttöön lähtevän välitysasiakkaan, jotta selaimet tavoittavat palvelimen ilman avointa porttia."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Luetaan vain, kun relayEnabled on true. Jätä tyhjäksi, kun välittäjä ei ole käytössä."
-summary = "Välittäjäpalvelimen WSS-perusosoite, esim. wss://relay.arcane.art; polku /agent lisätään automaattisesti."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React yhdistää siihen ensimmäisellä /react web pair -komennolla ja jokaisella käynnistyksellä niin kauan kuin jokin selain on paritettu. Palvelin, jota kukaan ei ole parittanut, ei koskaan ota siihen yhteyttä."
+summary = "Välittäjä: sen kautta selain tavoittaa tämän palvelimen ilman avointa porttia."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "Kun arvo on true, todentamattomat GET-pyynnöt hylätään virheellä 401. Aseta arvoksi false vain täysin luotetuissa verkkoympäristöissä."
@@ -748,6 +744,17 @@ summary = "Millisekunnit profiloijan näytteiden välillä, kun käynnistys ei a
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "Pelaajat ilman modia näkevät tavallisen toimintopalkin seurannan tästä arvosta riippumatta."
 summary = "React-asiakasmodi: sen HUD ja pelinsisäiset paneelit pelaajille, joilla se on."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "Lähtevä yhteys välittäjään."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "Parituslinkit sisältävät silloin välittäjän osoitteen. Arvolla false jäljelle jäävät advertisedUrl tai selain tällä koneella."
+summary = "Yhdistää tämän palvelimen välittäjään."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "Oletusvälittäjää ylläpitää VolmitSoftware. Välittäjän ylläpitäjä voi lukea sen kautta kulkevan liikenteen; kirjoita tähän oma osoitteesi, jos ylläpidät omaa."
+summary = "Välittäjän osoite, joka alkaa wss:// ja on ilman /agent-osaa."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "Pelaajat, joilla on React-asiakasmodi asennettuna."

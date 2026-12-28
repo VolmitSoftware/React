@@ -87,6 +87,11 @@ record BungeeSender(CommandSender sender) implements ReactCommandSender {
     }
 
     @Override
+    public boolean nearby() {
+      return ReactPlayer.atLoopback(player.getSocketAddress());
+    }
+
+    @Override
     public Object handle() {
       return player;
     }

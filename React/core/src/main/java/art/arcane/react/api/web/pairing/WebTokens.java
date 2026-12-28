@@ -1,6 +1,7 @@
 package art.arcane.react.api.web.pairing;
 
 import art.arcane.react.api.web.WebError;
+import art.arcane.react.api.web.network.NetworkProtocol;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * React Web tokens in {@code web/tokens.json}, ported from the Animus editor's token store. Only a SHA-256 of each bearer
@@ -283,9 +285,10 @@ public final class WebTokens {
         : Optional.of(new OpenLink(tokenId, pending.expires(), pending.grant()));
   }
 
-  /** True while someone paired or is pairing: the relay connects only then. */
+  /** True while a browser is paired or pairing: the relay connects only then. The proxy's own token is no browser. */
   public synchronized boolean wanted() {
-    return !tokens.isEmpty() || openCount() > 0;
+    return Stream.concat(tokens.values().stream().map(WebToken::issuer), openLinks().stream().map((OpenLink link) -> link.grant().issuer()))
+        .anyMatch((String issuer) -> !NetworkProtocol.TOKEN_ISSUER.equals(issuer));
   }
 
   private int openCount() {

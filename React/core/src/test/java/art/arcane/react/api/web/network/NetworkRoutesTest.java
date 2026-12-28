@@ -95,6 +95,8 @@ class NetworkRoutesTest {
     assertEquals(202, post("/api/v1/network/servers/lobby/api/v1/console/execute", admin, 5L).statusCode());
     assertEquals(409, post("/api/v1/network/servers/lobby/api/v1/console/execute", admin, 5L).statusCode());
 
+    assertEquals(404, delete("/api/v1/network/servers/lobby/api/v1/token", admin).statusCode(), "the proxy's own token stays");
+
     CompletableFuture<String> frame = new CompletableFuture<>();
     WebSocket socket = http.newWebSocketBuilder()
         .buildAsync(URI.create("ws://127.0.0.1:" + proxy.getBoundPort() + "/api/v1/network/servers/lobby/ws/metrics"), new WebSocket.Listener() {
@@ -126,6 +128,7 @@ class NetworkRoutesTest {
 
   private static WebConfiguration configuration(String proxyUrl) {
     WebConfiguration configuration = new WebConfiguration();
+    configuration.getRelay().setEnabled(false);
     configuration.setListenAddress("127.0.0.1");
     configuration.setPort(0);
     configuration.setNetworkProxyUrl(proxyUrl);
@@ -148,6 +151,11 @@ class NetworkRoutesTest {
     HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     assertEquals(status, response.statusCode(), path + " -> " + response.body());
     return JsonParser.parseString(response.body()).getAsJsonObject();
+  }
+
+  private HttpResponse<String> delete(String path, String bearer) throws Exception {
+    return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + proxy.getBoundPort() + path))
+        .header("Authorization", "Bearer " + bearer).DELETE().build(), HttpResponse.BodyHandlers.ofString());
   }
 
   private HttpResponse<String> post(String path, String bearer, long counter) throws Exception {

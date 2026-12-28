@@ -713,13 +713,9 @@ summary = "Trên máy chủ backend: tên của máy chủ trong danh sách máy
 impact = "Nếu cổng này đang được sử dụng, React lần lượt thử 99 cổng tiếp theo và dùng cổng thực sự đã liên kết cho kết nối cục bộ của relay cùng các URL trực tiếp được tạo khi advertisedUrl để trống. Lưu web.toml sẽ tự động khởi động lại trình lắng nghe."
 summary = "Cổng TCP ưu tiên cho máy chủ web."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React kết nối tới relayUrl ở lần /react web pair đầu tiên, và ở mỗi lần khởi động khi còn ghép nối. Khi đó liên kết ghép nối cũng mang địa chỉ chuyển tiếp."
-summary = "Bật trình khách chuyển tiếp đi ra để trình duyệt đến được máy chủ mà không cần mở cổng."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Chỉ được đọc khi relayEnabled là true. Để trống khi relay bị tắt."
-summary = "URL WSS gốc của máy chủ trung chuyển relay, ví dụ wss://relay.arcane.art; đường dẫn /agent được tự động nối thêm."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React kết nối tới đó ở lần /react web pair đầu tiên, và ở mỗi lần khởi động khi còn trình duyệt được ghép nối. Máy chủ chưa ai ghép nối thì không bao giờ liên lạc."
+summary = "Máy chủ chuyển tiếp: cho trình duyệt đến được máy chủ này mà không cần mở cổng."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "Khi bật (true), các yêu cầu GET chưa xác thực bị từ chối với mã 401. Chỉ đặt false trong môi trường mạng hoàn toàn đáng tin cậy."
@@ -748,6 +744,17 @@ summary = "Số mili giây giữa các mẫu của trình phân tích khi lệnh
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "Người chơi không có mod vẫn thấy bộ giám sát trên thanh hành động như thường, bất kể giá trị này."
 summary = "Mod client React: HUD và các bảng trong trò chơi cho người chơi có mod."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "Kết nối đi ra tới máy chủ chuyển tiếp."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "Khi đó liên kết ghép nối mang địa chỉ chuyển tiếp. Với false thì chỉ còn advertisedUrl hoặc trình duyệt trên máy này."
+summary = "Kết nối máy chủ này với máy chủ chuyển tiếp."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "VolmitSoftware vận hành máy chủ mặc định. Người vận hành có thể đọc những gì đi qua; hãy ghi địa chỉ của bạn vào đây nếu bạn tự vận hành."
+summary = "Địa chỉ máy chủ chuyển tiếp, một URL wss:// không có /agent."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "Người chơi đã cài mod client React."

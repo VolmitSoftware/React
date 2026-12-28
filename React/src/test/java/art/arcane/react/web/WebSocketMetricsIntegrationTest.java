@@ -106,6 +106,7 @@ public class WebSocketMetricsIntegrationTest {
         when(registry.all()).thenReturn(List.of(s1, s2));
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -187,6 +188,7 @@ public class WebSocketMetricsIntegrationTest {
         when(registry.all()).thenReturn(List.of(s1, s2));
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -254,6 +256,7 @@ public class WebSocketMetricsIntegrationTest {
         when(registry.all()).thenReturn(List.of(s1, s2));
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -321,6 +324,7 @@ public class WebSocketMetricsIntegrationTest {
         when(registry.all()).thenReturn(List.of(sampler));
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -378,6 +382,7 @@ public class WebSocketMetricsIntegrationTest {
         when(registry.all()).thenReturn(List.of());
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);

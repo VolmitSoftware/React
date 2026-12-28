@@ -713,13 +713,9 @@ summary = "Backend serveryje: jo pavadinimas tarpinio serverio serverių sąraš
 impact = "Jei šis prievadas užimtas, React iš eilės bando kitus 99 prievadus ir naudoja faktiškai susietą prievadą perdavimo tarnybos vietiniam ryšiui bei generuojamiems tiesioginiams URL, kai advertisedUrl tuščias. Išsaugojus web.toml, klausytuvas automatiškai paleidžiamas iš naujo."
 summary = "Pageidaujamas žiniatinklio serverio TCP prievadas."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React prisijungia prie relayUrl per pirmą /react web pair ir per kiekvieną paleidimą, kol yra susiejimas. Tada susiejimo nuorodose yra ir retransliatoriaus adresas."
-summary = "Įjungia išeinantį retransliatoriaus klientą, kad naršyklės pasiektų serverį be atviro prievado."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Skaitoma tik kai relayEnabled yra true. Palikite tuščią, kai perdavimo tarnyba išjungta."
-summary = "Perdavimo tarnybos tarpininko bazinis WSS URL, pvz., wss://relay.arcane.art; kelias /agent pridedamas automatiškai."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React prisijungia prie jo per pirmą /react web pair ir per kiekvieną paleidimą, kol yra susieta naršyklė. Serveris, kurio niekas nesusiejo, su juo niekada nesusisiekia."
+summary = "Retransliatorius: per jį naršyklė pasiekia šį serverį be atviro prievado."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "Kai true, neautentifikuotos GET užklausos atmetamos su 401. false nustatykite tik visiškai patikimose tinklo aplinkose."
@@ -748,6 +744,17 @@ summary = "Milisekundės tarp profiliuoklio mėginių, kai paleidimas jų nenuro
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "Žaidėjai be modifikacijos mato įprastą veiksmų juostos monitorių, kad ir kas čia nurodyta."
 summary = "React kliento modifikacija: jos HUD ir žaidimo skydeliai žaidėjams, kurie ją turi."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "Išeinantis ryšys su retransliatoriumi."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "Tada susiejimo nuorodose yra retransliatoriaus adresas. Su false lieka advertisedUrl arba naršyklė šiame kompiuteryje."
+summary = "Prijungia šį serverį prie retransliatoriaus."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "Numatytąjį prižiūri VolmitSoftware. Kas prižiūri retransliatorių, gali skaityti tai, kas per jį eina; jei turite savo, įrašykite jį čia."
+summary = "Retransliatoriaus adresas, wss:// URL be /agent."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "Žaidėjai, įsidiegę React kliento modifikaciją."

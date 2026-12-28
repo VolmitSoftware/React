@@ -203,6 +203,7 @@ public class PairRoutesIntegrationTest {
         when(sampleController.getSamplers()).thenReturn(registry);
         when(registry.all()).thenReturn(List.of());
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -236,7 +237,7 @@ public class PairRoutesIntegrationTest {
     }
 
     private PairingLink link(WebTokens.Grant grant) {
-        String url = controller.createLink(grant).url();
+        String url = controller.createLink(grant, false).url();
         assertTrue(url.startsWith(WebConfiguration.DEFAULT_APP_URL + "/pair#RCT3."), url);
         return PairingLink.decode(url.substring(url.indexOf('#') + 1));
     }

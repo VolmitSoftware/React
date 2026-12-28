@@ -82,6 +82,7 @@ public class ControlRoutesIntegrationTest {
         when(registry.all()).thenReturn(List.of());
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
@@ -231,6 +232,7 @@ public class ControlRoutesIntegrationTest {
         when(registry.all()).thenReturn(List.of());
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);

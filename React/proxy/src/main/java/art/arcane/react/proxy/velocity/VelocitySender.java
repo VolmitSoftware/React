@@ -83,6 +83,11 @@ record VelocitySender(CommandSource source) implements ReactCommandSender {
     }
 
     @Override
+    public boolean nearby() {
+      return ReactPlayer.atLoopback(player.getRemoteAddress());
+    }
+
+    @Override
     public Object handle() {
       return player;
     }

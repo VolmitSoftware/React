@@ -211,7 +211,7 @@ class WebControllerLifecycleTest {
         configuration.setListenerEnabled(true);
         configuration.setListenAddress("127.0.0.1");
         configuration.setPort(port);
-        configuration.setRelayEnabled(false);
+        configuration.getRelay().setEnabled(false);
         target.setConfig(configuration);
         target.setDataFolder(dataFolder);
         target.setSampleController(emptySampleController());

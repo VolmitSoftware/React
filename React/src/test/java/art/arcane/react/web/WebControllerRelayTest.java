@@ -76,7 +76,7 @@ public class WebControllerRelayTest {
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
-        config.setRelayEnabled(false);
+        config.getRelay().setEnabled(false);
 
         controller = buildController(config, dataFolder, sampleController);
         controller.start();
@@ -84,7 +84,7 @@ public class WebControllerRelayTest {
         controller.awaitStart(5000);
 
         assertNotNull(controller.getIdentity(), "Identity must be loaded even when relay is disabled");
-        assertNull(controller.getRelayClient(), "RelayClient must be null when relayEnabled=false");
+        assertNull(controller.getRelayClient(), "RelayClient must be null while [relay] is off");
     }
 
     @Test
@@ -100,8 +100,8 @@ public class WebControllerRelayTest {
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
-        config.setRelayEnabled(true);
-        config.setRelayUrl("wss://127.0.0.1:1");
+        config.getRelay().setEnabled(true);
+        config.getRelay().setUrl("wss://127.0.0.1:1");
 
         controller = buildController(config, dataFolder, sampleController);
         controller.start();
@@ -110,7 +110,7 @@ public class WebControllerRelayTest {
 
         assertNotNull(controller.getIdentity(), "Identity must be loaded when relay is enabled");
         RelayClient rc = controller.getRelayClient();
-        assertNotNull(rc, "RelayClient must be non-null when relayEnabled=true, relayUrl is set and a token exists");
+        assertNotNull(rc, "RelayClient must be non-null while [relay] is on and a token exists");
 
         controller.stop();
         assertNull(controller.getRelayClient(), "RelayClient must be null after stop()");

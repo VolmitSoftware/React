@@ -84,7 +84,7 @@ class WebControllerHotloadTest {
         "listenerEnabled = true\nlistenAddress = \"::\"\nport = -1\n",
         "listenerEnabled = true\nlistenAddress = \"::\"\nport = 65536\n",
         "listenerEnabled = true\nlistenAddress = \"::\"\nadvertisedUrl = \"ftp://example.com\"\n",
-        "listenerEnabled = true\nlistenAddress = \"::\"\nrelayEnabled = true\nrelayUrl = \"http://example.com\"\n",
+        "listenerEnabled = true\nlistenAddress = \"::\"\n[relay]\nurl = \"http://example.com\"\n",
         "listenerEnabled = true\nlistenAddress = \"::\"\nallowedOrigins = [\"https://app.example/path\"]\n",
         "listenerEnabled = true\nlistenAddress = \"::\"\nallowedOrigins = [\"http://192.168.1.5:8080\"]\n",
         "listenerEnabled = true\nlistenAddress = \"::\"\nappUrl = \"ftp://example.com\"\n",
@@ -195,13 +195,13 @@ class WebControllerHotloadTest {
         startController();
         pair(controller.getTokens());
         WebConfiguration relayed = configuration();
-        relayed.setRelayEnabled(true);
-        relayed.setRelayUrl("wss://127.0.0.1:1");
+        relayed.getRelay().setEnabled(true);
+        relayed.getRelay().setUrl("wss://127.0.0.1:1");
         Assertions.assertTrue(controller.applyHotloadSnapshot(relayed));
         RelayClient previousRelay = controller.getRelayClient();
         Assertions.assertNotNull(previousRelay);
 
-        relayed.setRelayUrl("wss://127.0.0.1:2");
+        relayed.getRelay().setUrl("wss://127.0.0.1:2");
         Assertions.assertTrue(controller.applyHotloadSnapshot(relayed));
         Assertions.assertNotSame(previousRelay, controller.getRelayClient());
         Assertions.assertTrue(controller.applyHotloadSnapshot(configuration()));
@@ -236,8 +236,8 @@ class WebControllerHotloadTest {
         WebConfiguration previous = controller.getConfig();
         controller.failRelayBridge.set(true);
         WebConfiguration updated = configuration();
-        updated.setRelayEnabled(true);
-        updated.setRelayUrl("wss://127.0.0.1:1");
+        updated.getRelay().setEnabled(true);
+        updated.getRelay().setUrl("wss://127.0.0.1:1");
 
         Assertions.assertFalse(controller.applyHotloadSnapshot(updated));
 
@@ -304,8 +304,8 @@ class WebControllerHotloadTest {
     void theRelayDialsOutOnlyOnceSomeonePairs() throws Exception {
         createController();
         WebConfiguration relayed = configuration();
-        relayed.setRelayEnabled(true);
-        relayed.setRelayUrl("ws://127.0.0.1:1");
+        relayed.getRelay().setEnabled(true);
+        relayed.getRelay().setUrl("ws://127.0.0.1:1");
         controller.setConfig(relayed);
         controller.start();
         controller.postStart();
@@ -313,13 +313,13 @@ class WebControllerHotloadTest {
         Assertions.assertNull(controller.getRelayClient(), "a server nobody paired never dials out");
         Assertions.assertEquals(WebController.RelayState.WAITING, controller.status().relay());
 
-        WebController.IssuedLink link = controller.createLink(new WebTokens.Grant("", WebRole.OPERATOR.scopes(), Duration.ofDays(7), "console", Optional.empty()));
+        WebController.IssuedLink link = controller.createLink(new WebTokens.Grant("", WebRole.OPERATOR.scopes(), Duration.ofDays(7), "console", Optional.empty()), false);
         Assertions.assertNotNull(controller.getRelayClient(), "the first link connects the relay");
         Assertions.assertTrue(link.url().contains("/pair#RCT3."));
 
         WebConfiguration other = configuration();
-        other.setRelayEnabled(true);
-        other.setRelayUrl("ws://127.0.0.1:2");
+        other.getRelay().setEnabled(true);
+        other.getRelay().setUrl("ws://127.0.0.1:2");
         Assertions.assertTrue(controller.applyHotloadSnapshot(other));
         Assertions.assertNotNull(controller.getRelayClient(), "an open link keeps the relay across a listener restart");
     }
@@ -350,6 +350,7 @@ class WebControllerHotloadTest {
 
     private WebConfiguration configuration() {
         WebConfiguration configuration = new WebConfiguration();
+        configuration.getRelay().setEnabled(false);
         configuration.setListenAddress("127.0.0.1");
         configuration.setPort(0);
         return configuration;

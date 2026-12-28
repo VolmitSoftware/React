@@ -713,13 +713,9 @@ summary = "在后端服务器上：它在代理服务器列表中的名称。"
 impact = "如果此端口被占用，React 会按顺序尝试接下来的 99 个端口。当 advertisedUrl 为空时，中继回环连接和生成的直连 URL 会使用实际绑定的端口。保存 web.toml 会自动重启监听器。"
 summary = "网页服务器优先使用的 TCP 端口。"
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React 会在第一次 /react web pair 时连接 relayUrl，并在存在配对期间每次启动时连接。配对链接随后也会带上中继地址。"
-summary = "启用出站中继客户端，让浏览器无需开放端口即可访问此服务器。"
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "仅在 relayEnabled 为 true 时读取。禁用中继时请留空。"
-summary = "中继代理的 WSS 基础 URL，例如 wss://relay.arcane.art; /agent 路径会自动附加。"
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React 会在第一次 /react web pair 时连接它，并在有浏览器配对期间每次启动时连接。无人配对的服务器从不联系它。"
+summary = "中继：让浏览器无需开放端口即可访问此服务器。"
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "为 true 时，未经认证的 GET 请求会被以 401 拒绝。仅在完全可信的网络环境中设为 false。"
@@ -748,6 +744,17 @@ summary = "启动时未指定时使用的分析器采样间隔毫秒数。"
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "无论此项如何设置，没有该模组的玩家都会看到常规的动作栏监视器。"
 summary = "React 客户端模组：为安装了它的玩家提供 HUD 和游戏内面板。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "到中继的出站连接。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "配对链接随后会带上中继地址。设为 false 时只剩 advertisedUrl 或本机上的浏览器。"
+summary = "将此服务器连接到中继。"
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "默认中继由 VolmitSoftware 运营。运营中继的人可以读取经过它的内容；如果你自己托管，请在这里填写它的地址。"
+summary = "中继的地址，不带 /agent 的 wss:// URL。"
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "安装了 React 客户端模组的玩家。"

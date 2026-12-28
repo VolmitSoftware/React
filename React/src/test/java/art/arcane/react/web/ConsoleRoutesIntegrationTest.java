@@ -46,6 +46,7 @@ public class ConsoleRoutesIntegrationTest {
         String operatorBearer = WebTestTokens.issue(dataFolder, "operator-device", "operator");
 
         WebConfiguration config = new WebConfiguration();
+        config.getRelay().setEnabled(false);
         config.setListenerEnabled(true);
         config.setListenAddress("127.0.0.1");
         config.setPort(0);

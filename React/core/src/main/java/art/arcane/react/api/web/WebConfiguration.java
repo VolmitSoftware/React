@@ -31,6 +31,7 @@ import java.util.List;
 public class WebConfiguration {
 
   public static final String DEFAULT_APP_URL = "https://react.volmitsoftware.com";
+  public static final String DEFAULT_RELAY_URL = "wss://gloss-relay-437930007071.us-central1.run.app/react";
   public static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
       "https://react.volmitsoftware.com",
       "https://react-web-plugin.web.app",
@@ -64,11 +65,8 @@ public class WebConfiguration {
   @ConfigDoc(value = "Requires a valid auth token for read-only HTTP endpoints.", impact = "When true, unauthenticated GET requests are rejected with 401. Set to false only in fully trusted network environments.")
   private boolean requireTokenForReads = true;
 
-  @ConfigDoc(value = "Enables the outbound relay client so browsers can reach this server without an open port.", impact = "React connects out to relayUrl at the first /react web pair, and at each start while a pairing exists. Pairing links then carry the relay address too.")
-  private boolean relayEnabled = false;
-
-  @ConfigDoc(value = "Base WSS URL of the relay broker, e.g. wss://relay.arcane.art; the /agent path is appended automatically.", impact = "Only read when relayEnabled is true. Leave empty when relay is disabled.")
-  private String relayUrl = "";
+  @ConfigDoc(value = "The relay: lets a browser reach this server without an open port.", impact = "React connects out to it at the first /react web pair, and at each start while a browser is paired. A server nobody paired never contacts it.")
+  private Relay relay = new Relay();
 
   @ConfigDoc(value = "On a backend server: the React Web address of your Velocity or BungeeCord proxy, such as http://10.0.0.5:9696.", impact = "With networkSecret set, this server registers with the proxy every 15 seconds so the proxy's React Web shows its full dashboard. The proxy must reach this server's web listener. Empty keeps the server out of the network.")
   private String networkProxyUrl = "";
@@ -90,6 +88,16 @@ public class WebConfiguration {
 
   @ConfigDoc(value = "The React client mod: its HUD and in-game panels for players who have it.", impact = "Players without the mod see the usual action bar monitor whatever this says.")
   private Client client = new Client();
+
+  @Data
+  @ConfigDescription("The outbound connection to the relay.")
+  public static class Relay {
+    @ConfigDoc(value = "Connects this server to the relay.", impact = "Pairing links then carry the relay's address. False leaves advertisedUrl, or a browser on this machine.")
+    private boolean enabled = true;
+
+    @ConfigDoc(value = "Address of the relay, a wss:// URL without /agent.", impact = "VolmitSoftware runs the default one. Whoever runs a relay can read what passes through it, so name your own here if you host one.")
+    private String url = DEFAULT_RELAY_URL;
+  }
 
   @Data
   @ConfigDescription("Players with the React client mod installed.")

@@ -47,8 +47,8 @@ public class CapabilityRoutesIntegrationTest {
         config.setListenAddress("127.0.0.1");
         config.setPort(0);
         config.setRequireTokenForReads(true);
-        config.setRelayEnabled(true);
-        config.setRelayUrl("");
+        config.getRelay().setEnabled(true);
+        config.getRelay().setUrl("");
         controller = buildController(config, dataFolder);
         controller.start();
         controller.postStart();

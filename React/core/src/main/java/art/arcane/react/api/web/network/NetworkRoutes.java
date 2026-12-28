@@ -40,7 +40,7 @@ import java.util.function.Supplier;
 public final class NetworkRoutes {
   private static final Set<HandlerType> FORWARDED = Set.of(HandlerType.GET, HandlerType.POST, HandlerType.PUT,
       HandlerType.PATCH, HandlerType.DELETE);
-  private static final Set<String> LOCAL_ONLY = Set.of("pair");
+  private static final Set<String> LOCAL_ONLY = Set.of("pair", "token");
   private static final Duration FORWARD_TIMEOUT = Duration.ofSeconds(15);
   private static final long SOCKET_PING_MS = 15_000L;
 

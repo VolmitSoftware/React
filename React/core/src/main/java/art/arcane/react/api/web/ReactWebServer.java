@@ -45,6 +45,7 @@ import art.arcane.react.api.web.resource.SnapshotResource;
 import art.arcane.react.api.web.profiler.SamplingProfiler;
 import art.arcane.react.api.web.profiler.SnapshotStore;
 import art.arcane.react.api.web.resource.SummaryResource;
+import art.arcane.react.api.web.resource.TokenResource;
 import art.arcane.react.client.link.ApiTunnel;
 import art.arcane.react.client.server.ClientTokenGate;
 import art.arcane.react.client.server.ClientTokens;
@@ -446,8 +447,7 @@ public class ReactWebServer {
         snapshot.setServerName(source.getServerName() == null ? "" : source.getServerName().trim());
         snapshot.setTokenDays(source.getTokenDays());
         snapshot.setRequireTokenForReads(source.isRequireTokenForReads());
-        snapshot.setRelayEnabled(source.isRelayEnabled());
-        snapshot.setRelayUrl(source.getRelayUrl() == null ? "" : source.getRelayUrl().trim());
+        snapshot.setRelay(relaySnapshot(source.getRelay()));
         snapshot.setNetworkProxyUrl(source.getNetworkProxyUrl() == null ? "" : source.getNetworkProxyUrl().trim());
         snapshot.setNetworkSecret(source.getNetworkSecret() == null ? "" : source.getNetworkSecret().trim());
         snapshot.setNetworkServerName(source.getNetworkServerName() == null ? "" : source.getNetworkServerName().trim());
@@ -471,11 +471,11 @@ public class ReactWebServer {
         if (snapshot.getTokenDays() < 1 || snapshot.getTokenDays() > 365) {
             throw new IllegalArgumentException("tokenDays must be between 1 and 365");
         }
-        if (snapshot.isRelayEnabled() && !snapshot.getRelayUrl().isBlank()) {
-            URI uri = URI.create(snapshot.getRelayUrl());
+        if (relayConfigured(snapshot)) {
+            URI uri = URI.create(snapshot.getRelay().getUrl());
             if ((!"ws".equalsIgnoreCase(uri.getScheme()) && !"wss".equalsIgnoreCase(uri.getScheme()))
                 || uri.getHost() == null) {
-                throw new IllegalArgumentException("relayUrl must be an absolute WS or WSS URL");
+                throw new IllegalArgumentException("url in [relay] must be an absolute WS or WSS URL");
             }
         }
         if (!snapshot.getNetworkProxyUrl().isBlank()) {
@@ -484,6 +484,16 @@ public class ReactWebServer {
                 throw new IllegalArgumentException("networkProxyUrl must be an absolute HTTP or HTTPS URL");
             }
         }
+        return snapshot;
+    }
+
+    private static WebConfiguration.Relay relaySnapshot(WebConfiguration.Relay source) {
+        WebConfiguration.Relay snapshot = new WebConfiguration.Relay();
+        if (source == null) {
+            return snapshot;
+        }
+        snapshot.setEnabled(source.isEnabled());
+        snapshot.setUrl(source.getUrl() == null ? "" : source.getUrl().trim());
         return snapshot;
     }
 
@@ -760,6 +770,7 @@ public class ReactWebServer {
                     pairingNotices
                 );
                 javalin.post("/api/v1/pair", pairResource::pair);
+                javalin.delete("/api/v1/token", new TokenResource(tokens, this::endPairing)::end);
                 if (featureControlBackend == null) {
                     featureControlBackend = localHost.features();
                 }
@@ -1521,23 +1532,30 @@ public class ReactWebServer {
         return ids;
     }
 
+    private void endPairing(WebToken token) throws IOException {
+        revoke(token.id());
+        auditLog().append("web:" + token.id(), "revoke", "ids=" + token.id(), "OK");
+    }
+
     /** A pairing link the command prints, and the link's id and deadline. */
     public record IssuedLink(String url, WebTokens.Link link) {
     }
 
     /**
-     * Makes a one-time link for {@code grant}. Connects the relay the first time someone pairs. Throws
-     * {@link IllegalStateException} with the reason while the listener cannot be reached or too many links wait.
+     * Makes a one-time link for {@code grant}. Connects the relay the first time someone pairs. {@code nearby}: the sender
+     * sits at this computer, so the link names the listener; anyone else gets that address only when there is no relay.
+     * Throws {@link IllegalStateException} with the reason while the listener cannot be reached or too many links wait.
      */
-    public synchronized IssuedLink createLink(WebTokens.Grant grant) {
+    public synchronized IssuedLink createLink(WebTokens.Grant grant, boolean nearby) {
         String unavailable = pairingUnavailableReason();
         if (unavailable != null) {
             throw new IllegalStateException(unavailable);
         }
         loadAuth();
         WebConfiguration current = config;
-        Optional<String> direct = Optional.of(resolveDirectUrl());
-        Optional<String> relay = relayConfigured(current) ? Optional.of(current.getRelayUrl()) : Optional.empty();
+        boolean local = nearby || !relayConfigured(current);
+        Optional<String> direct = local || !current.getAdvertisedUrl().isBlank() ? Optional.of(resolveDirectUrl()) : Optional.empty();
+        Optional<String> relay = relayConfigured(current) ? Optional.of(current.getRelay().getUrl()) : Optional.empty();
         WebTokens.Link link = tokens.pair(grant);
         ensureRelay();
         PairingLink code = new PairingLink(direct, relay, identity.fingerprint(), identity.publicKeyBase64(), link.tokenId(),
@@ -1605,12 +1623,13 @@ public class ReactWebServer {
     }
 
     private static boolean relayConfigured(WebConfiguration configuration) {
-        return configuration.isRelayEnabled() && configuration.getRelayUrl() != null && !configuration.getRelayUrl().isBlank();
+        WebConfiguration.Relay relay = configuration.getRelay();
+        return relay != null && relay.isEnabled() && relay.getUrl() != null && !relay.getUrl().isBlank();
     }
 
     private RelayClient startRelay(WebConfiguration configuration, int port) {
         RelayClient client = new RelayClient(
-            configuration.getRelayUrl(),
+            configuration.getRelay().getUrl(),
             identity,
             createRelayLoopbackBridge(port),
             RelayBackoff.DEFAULT
@@ -1645,7 +1664,7 @@ public class ReactWebServer {
         } else {
             relay = relayClient.isRegistered() ? RelayState.REGISTERED : RelayState.CONNECTING;
         }
-        return new WebStatus(pairingUnavailableReason(), listener, relay, config.getRelayUrl(), tokens.list().size(),
+        return new WebStatus(pairingUnavailableReason(), listener, relay, relayConfigured(config) ? config.getRelay().getUrl() : "", tokens.list().size(),
             tokens.openLinks().size(), activeWebSocketSessions(), identity.fingerprint());
     }
 

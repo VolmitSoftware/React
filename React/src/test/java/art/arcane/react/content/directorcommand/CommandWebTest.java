@@ -153,7 +153,7 @@ public class CommandWebTest {
   private static void assertNoLink(WebController controller, File dataFolder) {
     Assertions.assertThrows(
         IllegalStateException.class,
-        () -> controller.createLink(new WebTokens.Grant("", WebRole.OPERATOR.scopes(), Duration.ofDays(7), "CONSOLE", Optional.empty()))
+        () -> controller.createLink(new WebTokens.Grant("", WebRole.OPERATOR.scopes(), Duration.ofDays(7), "CONSOLE", Optional.empty()), false)
     );
     Assertions.assertNull(controller.getTokens());
     Assertions.assertFalse(new File(dataFolder, WebTokens.FILE).exists());

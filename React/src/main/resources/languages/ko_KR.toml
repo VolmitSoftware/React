@@ -713,13 +713,9 @@ summary = "백엔드 서버용: 프록시의 서버 목록에 표시되는 이�
 impact = "이 포트를 사용 중이면 React는 다음 99개 포트를 순서대로 시도합니다. advertisedUrl이 비어 있으면 실제로 바인딩한 포트를 릴레이 루프백 연결과 생성되는 직접 연결 URL에 사용합니다. web.toml을 저장하면 리스너가 자동으로 다시 시작됩니다."
 summary = "웹 서버가 우선 사용하는 TCP 포트입니다."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React는 첫 /react web pair 때 relayUrl 주소에 연결하고, 페어링이 있는 동안 시작할 때마다 연결합니다. 그러면 페어링 링크에 릴레이 주소도 들어갑니다."
-summary = "포트를 열지 않고도 브라우저가 이 서버에 닿도록 외부로 나가는 릴레이 클라이언트를 켭니다."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "relayEnabled가 true일 때만 읽습니다. 릴레이를 사용하지 않으면 비워 두세요."
-summary = "릴레이 브로커의 기본 WSS URL. 예: wss://relay.arcane.art; /agent 경로는 자동으로 덧붙습니다."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React는 첫 /react web pair 때 연결하고, 페어링된 브라우저가 있는 동안 시작할 때마다 연결합니다. 아무도 페어링하지 않은 서버는 연결하지 않습니다."
+summary = "릴레이: 포트를 열지 않고도 브라우저가 이 서버에 닿게 합니다."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "true이면 인증되지 않은 GET 요청을 401로 거부합니다. 완전히 신뢰할 수 있는 네트워크 환경에서만 false로 설정하세요."
@@ -748,6 +744,17 @@ summary = "시작할 때 지정하지 않으면 사용하는 프로파일러 샘
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "모드가 없는 플레이어는 이 값과 관계없이 일반 액션바 모니터를 봅니다."
 summary = "React 클라이언트 모드: 모드를 설치한 플레이어를 위한 HUD와 게임 내 패널."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "릴레이로 나가는 연결."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "그러면 페어링 링크에 릴레이 주소가 들어갑니다. false이면 advertisedUrl이나 이 컴퓨터의 브라우저만 남습니다."
+summary = "이 서버를 릴레이에 연결합니다."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "기본 릴레이는 VolmitSoftware가 운영합니다. 릴레이 운영자는 거쳐 가는 내용을 읽을 수 있습니다. 직접 운영한다면 그 주소를 여기에 적으세요."
+summary = "릴레이 주소. /agent가 없는 wss:// URL."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "React 클라이언트 모드를 설치한 플레이어."

@@ -713,13 +713,9 @@ summary = "На бэкенд-сервере: его имя в списке се�
 impact = "Если этот порт занят, React по порядку проверяет следующие 99 портов и использует фактически привязанный порт для локального подключения ретранслятора и создаваемых прямых URL, когда advertisedUrl пуст. Сохранение web.toml автоматически перезапускает слушатель."
 summary = "Предпочтительный TCP-порт веб-сервера."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React подключается к relayUrl при первом /react web pair и при каждом запуске, пока есть сопряжение. Тогда ссылки сопряжения содержат и адрес ретранслятора."
-summary = "Включает исходящий клиент ретранслятора, чтобы браузеры достигали сервера без открытого порта."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Читается только при relayEnabled = true. Оставьте пустым, если реле отключено."
-summary = "Базовый WSS URL релейного брокера, например wss://relay.arcane.art; путь /agent добавляется автоматически."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React подключается к нему при первом /react web pair и при каждом запуске, пока сопряжён хотя бы один браузер. Сервер без сопряжений никогда к нему не обращается."
+summary = "Ретранслятор: через него браузер достигает этого сервера без открытого порта."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "Если true, неаутентифицированные запросы GET отклоняются с кодом 401. Устанавливайте false только в полностью доверенных сетях."
@@ -748,6 +744,17 @@ summary = "Миллисекунды между выборками профили
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "Игроки без мода видят обычный монитор Action Bar независимо от этого значения."
 summary = "Клиентский мод React: его HUD и игровые панели для игроков, у которых он установлен."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "Исходящее соединение с ретранслятором."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "Тогда ссылки сопряжения содержат адрес ретранслятора. При false остаются advertisedUrl или браузер на этом компьютере."
+summary = "Подключает этот сервер к ретранслятору."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "Ретранслятор по умолчанию держит VolmitSoftware. Владелец ретранслятора может читать всё, что через него проходит; укажите здесь свой, если он у вас есть."
+summary = "Адрес ретранслятора, URL wss:// без /agent."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "Игроки с установленным клиентским модом React."

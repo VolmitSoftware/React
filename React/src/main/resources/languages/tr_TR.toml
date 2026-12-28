@@ -713,13 +713,9 @@ summary = "Bir backend sunucuda: proxy'nin sunucu listesindeki adı."
 impact = "Bu port doluysa React sonraki 99 portu sırayla dener ve advertisedUrl boş olduğunda aktarıcının yerel bağlantısı ve oluşturulan doğrudan URL’ler için gerçekten bağlanılan portu kullanır. web.toml dosyasını kaydetmek dinleyiciyi otomatik olarak yeniden başlatır."
 summary = "Web sunucusu için tercih edilen TCP bağlantı noktası."
 
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayenabled]
-impact = "React ilk /react web pair komutunda ve bir eşleştirme var olduğu sürece her başlangıçta relayUrl adresine bağlanır. Eşleştirme bağlantıları o zaman aktarıcı adresini de taşır."
-summary = "Tarayıcıların açık bir bağlantı noktası olmadan bu sunucuya ulaşması için giden aktarıcı istemcisini etkinleştirir."
-
-[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relayurl]
-impact = "Yalnızca relayEnabled true olduğunda okunur. Aktarma devre dışıysa boş bırakın."
-summary = "Aktarma aracısının temel WSS URL'si, ör. wss://relay.arcane.art; /agent yolu otomatik olarak eklenir."
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.relay]
+impact = "React ilk /react web pair komutunda ve eşleştirilmiş bir tarayıcı olduğu sürece her başlangıçta ona bağlanır. Kimsenin eşleştirmediği bir sunucu ona hiç bağlanmaz."
+summary = "Aktarıcı: tarayıcının açık bir bağlantı noktası olmadan bu sunucuya ulaşmasını sağlar."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.requiretokenforreads]
 impact = "true olduğunda kimliği doğrulanmamış GET istekleri 401 ile reddedilir. Yalnızca tamamen güvenilir ağ ortamlarında false yapın."
@@ -748,6 +744,17 @@ summary = "Başlatma bir değer seçmediğinde profil oluşturucu örnekleri ara
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration.field.client]
 impact = "Modu olmayan oyuncular bu değerden bağımsız olarak olağan eylem çubuğu monitörünü görür."
 summary = "React istemci modu: modu olan oyuncular için HUD'u ve oyun içi panelleri."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay]
+description = "Aktarıcıya giden bağlantı."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.enabled]
+impact = "Eşleştirme bağlantıları o zaman aktarıcının adresini taşır. false ise advertisedUrl ya da bu makinedeki bir tarayıcı kalır."
+summary = "Bu sunucuyu aktarıcıya bağlar."
+
+[config.documentation.annotation.art.arcane.react.api.web.webconfiguration_relay.field.url]
+impact = "Varsayılanı VolmitSoftware işletir. Bir aktarıcıyı işleten, içinden geçeni okuyabilir; kendiniz barındırıyorsanız buraya onu yazın."
+summary = "Aktarıcının adresi, /agent içermeyen bir wss:// URL'si."
 
 [config.documentation.annotation.art.arcane.react.api.web.webconfiguration_client]
 description = "React istemci modu kurulu oyuncular."
