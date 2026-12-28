@@ -65,6 +65,8 @@ export class Port {
       throw Object.assign(new Error('refused'), { code: 'ECONNREFUSED' });
     }
     const [here, there] = duplexPair();
+    // Before Node 24 a destroyed end leaves the other one open.
+    there.once('close', () => here.push(null));
     if (this.stranger) there.end('220 hello\r\n');
     else this.held.emit('connection', there);
     return here;
